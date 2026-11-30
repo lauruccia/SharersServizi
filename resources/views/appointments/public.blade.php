@@ -10,15 +10,16 @@
 
 @section('content')
 <section class="ef-section" id="registrati">
-    <div class="ef-wrap ef-narrow-lg">
+    <div class="ef-wrap">
         <h1>Prenota la tua call</h1>
         <p style="max-width:40em">Scegli il giorno e l'ora: ti aspettiamo su Google Meet per una call di conoscenza di circa 30 minuti, con Roberto o Stefania in base alla tua regione. Dopo la call decidono loro come proseguire e ti mandano le credenziali di accesso.</p>
         <p class="ef-muted">Sei già registrato? <a class="ef-link" href="{{ route('login') }}">Accedi</a> per prenotare con i tuoi dati già compilati.</p>
 
-        <form class="ef-card" method="post" action="{{ route('registration.book') }}" data-role-form style="margin-top:24px">
+        <form class="ef-card ef-book" method="post" action="{{ route('registration.book') }}" data-role-form style="margin-top:24px">
             @csrf
-            @if ($errors->getBag($bag)->any())<div class="ef-alert ef-alert--error" role="alert">Controlla i campi segnalati qui sotto.</div>@endif
+            @if ($errors->getBag($bag)->any())<div class="ef-alert ef-alert--error ef-book__alert" role="alert">Controlla i campi segnalati qui sotto.</div>@endif
 
+            <div class="ef-book__fields">
             <div class="ef-field">
                 <label for="book-profile">Sono un</label>
                 <select class="ef-input" id="book-profile" name="profile" required data-role-select>
@@ -70,7 +71,11 @@
                 <textarea class="ef-input" id="book-experience" name="experience" placeholder="Settori, aziende e rapporti con i negozi">{{ old('experience') }}</textarea>
             </div>
 
-            @include('partials.booking', ['bag' => $bag])
+            </div>
+
+            <div class="ef-book__cal">
+                @include('partials.booking', ['bag' => $bag])
+            </div>
         </form>
     </div>
 </section>

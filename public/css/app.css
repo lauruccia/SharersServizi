@@ -427,3 +427,13 @@ body{overflow-x:clip}
 .ef-cal__slot:hover{background:#e6f6fd}
 .ef-cal__slot.is-selected{background:var(--magenta);border-color:var(--magenta);color:#fff}
 [hidden]{display:none!important}
+
+/* /prenota-call: campi a sinistra, calendario a destra */
+.ef-book{display:grid;grid-template-columns:1fr;gap:24px;align-items:start}
+.ef-book__alert{grid-column:1/-1;margin:0}
+.ef-book .ef-cal{max-width:none}
+.ef-cal__day{max-width:52px;justify-self:center;width:100%}
+@media (min-width:900px){
+  .ef-book{grid-template-columns:1fr 1fr;gap:40px}
+  .ef-book__cal{position:sticky;top:16px}
+}
