@@ -12,10 +12,10 @@
                 <p>La prenoti direttamente dal modulo di registrazione. Ci vediamo su Google Meet per circa 30 minuti, il lunedì, il mercoledì e il venerdì dalle 14 alle 19.</p></details>
             <details class="ef-faq"><summary>Cosa succede dopo la registrazione?</summary>
                 <p>Dopo la videocall il nostro team valuta la richiesta. Se è approvata, ricevi via email le credenziali per l'area riservata e al primo accesso scegli la tua password.</p></details>
-            <details class="ef-faq"><summary>Posso ordinare subito?</summary>
-                <p>Per ordinare serve l'anagrafica fiscale completa, che inserisce il tuo agente insieme ai documenti. Finché non è completa, l'ordine non è disponibile.</p></details>
-            <details class="ef-faq"><summary>Cerchi anche agenti?</summary>
-                <p>Sì. Se conosci i negozi della tua zona, registrati come agente: costruiamo insieme la rete sul tuo territorio.</p></details>
+            <details class="ef-faq"><summary>Come faccio a ordinare?</summary>
+                <p>Prima registrati e fai la videocall di presentazione. Dopo l'approvazione ricevi le credenziali per la tua area riservata. Appena i tuoi dati fiscali e i documenti sono completi, puoi ordinare SIM e prodotti direttamente dal portale.</p></details>
+            <details class="ef-faq"><summary>Posso collaborare anche come agente?</summary>
+                <p>Sì. Se conosci bene i negozi della tua zona, registrati come agente: ti affianchiamo nel costruire la tua rete sul territorio.</p></details>
         </div>
         <p style="margin-top:24px"><a class="ef-btn" href="#registrati">Registrati ora</a></p>
     </div>
