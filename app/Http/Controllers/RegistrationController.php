@@ -34,6 +34,29 @@ class RegistrationController extends Controller
         ]);
     }
 
+    /** Giorni prenotabili del mese con gli orari liberi (per il calendario). */
+    public function days(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'mese' => ['required', 'date_format:Y-m'],
+            'regione' => ['required', Rule::in(config('effepi.regions'))],
+        ]);
+
+        return response()->json([
+            'days' => $this->slots->monthDays(CarbonImmutable::createFromFormat('!Y-m', $data['mese']), $data['regione']),
+        ]);
+    }
+
+    /** Modulo unico di /prenota-call: il ruolo scelto (dealer o agente) decide i campi richiesti. */
+    public function storeCandidate(Request $request)
+    {
+        return match ($request->input('profile')) {
+            'dealer' => $this->storeDealer($request),
+            'agent' => $this->storeAgent($request),
+            default => throw ValidationException::withMessages(['profile' => 'Scegli se sei un dealer o un agente.'])->errorBag('dealer'),
+        };
+    }
+
     public function storeDealer(Request $request)
     {
         $data = $request->validateWithBag('dealer', [

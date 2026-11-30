@@ -27,7 +27,7 @@
         <p class="ef-muted" style="margin-top:12px">Per prenotarne un'altra annulla prima questa.</p>
     </div>
 @else
-    <form class="ef-card ef-block" method="post" action="{{ route('appointments.store') }}" data-booking="{{ route('videocall.slots') }}">
+    <form class="ef-card ef-block" method="post" action="{{ route('appointments.store') }}">
         @csrf
         <h2>Scegli data e ora</h2>
 
@@ -48,23 +48,7 @@
             </div>
         @endif
 
-        <div class="ef-cols2">
-            <div class="ef-field">
-                <label for="appt-date">Data</label>
-                <input class="ef-input" type="date" id="appt-date" name="meeting_date" required
-                       min="{{ now()->toDateString() }}" max="{{ now()->addDays(config('effepi.videocall.max_days_ahead'))->toDateString() }}"
-                       value="{{ old('meeting_date') }}">
-                @error('meeting_date')<div class="ef-error">{{ $message }}</div>@enderror
-            </div>
-            <div class="ef-field">
-                <label for="appt-time">Ora</label>
-                <select class="ef-input" id="appt-time" name="meeting_time" required data-old="{{ old('meeting_time') }}">
-                    <option value="">Seleziona</option>
-                </select>
-                @error('meeting_time')<div class="ef-error">{{ $message }}</div>@enderror
-            </div>
-        </div>
-        <div class="ef-muted" data-booking-hint aria-live="polite">{{ $region ? 'Scegli la data.' : 'Scegli prima la regione e la data.' }}</div>
+        @include('partials.calendar', ['bag' => null])
 
         <div class="ef-field" style="margin-top:12px">
             <label for="appt-note">Di cosa vuoi parlare? (facoltativo)</label>

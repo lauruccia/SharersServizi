@@ -29,7 +29,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', HomeController::class)->name('home');
 Route::view('/privacy', 'privacy')->name('privacy');
 Route::get('/videocall/orari', [RegistrationController::class, 'slots'])->name('videocall.slots');
+Route::get('/videocall/giorni', [RegistrationController::class, 'days'])->name('videocall.days');
 Route::middleware('throttle:10,10')->group(function () {
+    Route::post('/prenota-call/candidato', [RegistrationController::class, 'storeCandidate'])->name('registration.book');
     Route::post('/registrazione/dealer', [RegistrationController::class, 'storeDealer'])->name('registration.dealer');
     Route::post('/registrazione/agente', [RegistrationController::class, 'storeAgent'])->name('registration.agent');
 });

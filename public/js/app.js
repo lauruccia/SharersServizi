@@ -189,37 +189,163 @@
     });
   }
 
-  // Prenotazione videocall: gli orari liberi dipendono da data e regione.
-  document.querySelectorAll('[data-booking]').forEach(function (form) {
-    var date = form.querySelector('[name="meeting_date"]');
-    var time = form.querySelector('[name="meeting_time"]');
-    var region = form.querySelector('[name="region"]');
-    var hint = form.querySelector('[data-booking-hint]');
-    if (!date || !time || !region) return;
-    var wanted = time.dataset.old || '';
-    var load = function () {
-      time.innerHTML = '<option value="">Seleziona</option>';
-      if (!date.value || !region.value) {
-        hint.textContent = 'Scegli prima la regione e la data.';
-        return;
+  // Moduli con scelta del ruolo: compaiono solo i campi del ruolo scelto (dealer o agente).
+  document.querySelectorAll('[data-role-form]').forEach(function (form) {
+    var select = form.querySelector('[data-role-select]');
+    if (!select) return;
+    var apply = function () {
+      form.querySelectorAll('[data-role-only]').forEach(function (box) {
+        var on = box.getAttribute('data-role-only') === select.value;
+        box.hidden = !on;
+        box.querySelectorAll('input,select,textarea').forEach(function (f) { f.disabled = !on; });
+      });
+    };
+    select.addEventListener('change', apply);
+    apply();
+  });
+
+  // Calendario di prenotazione: giorni liberi del mese, poi gli orari del giorno scelto.
+  var MONTHS = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre'];
+  var WEEK = ['Lun', 'Mar', 'Mer', 'Gio', 'Ven', 'Sab', 'Dom'];
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  var ymd = function (y, m, d) { return y + '-' + pad(m + 1) + '-' + pad(d); };
+  var parseYmd = function (s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); };
+
+  document.querySelectorAll('[data-cal]').forEach(function (cal) {
+    var form = cal.closest('form');
+    var region = form && form.querySelector('[name="region"]');
+    var dateIn = cal.querySelector('[name="meeting_date"]');
+    var timeIn = cal.querySelector('[name="meeting_time"]');
+    var grid = cal.querySelector('[data-cal-grid]');
+    var title = cal.querySelector('[data-cal-title]');
+    var prev = cal.querySelector('[data-cal-prev]');
+    var next = cal.querySelector('[data-cal-next]');
+    var slotsBox = cal.querySelector('[data-cal-slots]');
+    var hint = cal.querySelector('[data-booking-hint]');
+    if (!form || !region || !dateIn || !timeIn || !grid) return;
+
+    var now = new Date();
+    var today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    var maxDate = parseYmd(cal.dataset.max);
+    var view = new Date(today.getFullYear(), today.getMonth(), 1);
+    var days = null; // giorni del mese visualizzato; null finché non arrivano
+    var oldTime = timeIn.dataset.oldTime || '';
+    var seq = 0;
+    if (dateIn.value) { var d0 = parseYmd(dateIn.value); view = new Date(d0.getFullYear(), d0.getMonth(), 1); }
+
+    var longDate = function (s) {
+      return parseYmd(s).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+    };
+
+    var render = function () {
+      title.textContent = MONTHS[view.getMonth()] + ' ' + view.getFullYear();
+      prev.disabled = view.getTime() <= new Date(today.getFullYear(), today.getMonth(), 1).getTime();
+      next.disabled = view.getTime() >= new Date(maxDate.getFullYear(), maxDate.getMonth(), 1).getTime();
+      var html = WEEK.map(function (w) { return '<span class="ef-cal__dow">' + w + '</span>'; }).join('');
+      var offset = (new Date(view.getFullYear(), view.getMonth(), 1).getDay() + 6) % 7;
+      for (var i = 0; i < offset; i++) html += '<span></span>';
+      var last = new Date(view.getFullYear(), view.getMonth() + 1, 0).getDate();
+      for (var d = 1; d <= last; d++) {
+        var key = ymd(view.getFullYear(), view.getMonth(), d);
+        var free = days && region.value ? days[key] : undefined;
+        var cls = 'ef-cal__day';
+        var attrs = ' disabled';
+        if (free > 0) { cls += ' is-free'; attrs = ''; }
+        else if (free === 0) { cls += ' is-full'; }
+        if (dateIn.value === key) cls += ' is-selected';
+        html += '<button type="button" class="' + cls + '" data-day="' + key + '"' + attrs +
+          (dateIn.value === key ? ' aria-pressed="true"' : '') + ' aria-label="' + longDate(key) +
+          (free > 0 ? ', giorno con orari liberi' : free === 0 ? ', completo' : ', non disponibile') + '">' + d + '</button>';
       }
+      grid.innerHTML = html;
+    };
+
+    var renderSlots = function (list) {
+      slotsBox.innerHTML = '';
+      list.forEach(function (s) {
+        var b = document.createElement('button');
+        b.type = 'button'; b.className = 'ef-cal__slot'; b.textContent = s; b.dataset.time = s;
+        b.setAttribute('aria-pressed', timeIn.value === s ? 'true' : 'false');
+        if (timeIn.value === s) b.classList.add('is-selected');
+        slotsBox.appendChild(b);
+      });
+    };
+
+    var summary = function () {
+      if (dateIn.value && timeIn.value) hint.textContent = 'Hai scelto ' + longDate(dateIn.value) + ' alle ' + timeIn.value + '.';
+    };
+
+    var loadSlots = function (key) {
+      var mine = ++seq;
+      slotsBox.innerHTML = '';
       hint.textContent = 'Cerco gli orari liberi…';
-      fetch(form.dataset.booking + '?data=' + encodeURIComponent(date.value) + '&regione=' + encodeURIComponent(region.value), { headers: { Accept: 'application/json' } })
+      fetch(cal.dataset.slotsUrl + '?data=' + encodeURIComponent(key) + '&regione=' + encodeURIComponent(region.value), { headers: { Accept: 'application/json' } })
         .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
         .then(function (res) {
-          if (!res.bookable) { hint.textContent = 'In questa data non facciamo videocall: scegli un lunedì, mercoledì o venerdì.'; return; }
-          if (!res.slots.length) { hint.textContent = 'Nessun orario libero in questa data: provane un\'altra.'; return; }
-          res.slots.forEach(function (s) {
-            var o = document.createElement('option');
-            o.value = s; o.textContent = s; if (s === wanted) o.selected = true;
-            time.appendChild(o);
-          });
-          hint.textContent = res.slots.length + ' orari liberi.';
+          if (mine !== seq) return;
+          if (!res.slots.length) {
+            if (days) days[key] = 0;
+            dateIn.value = ''; timeIn.value = '';
+            render();
+            hint.textContent = 'In questo giorno non ci sono più orari liberi: scegline un altro.';
+            return;
+          }
+          if (oldTime && res.slots.indexOf(oldTime) === -1) { timeIn.value = ''; }
+          renderSlots(res.slots);
+          hint.textContent = timeIn.value ? '' : 'Scegli l\'orario per ' + longDate(key) + '.';
+          summary();
         })
-        .catch(function () { hint.textContent = 'Non riesco a caricare gli orari: riprova tra poco.'; });
+        .catch(function () { if (mine === seq) hint.textContent = 'Non riesco a caricare gli orari: riprova tra poco.'; });
     };
-    date.addEventListener('change', load);
-    region.addEventListener('change', load);
-    if (date.value && region.value) load();
+
+    var loadMonth = function () {
+      var mine = ++seq;
+      days = null;
+      render();
+      if (!region.value) { hint.textContent = 'Scegli prima la regione.'; return; }
+      hint.textContent = 'Cerco i giorni liberi…';
+      fetch(cal.dataset.daysUrl + '?mese=' + view.getFullYear() + '-' + pad(view.getMonth() + 1) + '&regione=' + encodeURIComponent(region.value), { headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+        .then(function (res) {
+          if (mine !== seq) return;
+          days = res.days || {};
+          render();
+          var any = Object.keys(days).some(function (k) { return days[k] > 0; });
+          if (dateIn.value && days[dateIn.value] > 0) { loadSlots(dateIn.value); }
+          else { hint.textContent = any ? 'Scegli un giorno evidenziato.' : 'In questo mese non ci sono giorni liberi: prova il mese successivo.'; }
+        })
+        .catch(function () { if (mine === seq) hint.textContent = 'Non riesco a caricare il calendario: riprova tra poco.'; });
+    };
+
+    grid.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-day]');
+      if (!b || b.disabled) return;
+      dateIn.value = b.dataset.day; timeIn.value = ''; oldTime = '';
+      render();
+      loadSlots(b.dataset.day);
+    });
+    slotsBox.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-time]');
+      if (!b) return;
+      timeIn.value = b.dataset.time; oldTime = '';
+      slotsBox.querySelectorAll('[data-time]').forEach(function (x) {
+        var on = x === b; x.classList.toggle('is-selected', on); x.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+      summary();
+    });
+    prev.addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() - 1, 1); slotsBox.innerHTML = ''; loadMonth(); });
+    next.addEventListener('click', function () { view = new Date(view.getFullYear(), view.getMonth() + 1, 1); slotsBox.innerHTML = ''; loadMonth(); });
+    region.addEventListener('change', function () {
+      dateIn.value = ''; timeIn.value = ''; oldTime = ''; slotsBox.innerHTML = '';
+      loadMonth();
+    });
+    form.addEventListener('submit', function (e) {
+      if (!dateIn.value || !timeIn.value) {
+        e.preventDefault();
+        hint.textContent = 'Scegli un giorno e un orario per la call.';
+        cal.scrollIntoView({ block: 'center' });
+      }
+    });
+    loadMonth();
   });
 })();

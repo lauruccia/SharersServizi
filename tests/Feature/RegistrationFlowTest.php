@@ -75,15 +75,51 @@ class RegistrationFlowTest extends TestCase
             ->assertDontSee('name="meeting_date"', false);
     }
 
-    public function test_prenota_call_e_l_unica_pagina_pubblica_con_i_moduli_di_prenotazione(): void
+    public function test_prenota_call_e_l_unica_pagina_pubblica_con_il_calendario(): void
     {
         $this->get('/prenota-call')->assertOk()
-            ->assertSee(route('registration.dealer'), false)
-            ->assertSee(route('registration.agent'), false)
-            ->assertSee('name="meeting_date"', false);
-        // Bastano i dati essenziali: nessuna registrazione completa.
-        $this->get('/prenota-call')->assertDontSee('name="municipality"', false)->assertDontSee('name="zones"', false)->assertDontSee('name="activity_type"', false);
-        $this->get('/prenota-call?profilo=agente')->assertOk()->assertSee('data-active="agent"', false);
+            ->assertSee(route('registration.book'), false)
+            ->assertSee('data-cal', false)
+            ->assertSee('name="meeting_date"', false)
+            ->assertSee('name="profile"', false)
+            ->assertSee('data-role-only="dealer"', false)
+            ->assertSee('data-role-only="agent"', false);
+        $this->get('/prenota-call?profilo=agente')->assertOk()->assertSee('<option value="agent" selected', false);
+    }
+
+    public function test_modulo_unico_il_ruolo_scelto_decide_il_profilo(): void
+    {
+        $this->post('/prenota-call/candidato', $this->dealerPayload() + ['profile' => 'dealer'])->assertRedirect('/richiesta-inviata');
+        $this->assertSame('dealer', RegistrationRequest::query()->sole()->profile);
+
+        $this->post('/prenota-call/candidato', $this->agentPayload(['meeting_time' => '15:00']) + ['profile' => 'agent'])->assertRedirect('/richiesta-inviata');
+        $this->assertSame(['dealer', 'agent'], RegistrationRequest::query()->orderBy('id')->pluck('profile')->all());
+    }
+
+    public function test_modulo_unico_senza_ruolo_e_rifiutato(): void
+    {
+        $this->post('/prenota-call/candidato', $this->dealerPayload())->assertSessionHasErrorsIn('dealer', ['profile']);
+        $this->assertSame(0, RegistrationRequest::query()->count());
+    }
+
+    public function test_calendario_mensile_mostra_solo_i_giorni_prenotabili_con_gli_orari_liberi(): void
+    {
+        $days = $this->getJson('/videocall/giorni?mese=2026-11&regione=Calabria')->assertOk()->json('days');
+        // Oggi è martedì 10/11: solo lunedì, mercoledì e venerdì futuri.
+        $this->assertSame(['2026-11-11', '2026-11-13', '2026-11-16', '2026-11-18', '2026-11-20', '2026-11-23', '2026-11-25', '2026-11-27', '2026-11-30'], array_keys($days));
+        $this->assertSame(10, $days['2026-11-11']);
+
+        $this->post('/registrazione/dealer', $this->dealerPayload());
+        $this->assertSame(9, $this->getJson('/videocall/giorni?mese=2026-11&regione=Calabria')->json('days')['2026-11-11']);
+        // Stefania (Lazio) ha ancora tutti gli orari.
+        $this->assertSame(10, $this->getJson('/videocall/giorni?mese=2026-11&regione=Lazio')->json('days')['2026-11-11']);
+    }
+
+    public function test_calendario_mensile_valida_mese_e_regione(): void
+    {
+        $this->getJson('/videocall/giorni?mese=novembre&regione=Calabria')->assertStatus(422);
+        $this->getJson('/videocall/giorni?mese=2026-11&regione=Atlantide')->assertStatus(422);
+        $this->getJson('/videocall/giorni?regione=Calabria')->assertStatus(422);
     }
 
     public function test_slots_are_every_thirty_minutes_from_14_to_19_on_allowed_days(): void

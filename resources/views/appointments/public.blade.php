@@ -3,67 +3,75 @@
 
 @php
     $regions = config('effepi.regions');
-    $dealerActive = $errors->dealer->any();
-    $agentActive = $errors->agent->any() || (! $dealerActive && request('profilo') === 'agente');
-    $field = fn (string $bag, string $name) => ($bag === 'dealer' ? $dealerActive : $errors->agent->any()) ? old($name) : '';
+    $role = old('profile') ?: (request('profilo') === 'agente' ? 'agent' : (request('profilo') === 'dealer' ? 'dealer' : ''));
+    $bag = $role === 'agent' ? 'agent' : 'dealer';
+    $err = $errors->getBag($bag);
 @endphp
 
 @section('content')
 <section class="ef-section" id="registrati">
-    <div class="ef-wrap">
+    <div class="ef-wrap ef-narrow-lg">
         <h1>Prenota la tua call</h1>
-        <p style="max-width:40em">Bastano pochi dati e un giorno: ti aspettiamo su Google Meet per una call di conoscenza di circa 30 minuti, con Roberto o Stefania in base alla tua regione. Dopo la call decidono loro come proseguire e ti mandano le credenziali di accesso.</p>
+        <p style="max-width:40em">Scegli il giorno e l'ora: ti aspettiamo su Google Meet per una call di conoscenza di circa 30 minuti, con Roberto o Stefania in base alla tua regione. Dopo la call decidono loro come proseguire e ti mandano le credenziali di accesso.</p>
         <p class="ef-muted">Sei già registrato? <a class="ef-link" href="{{ route('login') }}">Accedi</a> per prenotare con i tuoi dati già compilati.</p>
-        <div class="ef-regtabs" role="group" aria-label="Scegli il modulo">
-            <button type="button" class="ef-regtab" data-regtab="dealer" aria-pressed="{{ $agentActive ? 'false' : 'true' }}">Sono un dealer</button>
-            <button type="button" class="ef-regtab" data-regtab="agent" aria-pressed="{{ $agentActive ? 'true' : 'false' }}">Sono un agente</button>
-        </div>
-        <div class="ef-cols2 ef-regs" data-regs data-active="{{ $agentActive ? 'agent' : 'dealer' }}" style="margin-top:28px;align-items:start">
 
-            <form class="ef-card" id="registrati-dealer" method="post" action="{{ route('registration.dealer') }}" data-booking="{{ route('videocall.slots') }}">
-                @csrf
-                <h3>Sono un dealer</h3>
-                @if ($dealerActive)<div class="ef-alert ef-alert--error" role="alert">Controlla i campi segnalati qui sotto.</div>@endif
-                @foreach ([['business_name', 'Nome del negozio o ragione sociale', 'text', 'organization'], ['name', 'Nome e cognome del referente', 'text', 'name'], ['phone', 'Telefono', 'tel', 'tel'], ['email', 'Email', 'email', 'email']] as [$name, $label, $type, $auto])
-                    <div class="ef-field">
-                        <label for="dealer-{{ $name }}">{{ $label }}</label>
-                        <input class="ef-input" id="dealer-{{ $name }}" type="{{ $type }}" name="{{ $name }}" value="{{ $field('dealer', $name) }}" autocomplete="{{ $auto }}" required>
-                        @error($name, 'dealer')<div class="ef-error">{{ $message }}</div>@enderror
-                    </div>
-                @endforeach
-                <div class="ef-field">
-                    <label for="dealer-region">Regione</label>
-                    <select class="ef-input" id="dealer-region" name="region" required>
-                        <option value="">Seleziona</option>
-                        @foreach ($regions as $region)<option @selected($field('dealer', 'region') === $region)>{{ $region }}</option>@endforeach
-                    </select>
-                    @error('region', 'dealer')<div class="ef-error">{{ $message }}</div>@enderror
-                </div>
-                @include('partials.booking', ['bag' => 'dealer', 'active' => $dealerActive])
-            </form>
+        <form class="ef-card" method="post" action="{{ route('registration.book') }}" data-role-form style="margin-top:24px">
+            @csrf
+            @if ($errors->getBag($bag)->any())<div class="ef-alert ef-alert--error" role="alert">Controlla i campi segnalati qui sotto.</div>@endif
 
-            <form class="ef-card" id="registrati-agente" method="post" action="{{ route('registration.agent') }}" data-booking="{{ route('videocall.slots') }}">
-                @csrf
-                <h3>Sono un agente</h3>
-                @if ($agentActive)<div class="ef-alert ef-alert--error" role="alert">Controlla i campi segnalati qui sotto.</div>@endif
-                @foreach ([['name', 'Nome e cognome', 'text', 'name'], ['phone', 'Telefono', 'tel', 'tel'], ['email', 'Email', 'email', 'email']] as [$name, $label, $type, $auto])
-                    <div class="ef-field">
-                        <label for="agent-{{ $name }}">{{ $label }}</label>
-                        <input class="ef-input" id="agent-{{ $name }}" type="{{ $type }}" name="{{ $name }}" value="{{ $field('agent', $name) }}" autocomplete="{{ $auto }}" required>
-                        @error($name, 'agent')<div class="ef-error">{{ $message }}</div>@enderror
-                    </div>
-                @endforeach
+            <div class="ef-field">
+                <label for="book-profile">Sono un</label>
+                <select class="ef-input" id="book-profile" name="profile" required data-role-select>
+                    <option value="">Seleziona</option>
+                    <option value="dealer" @selected($role === 'dealer')>Dealer (ho un negozio o un'attività)</option>
+                    <option value="agent" @selected($role === 'agent')>Agente (conosco i negozi della mia zona)</option>
+                </select>
+                @if ($err->has('profile'))<div class="ef-error">{{ $err->first('profile') }}</div>@endif
+            </div>
+
+            <div class="ef-field" data-role-only="dealer">
+                <label for="book-business_name">Nome del negozio o ragione sociale</label>
+                <input class="ef-input" id="book-business_name" type="text" name="business_name" value="{{ old('business_name') }}" autocomplete="organization" required>
+                @if ($err->has('business_name'))<div class="ef-error">{{ $err->first('business_name') }}</div>@endif
+            </div>
+            @foreach ([['name', 'Nome e cognome', 'text', 'name'], ['phone', 'Telefono', 'tel', 'tel'], ['email', 'Email', 'email', 'email']] as [$name, $label, $type, $auto])
                 <div class="ef-field">
-                    <label for="agent-region">Regione di interesse</label>
-                    <select class="ef-input" id="agent-region" name="region" required>
-                        <option value="">Seleziona</option>
-                        @foreach ($regions as $region)<option @selected($field('agent', 'region') === $region)>{{ $region }}</option>@endforeach
-                    </select>
-                    @error('region', 'agent')<div class="ef-error">{{ $message }}</div>@enderror
+                    <label for="book-{{ $name }}">{{ $label }}</label>
+                    <input class="ef-input" id="book-{{ $name }}" type="{{ $type }}" name="{{ $name }}" value="{{ old($name) }}" autocomplete="{{ $auto }}" required>
+                    @if ($err->has($name))<div class="ef-error">{{ $err->first($name) }}</div>@endif
                 </div>
-                @include('partials.booking', ['bag' => 'agent', 'active' => $agentActive])
-            </form>
-        </div>
+            @endforeach
+            <div class="ef-field">
+                <label for="book-region">Regione</label>
+                <select class="ef-input" id="book-region" name="region" required>
+                    <option value="">Seleziona</option>
+                    @foreach ($regions as $region)<option @selected(old('region') === $region)>{{ $region }}</option>@endforeach
+                </select>
+                @if ($err->has('region'))<div class="ef-error">{{ $err->first('region') }}</div>@endif
+            </div>
+
+            <div class="ef-field" data-role-only="dealer">
+                <label for="book-activity">Tipo di attività <span class="ef-muted">(facoltativo)</span></label>
+                <select class="ef-input" id="book-activity" name="activity_type">
+                    <option value="">Seleziona</option>
+                    @foreach (config('effepi.activity_types') as $type)<option @selected(old('activity_type') === $type)>{{ $type }}</option>@endforeach
+                </select>
+            </div>
+            <div class="ef-field" data-role-only="dealer">
+                <label for="book-municipality">Comune del negozio <span class="ef-muted">(facoltativo)</span></label>
+                <input class="ef-input" id="book-municipality" type="text" name="municipality" value="{{ old('municipality') }}">
+            </div>
+            <div class="ef-field" data-role-only="agent">
+                <label for="book-zones">Province o zone che conosci meglio <span class="ef-muted">(facoltativo)</span></label>
+                <input class="ef-input" id="book-zones" type="text" name="zones" value="{{ old('zones') }}">
+            </div>
+            <div class="ef-field" data-role-only="agent">
+                <label for="book-experience">La tua esperienza <span class="ef-muted">(facoltativo)</span></label>
+                <textarea class="ef-input" id="book-experience" name="experience" placeholder="Settori, aziende e rapporti con i negozi">{{ old('experience') }}</textarea>
+            </div>
+
+            @include('partials.booking', ['bag' => $bag])
+        </form>
     </div>
 </section>
 @endsection

@@ -41,7 +41,7 @@ Laravel 13 (PHP 8.3 o superiore), senza build: CSS e JS scritti a mano in `publi
 Fatto e coperto da test (66 test):
 - gerarchia a cinque ruoli (26/11): scope `visibleTo`, area capoarea in sola lettura, assegnazione agenti ai
   capoarea, creazione accessi interni, regole admin/superadmin. SQL per cPanel: `database/sql/2026_11_26_ruoli_gerarchia.sql`;
-- home pubblica con i pulsanti verso `/prenota-call`, unica pagina pubblica con i due moduli essenziali (dealer/agente: nome, telefono, email, regione, data e ora; il manager decide dopo la call) e la prenotazione della videocall (lun/mer/ven 14–19, slot da 30 minuti,
+- home pubblica con i pulsanti verso `/prenota-call`, unica pagina pubblica: un modulo con la scelta «Sono un dealer/agente» (i campi extra, facoltativi, cambiano col ruolo) e un calendario mensile con i giorni liberi e gli orari (`/videocall/giorni`, `/videocall/orari`); il manager decide dopo la call e la prenotazione della videocall (lun/mer/ven 14–19, slot da 30 minuti,
   manager scelto per regione, niente doppie prenotazioni);
 - accesso con nome utente o email, cambio password obbligatorio al primo accesso, password dimenticata;
 - area manager: richieste (approva / chiedi informazioni / rifiuta), Promo Dedicate con conto alla

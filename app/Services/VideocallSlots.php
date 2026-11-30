@@ -58,11 +58,36 @@ class VideocallSlots
      */
     public function available(CarbonInterface $day, string $region): array
     {
-        $day = CarbonImmutable::parse($day->toDateString());
+        return $this->freeSlots(CarbonImmutable::parse($day->toDateString()), $this->managerFor($region), true);
+    }
+
+    /**
+     * Per il calendario mensile: i giorni prenotabili con il numero di orari liberi (0 = pieno).
+     * Non interroga Google (sarebbe una chiamata per giorno): l'orario esatto si verifica
+     * quando l'utente sceglie il giorno.
+     *
+     * @return array<string, int> data "Y-m-d" => orari liberi
+     */
+    public function monthDays(CarbonInterface $month, string $region): array
+    {
+        $manager = $this->managerFor($region);
+        $first = CarbonImmutable::parse($month->format('Y-m-01'));
+        $days = [];
+        for ($day = $first; $day->month === $first->month; $day = $day->addDay()) {
+            if ($this->isBookableDay($day)) {
+                $days[$day->toDateString()] = count($this->freeSlots($day, $manager, false));
+            }
+        }
+
+        return $days;
+    }
+
+    /** @return list<string> */
+    private function freeSlots(CarbonImmutable $day, ?User $manager, bool $withCalendar): array
+    {
         if (! $this->isBookableDay($day)) {
             return [];
         }
-        $manager = $this->managerFor($region);
         $earliest = CarbonImmutable::now()->addHours(config('effepi.videocall.min_notice_hours'));
 
         $taken = RegistrationRequest::query()
@@ -80,7 +105,7 @@ class VideocallSlots
             ->get()
             ->map(fn (Appointment $a) => $a->meeting_at->format('H:i'))
             ->all());
-        if ($manager) {
+        if ($manager && $withCalendar) {
             $taken = array_merge($taken, $this->calendar->busySlots($manager, $day));
         }
 
