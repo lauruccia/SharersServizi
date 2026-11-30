@@ -51,6 +51,6 @@
                 <div class="ef-hub__core">{!! $icon('shop') !!}<strong>Il tuo negozio</strong><small>al centro del quartiere</small></div>
             </div>
         </div>
-        <p class="ef-cta-row"><a class="ef-btn" href="#registrati">Porta questi servizi nel tuo negozio</a></p>
+        <p class="ef-cta-row"><a class="ef-btn" href="{{ route('appointments.index') }}">Porta questi servizi nel tuo negozio</a></p>
     </div>
 </section>

@@ -3,9 +3,6 @@
 
 @php
     $regions = config('effepi.regions');
-    $dealerActive = $errors->dealer->any();
-    $agentActive = $errors->agent->any();
-    $field = fn (string $bag, string $name) => ($bag === 'dealer' ? $dealerActive : $agentActive) ? old($name) : '';
 @endphp
 
 @section('content')
@@ -17,8 +14,8 @@
         <h1>Vicini ai negozi di prossimità: Effepi consiglia le scelte giuste</h1>
         <p class="ef-hero__lead">Il tuo negozio presidia il territorio, noi ti aiutiamo a scegliere il miglior competitor per luce, gas e fibra, a presidiare il web a zero pensieri e farti diventare un hub di servizi digitali.</p>
         <div class="ef-actions">
-            <a class="ef-btn" href="#registrati-dealer">Registrati come dealer</a>
-            <a class="ef-btn ef-btn--ghost" href="#registrati-agente">Registrati come agente</a>
+            <a class="ef-btn" href="{{ route('appointments.index') }}">Prenota una call come dealer</a>
+            <a class="ef-btn ef-btn--ghost" href="{{ route('appointments.index', ['profilo' => 'agente']) }}">Prenota una call come agente</a>
         </div>
         <p class="ef-micro">Ti ricontattiamo per conoscerci e verificare la disponibilità nella tua zona. Preferisci parlarne subito? <a href="tel:+390773273136">Chiama lo 0773 273136</a></p>
     </div>
@@ -74,7 +71,7 @@
             <div class="ef-card"><h3>Altri operatori mobile</h3><p>Altre proposte di telefonia mobile per i clienti del negozio.</p></div>
         </div>
         <p><strong>Lavoriamo con negozi di telefonia multibrand, specialisti dell'energia, CAF e agenzie immobiliari.</strong></p>
-        <a class="ef-btn" href="#registrati-dealer">Registrati come dealer</a>
+        <a class="ef-btn" href="{{ route('appointments.index') }}">Prenota una call come dealer</a>
     </div>
 </section>
 
@@ -87,7 +84,7 @@
             <p>Conosci i negozi della tua zona? Costruisci con noi la rete sul tuo territorio.</p>
             <p><strong>Aree di competenza:</strong> {{ implode(', ', array_slice($regions, 0, -1)) }} e {{ end($regions) }}.</p>
         </div>
-        <a class="ef-btn" href="#registrati-agente">Registrati come agente</a>
+        <a class="ef-btn" href="{{ route('appointments.index', ['profilo' => 'agente']) }}">Prenota una call come agente</a>
     </div>
 </section>
 
@@ -98,79 +95,10 @@
 <section class="ef-section" id="registrati">
     <div class="ef-wrap">
         <h2>Entra nella rete Effepi</h2>
-        <p style="max-width:40em">Compila il modulo adatto a te: ti ricontattiamo per conoscerci e verificare la disponibilità nella tua zona.</p>
-        <div class="ef-regtabs" role="group" aria-label="Scegli il modulo">
-            <button type="button" class="ef-regtab" data-regtab="dealer" aria-pressed="{{ $agentActive ? 'false' : 'true' }}">Sono un dealer</button>
-            <button type="button" class="ef-regtab" data-regtab="agent" aria-pressed="{{ $agentActive ? 'true' : 'false' }}">Sono un agente</button>
-        </div>
-        <div class="ef-cols2 ef-regs" data-regs data-active="{{ $agentActive ? 'agent' : 'dealer' }}" style="margin-top:28px;align-items:start">
-
-            <form class="ef-card" id="registrati-dealer" method="post" action="{{ route('registration.dealer') }}" data-booking="{{ route('videocall.slots') }}">
-                @csrf
-                <h3>Registrati come dealer</h3>
-                @if ($dealerActive)<div class="ef-alert ef-alert--error" role="alert">Controlla i campi segnalati qui sotto.</div>@endif
-                @foreach ([['business_name', 'Nome del negozio o ragione sociale', 'text', 'organization'], ['name', 'Nome e cognome del referente', 'text', 'name'], ['phone', 'Telefono', 'tel', 'tel'], ['email', 'Email', 'email', 'email']] as [$name, $label, $type, $auto])
-                    <div class="ef-field">
-                        <label for="dealer-{{ $name }}">{{ $label }}</label>
-                        <input class="ef-input" id="dealer-{{ $name }}" type="{{ $type }}" name="{{ $name }}" value="{{ $field('dealer', $name) }}" autocomplete="{{ $auto }}" required>
-                        @error($name, 'dealer')<div class="ef-error">{{ $message }}</div>@enderror
-                    </div>
-                @endforeach
-                <div class="ef-field">
-                    <label for="dealer-activity">Tipo di attività</label>
-                    <select class="ef-input" id="dealer-activity" name="activity_type" required>
-                        <option value="">Seleziona</option>
-                        @foreach (config('effepi.activity_types') as $type)<option @selected($field('dealer', 'activity_type') === $type)>{{ $type }}</option>@endforeach
-                    </select>
-                    @error('activity_type', 'dealer')<div class="ef-error">{{ $message }}</div>@enderror
-                </div>
-                <div class="ef-field">
-                    <label for="dealer-region">Regione</label>
-                    <select class="ef-input" id="dealer-region" name="region" required>
-                        <option value="">Seleziona</option>
-                        @foreach ($regions as $region)<option @selected($field('dealer', 'region') === $region)>{{ $region }}</option>@endforeach
-                    </select>
-                    @error('region', 'dealer')<div class="ef-error">{{ $message }}</div>@enderror
-                </div>
-                <div class="ef-field">
-                    <label for="dealer-municipality">Comune del negozio</label>
-                    <input class="ef-input" id="dealer-municipality" type="text" name="municipality" value="{{ $field('dealer', 'municipality') }}" required>
-                    @error('municipality', 'dealer')<div class="ef-error">{{ $message }}</div>@enderror
-                </div>
-                @include('partials.booking', ['bag' => 'dealer', 'active' => $dealerActive])
-            </form>
-
-            <form class="ef-card" id="registrati-agente" method="post" action="{{ route('registration.agent') }}" data-booking="{{ route('videocall.slots') }}">
-                @csrf
-                <h3>Registrati come agente</h3>
-                @if ($agentActive)<div class="ef-alert ef-alert--error" role="alert">Controlla i campi segnalati qui sotto.</div>@endif
-                @foreach ([['name', 'Nome e cognome', 'text', 'name'], ['phone', 'Telefono', 'tel', 'tel'], ['email', 'Email', 'email', 'email']] as [$name, $label, $type, $auto])
-                    <div class="ef-field">
-                        <label for="agent-{{ $name }}">{{ $label }}</label>
-                        <input class="ef-input" id="agent-{{ $name }}" type="{{ $type }}" name="{{ $name }}" value="{{ $field('agent', $name) }}" autocomplete="{{ $auto }}" required>
-                        @error($name, 'agent')<div class="ef-error">{{ $message }}</div>@enderror
-                    </div>
-                @endforeach
-                <div class="ef-field">
-                    <label for="agent-region">Regione di interesse</label>
-                    <select class="ef-input" id="agent-region" name="region" required>
-                        <option value="">Seleziona</option>
-                        @foreach ($regions as $region)<option @selected($field('agent', 'region') === $region)>{{ $region }}</option>@endforeach
-                    </select>
-                    @error('region', 'agent')<div class="ef-error">{{ $message }}</div>@enderror
-                </div>
-                <div class="ef-field">
-                    <label for="agent-zones">Province o zone che conosci meglio</label>
-                    <input class="ef-input" id="agent-zones" type="text" name="zones" value="{{ $field('agent', 'zones') }}" required>
-                    @error('zones', 'agent')<div class="ef-error">{{ $message }}</div>@enderror
-                </div>
-                <div class="ef-field">
-                    <label for="agent-experience">La tua esperienza</label>
-                    <textarea class="ef-input" id="agent-experience" name="experience" placeholder="Settori, aziende e rapporti con i negozi">{{ $field('agent', 'experience') }}</textarea>
-                    @error('experience', 'agent')<div class="ef-error">{{ $message }}</div>@enderror
-                </div>
-                @include('partials.booking', ['bag' => 'agent', 'active' => $agentActive])
-            </form>
+        <p style="max-width:40em">Prenota una call di conoscenza su Google Meet: ci racconti la tua attività e verifichiamo insieme la disponibilità nella tua zona.</p>
+        <div class="ef-actions">
+            <a class="ef-btn" href="{{ route('appointments.index') }}">Prenota una call come dealer</a>
+            <a class="ef-btn ef-btn--ghost" href="{{ route('appointments.index', ['profilo' => 'agente']) }}">Prenota una call come agente</a>
         </div>
     </div>
 </section>
@@ -189,7 +117,7 @@
 </section>
 
 <div class="ef-sticky-cta" data-sticky-cta>
-    <a class="ef-btn" href="#registrati">Registrati</a>
+    <a class="ef-btn" href="{{ route('appointments.index') }}">Prenota una call</a>
     <a class="ef-btn ef-btn--ghost ef-sticky-cta__call" href="tel:+390773273136" aria-label="Chiama Effepi">Chiama</a>
 </div>
 @endsection

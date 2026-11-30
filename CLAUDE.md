@@ -41,7 +41,7 @@ Laravel 13 (PHP 8.3 o superiore), senza build: CSS e JS scritti a mano in `publi
 Fatto e coperto da test (66 test):
 - gerarchia a cinque ruoli (26/11): scope `visibleTo`, area capoarea in sola lettura, assegnazione agenti ai
   capoarea, creazione accessi interni, regole admin/superadmin. SQL per cPanel: `database/sql/2026_11_26_ruoli_gerarchia.sql`;
-- home pubblica con i due moduli e la prenotazione della videocall (lun/mer/ven 14–19, slot da 30 minuti,
+- home pubblica con i pulsanti verso `/prenota-call`, unica pagina pubblica con i due moduli essenziali (dealer/agente: nome, telefono, email, regione, data e ora; il manager decide dopo la call) e la prenotazione della videocall (lun/mer/ven 14–19, slot da 30 minuti,
   manager scelto per regione, niente doppie prenotazioni);
 - accesso con nome utente o email, cambio password obbligatorio al primo accesso, password dimenticata;
 - area manager: richieste (approva / chiedi informazioni / rifiuta), Promo Dedicate con conto alla
@@ -64,7 +64,7 @@ Fatto e coperto da test (66 test):
   poi `database/sql/2026_11_26_rettifiche_e_correzioni.sql`. Dettagli in `docs/05`.
   Richiede `phpoffice/phpspreadsheet` (in `vendor/`, committato).
 
-- calendario call con Google Calendar e Meet (30/11): candidati (call di conoscenza, dal modulo di registrazione) e utenti
+- calendario call con Google Calendar e Meet (30/11): candidati (call di conoscenza, da `/prenota-call` senza login: i moduli dealer/agente non sono più nella home) e utenti
   registrati (call di allineamento, `/prenota-call`, dati precompilati, una call futura alla volta, annullabile); assegnazione
   per regione; collegamento OAuth dei due Gmail da *Area manager → Google Calendar*. Senza le chiavi Google nel `.env`
   tutto funziona lo stesso, ma senza calendario Google né link Meet. SQL per cPanel: `database/sql/2026_11_30_calendario_google.sql`.

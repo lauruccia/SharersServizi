@@ -6,6 +6,7 @@ use App\Mail\AppointmentConfirmedMail;
 use App\Mail\AppointmentManagerMail;
 use App\Models\ActivityLog;
 use App\Models\Appointment;
+use App\Models\User;
 use App\Services\CalendarGateway;
 use App\Services\VideocallSlots;
 use Carbon\CarbonImmutable;
@@ -16,9 +17,10 @@ use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Call di allineamento che dealer, agenti e capoarea prenotano con Roberto o Stefania.
- * Il tipo di call non si sceglie: per chi è già registrato è sempre «allineamento»
- * (i candidati prenotano la call di conoscenza dal modulo di registrazione).
+ * /prenota-call è l'unica pagina per prenotare una call con Roberto o Stefania.
+ * Il tipo di call non si sceglie: i candidati (non loggati) prenotano la call di
+ * conoscenza lasciando i propri dati (la richiesta parte da RegistrationController);
+ * dealer, agenti e capoarea loggati prenotano la call di allineamento, con dati precompilati.
  */
 class AppointmentController extends Controller
 {
@@ -27,6 +29,15 @@ class AppointmentController extends Controller
     public function index()
     {
         $user = auth()->user();
+        if (! $user) {
+            return view('appointments.public');
+        }
+        // Staff, utenti disattivati o con password da cambiare: passano dalla loro area.
+        $canBook = $user->active && ! $user->must_change_password
+            && in_array($user->role, [User::ROLE_DEALER, User::ROLE_AGENT, User::ROLE_AREA_HEAD], true);
+        if (! $canBook) {
+            return redirect()->route($user->homeRoute());
+        }
         $region = $user->bookingRegion();
 
         return view('appointments.index', [

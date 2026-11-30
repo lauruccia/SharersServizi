@@ -8,6 +8,7 @@ use App\Mail\NewRegistrationMail;
 use App\Mail\RegistrationReceivedMail;
 use App\Models\RegistrationRequest;
 use App\Models\User;
+use Carbon\Carbon;
 use Carbon\CarbonImmutable;
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,7 +25,7 @@ class RegistrationFlowTest extends TestCase
         parent::setUp();
         // Martedì 10 novembre 2026, ore 9.
         CarbonImmutable::setTestNow('2026-11-10 09:00:00');
-        \Carbon\Carbon::setTestNow('2026-11-10 09:00:00');
+        Carbon::setTestNow('2026-11-10 09:00:00');
         $this->seed(DatabaseSeeder::class);
         Mail::fake();
     }
@@ -70,7 +71,19 @@ class RegistrationFlowTest extends TestCase
 
     public function test_home_page_opens(): void
     {
-        $this->get('/')->assertOk()->assertSee('Registrati come dealer')->assertSee('Registrati come agente');
+        $this->get('/')->assertOk()->assertSee('Prenota una call come dealer')->assertSee('Prenota una call come agente')
+            ->assertDontSee('name="meeting_date"', false);
+    }
+
+    public function test_prenota_call_e_l_unica_pagina_pubblica_con_i_moduli_di_prenotazione(): void
+    {
+        $this->get('/prenota-call')->assertOk()
+            ->assertSee(route('registration.dealer'), false)
+            ->assertSee(route('registration.agent'), false)
+            ->assertSee('name="meeting_date"', false);
+        // Bastano i dati essenziali: nessuna registrazione completa.
+        $this->get('/prenota-call')->assertDontSee('name="municipality"', false)->assertDontSee('name="zones"', false)->assertDontSee('name="activity_type"', false);
+        $this->get('/prenota-call?profilo=agente')->assertOk()->assertSee('data-active="agent"', false);
     }
 
     public function test_slots_are_every_thirty_minutes_from_14_to_19_on_allowed_days(): void
@@ -96,6 +109,20 @@ class RegistrationFlowTest extends TestCase
         $this->assertSame('roberto', $request->manager->username);
         Mail::assertSent(RegistrationReceivedMail::class, fn ($m) => $m->hasTo('mario@example.com'));
         Mail::assertSent(NewRegistrationMail::class, fn ($m) => $m->hasTo('roberto@effepimaster.it'));
+    }
+
+    public function test_si_prenota_con_i_soli_dati_essenziali_e_il_manager_approva_dopo_la_call(): void
+    {
+        $payload = $this->dealerPayload();
+        unset($payload['activity_type'], $payload['municipality']);
+
+        $this->post('/registrazione/dealer', $payload)->assertRedirect('/richiesta-inviata');
+        $request = RegistrationRequest::query()->sole();
+        $this->assertNull($request->municipality);
+
+        $this->actingAs($this->manager())->post("/manager/richieste/{$request->id}/approva")->assertRedirect();
+        $this->assertSame('approvata', $request->fresh()->status);
+        $this->assertSame('dealer', User::query()->where('email', 'mario@example.com')->sole()->role);
     }
 
     public function test_lazio_and_sardegna_go_to_stefania(): void

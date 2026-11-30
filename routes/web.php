@@ -7,19 +7,19 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ContestController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Manager\CommissionPlanController;
+use App\Http\Controllers\Manager\ContentController;
 use App\Http\Controllers\Manager\DirectoryController;
 use App\Http\Controllers\Manager\GoogleController;
+use App\Http\Controllers\Manager\NetworkController;
+use App\Http\Controllers\Manager\OrderController as ManagerOrderController;
 use App\Http\Controllers\Manager\ProductionImportController;
 use App\Http\Controllers\Manager\ProductionRowController;
-use App\Http\Controllers\ProductionController;
-use App\Http\Controllers\Manager\ContentController;
-use App\Http\Controllers\Manager\NetworkController;
-use App\Http\Controllers\Manager\TicketController as ManagerTicketController;
-use App\Http\Controllers\Manager\OrderController as ManagerOrderController;
-use App\Http\Controllers\Manager\RegistryController as ManagerRegistryController;
 use App\Http\Controllers\Manager\PromoController;
+use App\Http\Controllers\Manager\RegistryController as ManagerRegistryController;
 use App\Http\Controllers\Manager\RequestController;
+use App\Http\Controllers\Manager\TicketController as ManagerTicketController;
 use App\Http\Controllers\OrderController;
+use App\Http\Controllers\ProductionController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\RegistryController;
 use App\Http\Controllers\TicketController;
@@ -33,6 +33,8 @@ Route::middleware('throttle:10,10')->group(function () {
     Route::post('/registrazione/dealer', [RegistrationController::class, 'storeDealer'])->name('registration.dealer');
     Route::post('/registrazione/agente', [RegistrationController::class, 'storeAgent'])->name('registration.agent');
 });
+// Unica pagina per prenotare una call: ai candidati mostra i moduli, a chi è loggato la prenotazione con i suoi dati.
+Route::get('/prenota-call', [AppointmentController::class, 'index'])->name('appointments.index');
 Route::get('/richiesta-inviata', [RegistrationController::class, 'sent'])->name('registration.sent');
 
 // --- Accesso ---------------------------------------------------------------
@@ -71,9 +73,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/agente/anagrafica/{dealer?}', [RegistryController::class, 'store'])->whereNumber('dealer')->name('registry.store');
     });
 
-    // Call di allineamento con Roberto o Stefania: dealer, agenti e capoarea (i candidati prenotano dal modulo di registrazione).
+    // Call di allineamento con Roberto o Stefania: dealer, agenti e capoarea (la pagina /prenota-call è pubblica, vedi sopra).
     Route::middleware('role:dealer,agent,capoarea')->group(function () {
-        Route::get('/prenota-call', [AppointmentController::class, 'index'])->name('appointments.index');
         Route::post('/prenota-call', [AppointmentController::class, 'store'])->middleware('throttle:10,10')->name('appointments.store');
         Route::post('/prenota-call/{appointment}/annulla', [AppointmentController::class, 'cancel'])->whereNumber('appointment')->name('appointments.cancel');
     });

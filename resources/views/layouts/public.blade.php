@@ -18,7 +18,7 @@
             <a class="ef-nav__opt" href="{{ route('home') }}#diventa-agente">Diventa agente</a>
             <a class="ef-nav__opt" href="{{ route('home') }}#contatti">Contatti</a>
         </nav>
-        <a class="ef-btn ef-btn--small ef-btn--accent ef-header__cta" href="{{ route('home') }}#registrati">Registrati</a>
+        <a class="ef-btn ef-btn--small ef-btn--accent ef-header__cta" href="{{ route('appointments.index') }}">Prenota una call</a>
         <button class="ef-burger" type="button" aria-expanded="false" aria-controls="ef-menu" aria-label="Apri il menu"><span></span><span></span><span></span></button>
     </div>
 </header>

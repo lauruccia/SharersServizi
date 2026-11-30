@@ -28,4 +28,4 @@
     <span>Ho letto l'<a href="{{ route('privacy') }}" target="_blank" rel="noopener">informativa privacy</a> e acconsento a essere ricontattato.</span>
 </label>
 @error('privacy', $bag)<div class="ef-error">{{ $message }}</div>@enderror
-<button class="ef-btn" type="submit">Invia la registrazione</button>
+<button class="ef-btn" type="submit">Prenota la call</button>

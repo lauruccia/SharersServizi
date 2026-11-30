@@ -19,9 +19,9 @@ Calendario nativo in Laravel, non Calendly: gli slot e le prenotazioni stanno ne
 la disponibilità reale e per creare l'evento con il link Meet.
 
 Regole (decise da Laura):
-- **Due tipi di call, scelti dal sistema**: il candidato (modulo di registrazione, senza accesso) prenota la
-  *call di conoscenza*; dealer, agenti e capoarea già registrati prenotano la *call di allineamento* da
-  «Prenota una call» (`/prenota-call`), con nome, email, telefono e regione già compilati. L'utente non sceglie il tipo.
+- **Due tipi di call, scelti dal sistema**: il candidato (da `/prenota-call` senza accesso, con i soli dati essenziali: nome, negozio, telefono, email, regione) prenota la
+  *call di conoscenza*; dealer, agenti e capoarea già registrati prenotano la *call di allineamento* dalla stessa
+  pagina `/prenota-call` (unica pagina pubblica di prenotazione: da loggati vedono i loro dati), con nome, email, telefono e regione già compilati. L'utente non sceglie il tipo.
 - **Chi la fa**: per regione, da `config/effepi.php` (Stefania: Lazio e Sardegna; Roberto: le altre otto).
   Per gli utenti registrati la regione viene dalla loro scheda (dealer, agente o capoarea); se manca la si chiede.
 - **Quando**: lunedì, mercoledì e venerdì, 14–19, slot da 30 minuti (stesse regole per i due tipi: un orario preso

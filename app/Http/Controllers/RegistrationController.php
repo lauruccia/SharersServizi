@@ -41,9 +41,9 @@ class RegistrationController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string', 'max:40'],
             'email' => ['required', 'email', 'max:255'],
-            'activity_type' => ['required', Rule::in(config('effepi.activity_types'))],
+            'activity_type' => ['nullable', Rule::in(config('effepi.activity_types'))],
             'region' => ['required', Rule::in(config('effepi.regions'))],
-            'municipality' => ['required', 'string', 'max:120'],
+            'municipality' => ['nullable', 'string', 'max:120'],
             ...$this->commonRules(),
         ]);
 
@@ -57,7 +57,7 @@ class RegistrationController extends Controller
             'phone' => ['required', 'string', 'max:40'],
             'email' => ['required', 'email', 'max:255'],
             'region' => ['required', Rule::in(config('effepi.regions'))],
-            'zones' => ['required', 'string', 'max:255'],
+            'zones' => ['nullable', 'string', 'max:255'],
             'experience' => ['nullable', 'string', 'max:3000'],
             ...$this->commonRules(),
         ]);

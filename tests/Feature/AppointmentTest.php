@@ -184,14 +184,15 @@ class AppointmentTest extends TestCase
         $this->assertSame('Calabria', Appointment::query()->firstOrFail()->region);
     }
 
-    public function test_solo_dealer_agenti_e_capoarea(): void
+    public function test_il_personale_interno_non_prenota_e_va_alla_sua_area(): void
     {
-        $this->actingAs($this->roberto)->get('/prenota-call')->assertForbidden();
+        $this->actingAs($this->roberto)->get('/prenota-call')->assertRedirect(route('manager.requests'));
+        $this->actingAs($this->roberto)->post('/prenota-call', ['meeting_date' => '2026-11-11', 'meeting_time' => '14:30'])->assertForbidden();
     }
 
-    public function test_serve_l_accesso(): void
+    public function test_pagina_pubblica_ai_candidati_ma_prenotare_e_annullare_richiede_l_accesso(): void
     {
-        $this->get('/prenota-call')->assertRedirect(route('login'));
+        $this->get('/prenota-call')->assertOk()->assertSee('Prenota la tua call');
         $this->post('/prenota-call', ['meeting_date' => '2026-11-11', 'meeting_time' => '14:30'])->assertRedirect(route('login'));
     }
 

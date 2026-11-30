@@ -20,5 +20,5 @@
         <a class="ef-link" href="{{ route('password.request') }}">Hai dimenticato la password?</a>
     </div>
 </form>
-<p class="ef-muted" style="margin-top:28px">Non hai un accesso? <a class="ef-link" href="{{ route('home') }}#registrati">Registrati</a></p>
+<p class="ef-muted" style="margin-top:28px">Non hai un accesso? <a class="ef-link" href="{{ route('appointments.index') }}">Prenota una call</a></p>
 @endsection
