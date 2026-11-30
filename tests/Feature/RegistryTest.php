@@ -136,4 +136,37 @@ class RegistryTest extends TestCase
         $this->assertSame(4, $dealer->documents()->count());
         $this->assertSame('nuova-visura.pdf', $dealer->documents()->where('type', 'visura')->sole()->original_name);
     }
+
+    public function test_back_office_completes_the_registry_of_any_dealer_from_the_network_page(): void
+    {
+        $dealer = Dealer::query()->create(['business_name' => 'CAF Verdi']); // senza agente e senza accesso
+        $manager = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($manager)->get('/manager/rete')->assertOk()
+            ->assertSee('Completa dati')->assertSee(route('manager.network.registry', $dealer), false);
+        $this->actingAs($manager)->get(route('manager.network.registry', $dealer))->assertOk()->assertSee('CAF Verdi');
+        $this->actingAs($manager)->post(route('manager.network.registry.store', $dealer), $this->payload())
+            ->assertRedirect(route('manager.network'))->assertSessionHasNoErrors();
+
+        $dealer->refresh();
+        $this->assertSame('in_verifica', $dealer->registryState());
+        $this->assertSame($manager->id, $dealer->registry_submitted_by);
+        $this->assertNull($dealer->agent_id);
+        $this->assertCount(4, $dealer->documents);
+        Mail::assertNotSent(RegistrySubmittedMail::class);
+
+        // Da qui in poi il dealer si attiva come sempre da Anagrafiche, e il link sparisce dalla rete.
+        $this->actingAs($manager)->post("/manager/anagrafiche/{$dealer->id}/attiva")->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertTrue($dealer->fresh()->canOrder());
+        $this->actingAs($manager)->get(route('manager.network.registry', $dealer))->assertStatus(409);
+    }
+
+    public function test_network_registry_pages_are_for_back_office_only(): void
+    {
+        $dealer = Dealer::query()->create(['business_name' => 'CAF Verdi', 'agent_id' => $this->agentUser->agent->id]);
+
+        $this->actingAs($this->agentUser)->get(route('manager.network.registry', $dealer))->assertForbidden();
+        $this->actingAs($this->agentUser)->post(route('manager.network.registry.store', $dealer), $this->payload())->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'capoarea']))->get(route('manager.network.registry', $dealer))->assertForbidden();
+    }
 }

@@ -11,15 +11,15 @@
 @if ($dealers->isEmpty())
     <div class="ef-empty">Ancora nessun dealer approvato.</div>
 @else
-<div class="ef-table-wrap"><table class="ef-table">
+<div class="ef-table-wrap"><table class="ef-table ef-table--compact">
     <thead><tr><th>Negozio</th><th>Zona</th><th>Accesso</th><th>Anagrafica</th><th>Agente di riferimento</th><th></th></tr></thead>
     <tbody>
     @foreach ($dealers as $dealer)
         <tr>
-            <td><strong>{{ $dealer->business_name }}</strong><br><span class="ef-muted">{{ $dealer->contact_name }}</span></td>
-            <td>{{ $dealer->region }}<br><span class="ef-muted">{{ $dealer->municipality }}</span></td>
-            <td>@include('partials.user-state', ['user' => $dealer->user])</td>
-            <td>@if ($dealer->registryState() === 'completa')<span class="ef-badge ef-badge--ok">completa</span>@elseif ($dealer->registryState() === 'in_verifica')<a class="ef-badge" href="{{ route('manager.registries') }}">da verificare</a>@else<span class="ef-badge ef-badge--warn">da completare</span>@endif</td>
+            <td><strong>{{ $dealer->business_name }}</strong>@if ($dealer->contact_name) <span class="ef-muted">· {{ $dealer->contact_name }}</span>@endif</td>
+            <td>{{ collect([\$dealer->region, \$dealer->municipality])->filter()->implode(' · ') }}</td>
+            <td>@include('partials.user-state', ['user' => $dealer->user, 'inline' => true])</td>
+            <td>@if ($dealer->registryState() === 'completa')<span class="ef-badge ef-badge--ok">completa</span>@elseif ($dealer->registryState() === 'in_verifica')<a class="ef-badge" href="{{ route('manager.registries') }}">da verificare</a>@else<span class="ef-badge ef-badge--warn">da completare</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Completa dati</a>@endif</td>
             <td>
                 <form class="ef-actions" method="post" action="{{ route('manager.network.assign', $dealer) }}">@csrf
                     <select class="ef-input" name="agent_id" aria-label="Agente di {{ $dealer->business_name }}" style="width:auto;min-width:170px">
@@ -42,14 +42,14 @@
 @if ($agents->isEmpty())
     <div class="ef-empty">Ancora nessun agente approvato.</div>
 @else
-<div class="ef-table-wrap"><table class="ef-table">
+<div class="ef-table-wrap"><table class="ef-table ef-table--compact">
     <thead><tr><th>Agente</th><th>Zona</th><th>Accesso</th><th>Dealer in portafoglio</th><th>Capoarea</th><th></th></tr></thead>
     <tbody>
     @foreach ($agents as $agent)
         <tr>
-            <td><strong>{{ $agent->user->name }}</strong><br><span class="ef-muted">{{ $agent->user->email }}</span></td>
-            <td>{{ $agent->region }}<br><span class="ef-muted">{{ $agent->zones }}</span></td>
-            <td>@include('partials.user-state', ['user' => $agent->user])</td>
+            <td><strong>{{ $agent->user->name }}</strong> <span class="ef-muted">· {{ $agent->user->email }}</span></td>
+            <td>{{ collect([\$agent->region, \$agent->zones])->filter()->implode(' · ') }}</td>
+            <td>@include('partials.user-state', ['user' => $agent->user, 'inline' => true])</td>
             <td>{{ $agent->dealers_count }}</td>
             <td>
                 <form class="ef-actions" method="post" action="{{ route('manager.network.area-head', $agent) }}">@csrf
@@ -73,11 +73,11 @@
 @if ($areaHeads->isEmpty())
     <div class="ef-empty">Ancora nessun capoarea.</div>
 @else
-<div class="ef-table-wrap"><table class="ef-table">
+<div class="ef-table-wrap"><table class="ef-table ef-table--compact">
     <thead><tr><th>Capoarea</th><th>Accesso</th><th>Agenti</th><th></th></tr></thead>
     <tbody>
     @foreach ($areaHeads as $head)
-        <tr><td><strong>{{ $head->user->name }}</strong><br><span class="ef-muted">{{ $head->user->email }}</span></td><td>@include('partials.user-state', ['user' => $head->user])</td><td>{{ $head->agents_count }}</td><td>@include('partials.user-actions', ['user' => $head->user])</td></tr>
+        <tr><td><strong>{{ $head->user->name }}</strong> <span class="ef-muted">· {{ $head->user->email }}</span></td><td>@include('partials.user-state', ['user' => $head->user, 'inline' => true])</td><td>{{ $head->agents_count }}</td><td>@include('partials.user-actions', ['user' => $head->user])</td></tr>
     @endforeach
     </tbody>
 </table></div>
@@ -86,11 +86,11 @@
 
 <div class="ef-block">
 <h3>Accessi interni</h3>
-<div class="ef-table-wrap"><table class="ef-table">
+<div class="ef-table-wrap"><table class="ef-table ef-table--compact">
     <thead><tr><th>Nome</th><th>Ruolo</th><th>Accesso</th><th></th></tr></thead>
     <tbody>
     @foreach ($staff as $member)
-        <tr><td><strong>{{ $member->name }}</strong><br><span class="ef-muted">{{ $member->email }}</span></td><td>{{ $member->roleLabel() }}</td><td>@include('partials.user-state', ['user' => $member])</td><td>@include('partials.user-actions', ['user' => $member])</td></tr>
+        <tr><td><strong>{{ $member->name }}</strong> <span class="ef-muted">· {{ $member->email }}</span></td><td>{{ $member->roleLabel() }}</td><td>@include('partials.user-state', ['user' => $member, 'inline' => true])</td><td>@include('partials.user-actions', ['user' => $member])</td></tr>
     @endforeach
     </tbody>
 </table></div>

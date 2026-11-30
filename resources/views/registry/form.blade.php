@@ -5,17 +5,22 @@
 
 @section('content')
 <div class="ef-form-page">
-<p><a class="ef-link" href="{{ route('agent.area') }}">← Torna all'area riservata</a></p>
+@php $backOffice = auth()->user()->isBackOffice(); @endphp
+<p><a class="ef-link" href="{{ $backOffice ? route('manager.network') : route('agent.area') }}">{{ $backOffice ? '← Torna alla rete' : '← Torna all\'area riservata' }}</a></p>
 <h1>{{ $dealer->exists ? 'Anagrafica di '.$dealer->business_name : 'Nuova anagrafica dealer' }}</h1>
+@if ($backOffice)
+<p>Compila i dati del negozio al posto dell'agente e allega i documenti: dopo il salvataggio l'anagrafica compare in Anagrafiche, dove la verifichi e attivi il dealer.</p>
+@else
 <p>Compila i dati del negozio e allega i documenti: il back office verifica e attiva il dealer. L'anagrafica viene inviata a {{ config('effepi.mail.affiliations') }}.</p>
+@endif
 @if ($dealer->registry_submitted_at)
     <div class="ef-alert ef-alert--warn">Anagrafica già inviata il {{ $dealer->registry_submitted_at->format('d/m/Y') }}, in attesa di verifica: puoi correggerla e inviarla di nuovo.</div>
 @endif
 
-<form class="ef-card" method="post" action="{{ route('registry.store', $dealer->exists ? $dealer : null) }}" enctype="multipart/form-data">
+<form class="ef-card" method="post" action="{{ $backOffice ? route('manager.network.registry.store', $dealer) : route('registry.store', $dealer->exists ? $dealer : null) }}" enctype="multipart/form-data">
     @csrf
     <div class="ef-field">
-        <label for="agent">Agente che inserisce l'anagrafica</label>
+        <label for="agent">{{ $backOffice ? 'Back office che inserisce l\'anagrafica' : 'Agente che inserisce l\'anagrafica' }}</label>
         <input class="ef-input ef-input--readonly" id="agent" type="text" value="{{ auth()->user()->name }}" readonly>
     </div>
 

@@ -113,6 +113,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/google/collega', [GoogleController::class, 'connect'])->name('google.connect');
         Route::get('/google/callback', [GoogleController::class, 'callback'])->name('google.callback');
         Route::post('/google/scollega', [GoogleController::class, 'disconnect'])->name('google.disconnect');
+        Route::post('/google/aggiorna', [GoogleController::class, 'sync'])->name('google.sync');
 
         Route::get('/promo', [PromoController::class, 'index'])->name('promos');
         Route::post('/promo', [PromoController::class, 'store'])->name('promos.store');

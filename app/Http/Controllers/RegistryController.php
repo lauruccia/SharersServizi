@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
-/** Nuova anagrafica dealer: la compila sempre l'agente, anche per i dealer arrivati dalla home. */
+/** Nuova anagrafica dealer: la compila l'agente (anche per i dealer arrivati dalla home) o, al suo posto, il back office. */
 class RegistryController extends Controller
 {
     public function create(Request $request, ?Dealer $dealer = null)
@@ -29,6 +29,7 @@ class RegistryController extends Controller
     {
         $dealer = $this->authorizeDealer($request, $dealer);
         $agent = $request->user()->agent;
+        $backOffice = $request->user()->isBackOffice();
         $existing = $dealer?->documents->keyBy('type') ?? collect();
         $maxKb = config('effepi.upload_max_kb');
 
@@ -58,7 +59,7 @@ class RegistryController extends Controller
         ], collect(DealerDocument::TYPES)->mapWithKeys(fn ($label, $type) => ['documents.'.$type => mb_strtolower($label)])->all());
 
         $dealer = DB::transaction(function () use ($request, $dealer, $agent, $data) {
-            $dealer ??= new Dealer(['agent_id' => $agent->id]);
+            $dealer ??= new Dealer(['agent_id' => $agent?->id]);
             $dealer->fill([
                 'business_name' => $data['business_name'],
                 'vat_number' => $data['vat_number'],
@@ -94,18 +95,25 @@ class RegistryController extends Controller
         });
 
         ActivityLog::record('registry.submitted', $dealer);
+        if ($backOffice) {
+            return redirect()->route('manager.network')->with('status', 'Anagrafica di '.$dealer->business_name.' salvata: ora la trovi in Anagrafiche per la verifica e l\'attivazione.');
+        }
+
         Mail::to(config('effepi.mail.affiliations'))->send(new RegistrySubmittedMail($dealer->load('agent.user')));
 
         return redirect()->route('agent.area')->with('status', 'Anagrafica di '.$dealer->business_name.' inviata: il back office la verifica e attiva il dealer.');
     }
 
-    /** L'agente lavora solo sui dealer del suo portafoglio, e solo finché l'anagrafica non è attiva. */
+    /** L'agente lavora solo sui dealer del suo portafoglio; il back office su tutti. Solo finché l'anagrafica non è attiva. */
     private function authorizeDealer(Request $request, ?Dealer $dealer): ?Dealer
     {
         if ($dealer === null) {
+            // Il back office compila sempre l'anagrafica di un dealer esistente (dalla pagina Rete).
+            abort_if($request->user()->isBackOffice(), 404);
+
             return null;
         }
-        abort_unless($dealer->agent_id === $request->user()->agent?->id, 403);
+        abort_unless($request->user()->isBackOffice() || $dealer->agent_id === $request->user()->agent?->id, 403);
         abort_if($dealer->registry_completed_at !== null, 409, 'Anagrafica già verificata dal back office.');
 
         return $dealer->load('documents');

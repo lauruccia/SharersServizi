@@ -464,3 +464,10 @@ body{overflow-x:clip}
 .ef-pw .ef-input { padding-right: 52px; }
 .ef-pw__eye { position: absolute; top: 0; right: 0; bottom: 0; width: 48px; display: flex; align-items: center; justify-content: center; background: none; border: 0; padding: 0; color: #474c5c; cursor: pointer; }
 .ef-pw__eye:hover, .ef-pw__eye:focus-visible { color: #00a9ea; }
+
+/* Tabelle compatte (area manager, rete): una riga per riga, scorrimento orizzontale sugli schermi stretti */
+.ef-table--compact th, .ef-table--compact td { padding: 8px 14px; vertical-align: middle; white-space: nowrap; }
+.ef-table--compact .ef-actions { flex-wrap: nowrap; gap: 8px; }
+.ef-table--compact .ef-actions .ef-btn { flex: 0 0 auto; }
+.ef-table--compact .ef-input { padding: 6px 10px; }
+.ef-table--compact .ef-details { display: inline-block; margin: 0; }
