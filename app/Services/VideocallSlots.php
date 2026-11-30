@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Appointment;
 use App\Models\RegistrationRequest;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -71,6 +72,14 @@ class VideocallSlots
             ->get()
             ->map(fn (RegistrationRequest $r) => $r->meeting_at->format('H:i'))
             ->all();
+        // Anche le call di allineamento degli utenti già registrati occupano lo slot.
+        $taken = array_merge($taken, Appointment::query()
+            ->where('status', Appointment::CONFIRMED)
+            ->when($manager, fn ($q) => $q->where('manager_id', $manager->id))
+            ->whereDate('meeting_at', $day->toDateString())
+            ->get()
+            ->map(fn (Appointment $a) => $a->meeting_at->format('H:i'))
+            ->all());
         if ($manager) {
             $taken = array_merge($taken, $this->calendar->busySlots($manager, $day));
         }

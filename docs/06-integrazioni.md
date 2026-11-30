@@ -12,18 +12,49 @@ Tutte e quattro devono funzionare al lancio. Chiavi e credenziali solo nel file 
 - Serve dal cliente: account Stripe intestato alla società giusta (Effepi o Sharers? gli ordini
   vanno a gestioneordini@sharers.it), chiavi di test e di produzione.
 
-## Google Calendar e Meet (videocall)
+## Google Calendar e Meet (call con Roberto e Stefania)
 
-- Due account Gmail (uno per Roberto, uno per Stefania), come da slide.
-- Il modulo mostra solo gli **orari liberi**: lun/mer/ven, 14–19, slot da 30 minuti, sul
-  calendario del manager competente per la regione scelta (lettura free/busy).
-- Alla registrazione si crea l'evento con conferenza Meet e il candidato come invitato;
-  si salvano `google_event_id` e `meet_url`.
-- Autorizzazione: OAuth dei due account fatta una volta dall'area manager ("Collega Google
-  Calendar"), con token di aggiornamento salvato cifrato. Serve un progetto Google Cloud con
-  Calendar API attiva.
-- Da prevedere: doppia prenotazione dello stesso slot (ricontrollo al salvataggio), preavviso
-  minimo, festività, annullo o spostamento dall'area manager.
+**Stato (30/11/2026): scritto e coperto da test; manca solo la configurazione Google** (vedi sotto).
+Calendario nativo in Laravel, non Calendly: gli slot e le prenotazioni stanno nel portale, Google è usato per
+la disponibilità reale e per creare l'evento con il link Meet.
+
+Regole (decise da Laura):
+- **Due tipi di call, scelti dal sistema**: il candidato (modulo di registrazione, senza accesso) prenota la
+  *call di conoscenza*; dealer, agenti e capoarea già registrati prenotano la *call di allineamento* da
+  «Prenota una call» (`/prenota-call`), con nome, email, telefono e regione già compilati. L'utente non sceglie il tipo.
+- **Chi la fa**: per regione, da `config/effepi.php` (Stefania: Lazio e Sardegna; Roberto: le altre otto).
+  Per gli utenti registrati la regione viene dalla loro scheda (dealer, agente o capoarea); se manca la si chiede.
+- **Quando**: lunedì, mercoledì e venerdì, 14–19, slot da 30 minuti (stesse regole per i due tipi: un orario preso
+  da un candidato non è più libero per un utente registrato e viceversa).
+- Un utente registrato ha **una sola call futura alla volta**; può annullarla dalla stessa pagina (l'orario torna libero,
+  l'evento sparisce da Google e il manager riceve un'email).
+
+Come funziona:
+- Ogni manager preme **«Collega il mio Google»** in *Area manager → Google Calendar*: autorizzazione OAuth una tantum,
+  token di aggiornamento salvato **cifrato** (`google_accounts`). Se Google lo revoca, compare «Da ricollegare» e un
+  avviso nella pagina delle richieste.
+- Gli orari occupati si leggono dal calendario principale del manager (*freeBusy*, sola disponibilità, non i titoli).
+- Alla prenotazione si crea l'evento con conferenza Meet e l'utente come invitato; si salvano `google_event_id` e `meet_url`.
+  Google manda l'invito e i suoi promemoria: il portale **non ha cron per i promemoria**.
+- **Mai bloccante**: se il manager non ha collegato Google, o Google non risponde, la prenotazione resta valida,
+  l'email al manager dice di creare a mano evento e link, e nel log (`storage/logs`) resta una riga di avviso.
+- Nessuna libreria Google: solo chiamate HTTP con il client di Laravel, quindi niente Composer sul server.
+  Codice: `app/Services/GoogleOAuth.php`, `GoogleCalendar.php` (implementa `CalendarGateway`), `VideocallSlots.php`,
+  `AppointmentController.php`, `Manager/GoogleController.php`.
+
+Configurazione (una volta sola, Laura):
+1. console.cloud.google.com → nuovo progetto → attivare **Google Calendar API**.
+2. Schermata consenso OAuth: tipo *Esterno*, poi **«Pubblica app»** (in stato *Test* l'accesso scade dopo 7 giorni).
+   L'app resta «non verificata»: va bene per due account, l'avviso si supera con «Avanzate».
+3. Credenziali → ID client OAuth → *Applicazione web* → URI di reindirizzamento: `https://<dominio>/manager/google/callback`.
+4. Nel `.env` del sito: `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` (e `GOOGLE_REDIRECT_URI` solo se diverso da quello sopra).
+5. Roberto e Stefania entrano in *Area manager → Google Calendar* e premono «Collega il mio Google».
+Lo scope richiesto è `https://www.googleapis.com/auth/calendar` (modificabile in `config/services.php`).
+
+SQL per cPanel: `database/sql/2026_11_30_calendario_google.sql` (tabelle `google_accounts` e `appointments`).
+
+Ancora da fare / da decidere: festività e giorni di chiusura, spostamento (oggi si annulla e si riprenota),
+elenco delle call per i manager (oggi le vedono su Google Calendar e nelle email).
 
 ## Assistente virtuale ("Chiedi all'assistente")
 

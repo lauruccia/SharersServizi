@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AppointmentController;
 use App\Http\Controllers\AreaController;
 use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\AuthController;
@@ -7,6 +8,7 @@ use App\Http\Controllers\ContestController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Manager\CommissionPlanController;
 use App\Http\Controllers\Manager\DirectoryController;
+use App\Http\Controllers\Manager\GoogleController;
 use App\Http\Controllers\Manager\ProductionImportController;
 use App\Http\Controllers\Manager\ProductionRowController;
 use App\Http\Controllers\ProductionController;
@@ -69,6 +71,13 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/agente/anagrafica/{dealer?}', [RegistryController::class, 'store'])->whereNumber('dealer')->name('registry.store');
     });
 
+    // Call di allineamento con Roberto o Stefania: dealer, agenti e capoarea (i candidati prenotano dal modulo di registrazione).
+    Route::middleware('role:dealer,agent,capoarea')->group(function () {
+        Route::get('/prenota-call', [AppointmentController::class, 'index'])->name('appointments.index');
+        Route::post('/prenota-call', [AppointmentController::class, 'store'])->middleware('throttle:10,10')->name('appointments.store');
+        Route::post('/prenota-call/{appointment}/annulla', [AppointmentController::class, 'cancel'])->whereNumber('appointment')->name('appointments.cancel');
+    });
+
     // Assistente e FAQ.
     Route::get('/assistente', AssistantController::class)->middleware('role:dealer,agent')->name('assistant');
 
@@ -96,6 +105,11 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/richieste/{registration}/approva', [RequestController::class, 'approve'])->name('requests.approve');
         Route::post('/richieste/{registration}/informazioni', [RequestController::class, 'askInfo'])->name('requests.info');
         Route::post('/richieste/{registration}/rifiuta', [RequestController::class, 'reject'])->name('requests.reject');
+
+        Route::get('/google', [GoogleController::class, 'index'])->name('google');
+        Route::get('/google/collega', [GoogleController::class, 'connect'])->name('google.connect');
+        Route::get('/google/callback', [GoogleController::class, 'callback'])->name('google.callback');
+        Route::post('/google/scollega', [GoogleController::class, 'disconnect'])->name('google.disconnect');
 
         Route::get('/promo', [PromoController::class, 'index'])->name('promos');
         Route::post('/promo', [PromoController::class, 'store'])->name('promos.store');

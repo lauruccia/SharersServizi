@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Mail\ResetPasswordMail;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -64,6 +65,27 @@ class User extends Authenticatable
     public function areaHead(): HasOne
     {
         return $this->hasOne(AreaHead::class);
+    }
+
+    public function googleAccount(): HasOne
+    {
+        return $this->hasOne(GoogleAccount::class);
+    }
+
+    public function appointments(): HasMany
+    {
+        return $this->hasMany(Appointment::class);
+    }
+
+    /** Regione dell'utente (dalla sua scheda), che decide se la call è con Roberto o con Stefania. */
+    public function bookingRegion(): ?string
+    {
+        return $this->dealer?->region ?: ($this->agent?->region ?: $this->areaHead?->region) ?: null;
+    }
+
+    public function bookingPhone(): ?string
+    {
+        return $this->dealer?->phone ?: ($this->agent?->phone ?: $this->areaHead?->phone) ?: null;
     }
 
     public function roleLabel(): string

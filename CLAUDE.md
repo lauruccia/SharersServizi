@@ -64,16 +64,22 @@ Fatto e coperto da test (66 test):
   poi `database/sql/2026_11_26_rettifiche_e_correzioni.sql`. Dettagli in `docs/05`.
   Richiede `phpoffice/phpspreadsheet` (in `vendor/`, committato).
 
+- calendario call con Google Calendar e Meet (30/11): candidati (call di conoscenza, dal modulo di registrazione) e utenti
+  registrati (call di allineamento, `/prenota-call`, dati precompilati, una call futura alla volta, annullabile); assegnazione
+  per regione; collegamento OAuth dei due Gmail da *Area manager → Google Calendar*. Senza le chiavi Google nel `.env`
+  tutto funziona lo stesso, ma senza calendario Google né link Meet. SQL per cPanel: `database/sql/2026_11_30_calendario_google.sql`.
+  Dettagli e configurazione in `docs/06`.
+
 Non ancora fatto (i pulsanti portano a una pagina "in preparazione"):
 pagamento con carta (Stripe), invio contratto, segnalazioni, materiali e FAQ,
 assistente, import di target e dati Sharers, compensi propri di agenti e capoarea,
-supplemento SIM Optima oltre le 40 nel piano compensi, collegamento a Google Calendar/Meet.
+supplemento SIM Optima oltre le 40 nel piano compensi.
 Dove mancano i dati le aree mostrano "—".
 
 Dove mettere le mani:
 - `config/effepi.php`: regioni, manager per regione, orari videocall, durate promo, prezzi, email, link;
-- `app/Services/VideocallSlots.php` e `CalendarGateway.php`: orari liberi; Google si aggancia qui
-  (oggi è attiva `LocalCalendar`, che non crea il link Meet);
+- `app/Services/VideocallSlots.php` e `CalendarGateway.php`: orari liberi; `GoogleCalendar` (attiva se nel `.env` ci sono
+  le chiavi Google) o `LocalCalendar` (senza link Meet);
 - `app/Models/Promo.php` (`scopeActive`): un'offerta è visibile solo tra inizio e fine, quindi sparisce
   da sola senza cron; il conto alla rovescia in `public/js/app.js` parte dall'ora del server;
 - `database/sql/`: SQL per phpMyAdmin, uno per ogni modifica al database.

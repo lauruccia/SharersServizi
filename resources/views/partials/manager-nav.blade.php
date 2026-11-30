@@ -10,3 +10,4 @@
 <a href="{{ route('contests.index') }}">Gare</a>
 <a href="{{ route('manager.tickets') }}">Segnalazioni</a>
 <a href="{{ route('manager.content') }}">Materiali e FAQ</a>
+<a href="{{ route('manager.google') }}">Google Calendar</a>

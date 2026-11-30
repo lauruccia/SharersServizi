@@ -32,6 +32,13 @@ return [
         'max_days_ahead' => 45,
     ],
 
+    // Tipo di call: lo decide il sistema, non l'utente. Chi non ha ancora l'accesso (candidato) fa la call
+    // di conoscenza; chi è già registrato prenota quella di allineamento.
+    'meeting_types' => [
+        'conoscenza' => 'Call di conoscenza',
+        'allineamento' => 'Call di allineamento',
+    ],
+
     // Durate ammesse per le Promo Dedicate (ore => etichetta).
     'promo_durations' => [
         24 => '24 ore',

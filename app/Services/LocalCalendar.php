@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Appointment;
 use App\Models\RegistrationRequest;
 use App\Models\User;
 use Carbon\CarbonInterface;
@@ -18,4 +19,11 @@ class LocalCalendar implements CalendarGateway
     {
         return ['event_id' => null, 'meet_url' => null];
     }
+
+    public function createAppointment(Appointment $appointment): array
+    {
+        return ['event_id' => null, 'meet_url' => null];
+    }
+
+    public function cancelEvent(?User $manager, ?string $eventId): void {}
 }

@@ -4,6 +4,7 @@
 
 @section('content')
 <h1>Richieste di registrazione</h1>
+@include('manager.partials.google-notice')
 <p>Verifica i dati e decidi: l'email con le credenziali parte solo dopo l'approvazione.</p>
 
 <nav class="ef-tabs" aria-label="Stato delle richieste">

@@ -28,6 +28,15 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Google Calendar e Meet: client OAuth creato nel progetto Google Cloud (docs/06-integrazioni.md).
+    // Senza client_id il portale funziona lo stesso, ma senza calendario Google e senza link Meet.
+    'google' => [
+        'client_id' => env('GOOGLE_CLIENT_ID'),
+        'client_secret' => env('GOOGLE_CLIENT_SECRET'),
+        'redirect' => env('GOOGLE_REDIRECT_URI'), // se vuoto: APP_URL/manager/google/callback
+        'scope' => 'https://www.googleapis.com/auth/calendar',
+    ],
+
     'slack' => [
         'notifications' => [
             'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
