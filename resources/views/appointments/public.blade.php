@@ -9,13 +9,12 @@
 @endphp
 
 @section('content')
-<section class="ef-section" id="registrati">
+<section class="ef-section" id="registrati" style="padding-top:28px">
     <div class="ef-wrap">
-        <h1>Prenota la tua call</h1>
-        <p style="max-width:40em">Scegli il giorno e l'ora: ti aspettiamo su Google Meet per una call di conoscenza di circa 30 minuti, con Roberto o Stefania in base alla tua regione. Dopo la call decidono loro come proseguire e ti mandano le credenziali di accesso.</p>
-        <p class="ef-muted">Sei già registrato? <a class="ef-link" href="{{ route('login') }}">Accedi</a> per prenotare con i tuoi dati già compilati.</p>
+        <h1 style="margin-bottom:.3em">Prenota la tua call</h1>
+        <p class="ef-book__intro">Call di conoscenza su Google Meet, circa 30 minuti, con Roberto o Stefania in base alla tua regione. Sei già registrato? <a class="ef-link" href="{{ route('login') }}">Accedi</a>.</p>
 
-        <form class="ef-card ef-book" method="post" action="{{ route('registration.book') }}" data-role-form style="margin-top:24px">
+        <form class="ef-card ef-book" method="post" action="{{ route('registration.book') }}" data-role-form style="margin-top:14px">
             @csrf
             @if ($errors->getBag($bag)->any())<div class="ef-alert ef-alert--error ef-book__alert" role="alert">Controlla i campi segnalati qui sotto.</div>@endif
 
@@ -75,6 +74,7 @@
 
             <div class="ef-book__cal">
                 @include('partials.booking', ['bag' => $bag])
+                <p class="ef-muted" style="margin:14px 0 0;font-size:.85rem">Dopo la call Roberto o Stefania decidono come proseguire e ti mandano le credenziali di accesso.</p>
             </div>
         </form>
     </div>

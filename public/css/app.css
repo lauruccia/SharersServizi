@@ -437,3 +437,4 @@ body{overflow-x:clip}
   .ef-book{grid-template-columns:1fr 1fr;gap:40px}
   .ef-book__cal{position:sticky;top:16px}
 }
+.ef-book__intro{max-width:46em;margin:0 0 4px;font-size:.95rem}
