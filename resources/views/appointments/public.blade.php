@@ -74,7 +74,7 @@
 
             <div class="ef-book__cal">
                 @include('partials.booking', ['bag' => $bag])
-                <p class="ef-muted" style="margin:14px 0 0;font-size:.85rem">Dopo la call Roberto o Stefania decidono come proseguire e ti mandano le credenziali di accesso.</p>
+                <p class="ef-muted" style="margin:14px 0 0;font-size:.85rem">Dopo la call valuteremo la collaborazione: in caso di esito positivo riceverai via email le credenziali per accedere all'area riservata.</p>
             </div>
         </form>
     </div>
