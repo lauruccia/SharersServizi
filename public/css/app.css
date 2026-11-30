@@ -346,6 +346,9 @@ body{overflow-x:clip}
 .ef-burger:focus-visible{outline:3px solid #7a5cff}
 .ef-micro{font-size:.88rem;color:var(--muted);margin:16px 0 0;max-width:34em}
 .ef-micro a{color:var(--blue-dark);font-weight:600}
+.ef-contact-lines{font-size:1.15rem;display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin:8px 0 0}
+.ef-contact-lines a{color:var(--blue-dark);font-weight:600;text-decoration:none}
+.ef-contact-lines a:hover{text-decoration:underline}
 .ef-cta-row{text-align:center;margin:36px 0 0}
 .ef-narrow-lg{max-width:820px}
 .ef-faqs{margin-top:20px}

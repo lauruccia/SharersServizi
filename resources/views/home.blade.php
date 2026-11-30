@@ -106,12 +106,13 @@
 <section class="ef-section ef-soft" id="contatti">
     <div class="ef-wrap">
         <h2>Preferisci parlarci direttamente?</h2>
-        <p>Chiamaci o scrivici.</p>
-        <div class="ef-actions">
-            <a class="ef-btn" href="tel:+390773273136">Chiama 0773 273136</a>
-            <a class="ef-btn ef-btn--ghost" href="tel:+393770467987">Mobile 377 0467987</a>
-            <a class="ef-btn ef-btn--ghost" href="mailto:{{ config('effepi.mail.info') }}">Scrivi una email</a>
-        </div>
+        <p class="ef-contact-lines">
+            <a href="tel:+390773273136">0773 273136</a>
+            <span aria-hidden="true">·</span>
+            <a href="tel:+393770467987">377 0467987</a>
+            <span aria-hidden="true">·</span>
+            <a href="mailto:{{ config('effepi.mail.info') }}">{{ config('effepi.mail.info') }}</a>
+        </p>
         <p class="ef-muted" style="margin-top:18px">Sede: Viale P.L. Nervi 164, 04100 Latina</p>
     </div>
 </section>
