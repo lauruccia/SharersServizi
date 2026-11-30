@@ -458,3 +458,9 @@ body{overflow-x:clip}
 .ef-join__links path{stroke-dasharray:6 5;animation:ef-flow 1s linear infinite}
 @media (max-width:640px){.ef-join__art{max-width:320px;margin:0 auto}}
 @media (prefers-reduced-motion:reduce){.ef-join__links path,.ef-c,.js .ef-join__art.is-in .ef-n,.js .ef-join__art.is-in .ef-c{animation:none!important;opacity:1!important}.js .ef-join__links{opacity:1;transition:none}}
+
+/* Occhio sul campo password */
+.ef-pw { position: relative; }
+.ef-pw .ef-input { padding-right: 52px; }
+.ef-pw__eye { position: absolute; top: 0; right: 0; bottom: 0; width: 48px; display: flex; align-items: center; justify-content: center; background: none; border: 0; padding: 0; color: #474c5c; cursor: pointer; }
+.ef-pw__eye:hover, .ef-pw__eye:focus-visible { color: #00a9ea; }
