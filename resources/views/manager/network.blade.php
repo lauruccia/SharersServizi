@@ -17,7 +17,7 @@
     @foreach ($dealers as $dealer)
         <tr>
             <td><strong>{{ $dealer->business_name }}</strong>@if ($dealer->contact_name) <span class="ef-muted">· {{ $dealer->contact_name }}</span>@endif</td>
-            <td>{{ collect([\$dealer->region, \$dealer->municipality])->filter()->implode(' · ') }}</td>
+            <td>{{ collect([$dealer->region, $dealer->municipality])->filter()->implode(' · ') }}</td>
             <td>@include('partials.user-state', ['user' => $dealer->user, 'inline' => true])</td>
             <td>@if ($dealer->registryState() === 'completa')<span class="ef-badge ef-badge--ok">completa</span>@elseif ($dealer->registryState() === 'in_verifica')<a class="ef-badge" href="{{ route('manager.registries') }}">da verificare</a>@else<span class="ef-badge ef-badge--warn">da completare</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Completa dati</a>@endif</td>
             <td>
@@ -48,7 +48,7 @@
     @foreach ($agents as $agent)
         <tr>
             <td><strong>{{ $agent->user->name }}</strong> <span class="ef-muted">· {{ $agent->user->email }}</span></td>
-            <td>{{ collect([\$agent->region, \$agent->zones])->filter()->implode(' · ') }}</td>
+            <td>{{ collect([$agent->region, $agent->zones])->filter()->implode(' · ') }}</td>
             <td>@include('partials.user-state', ['user' => $agent->user, 'inline' => true])</td>
             <td>{{ $agent->dealers_count }}</td>
             <td>
