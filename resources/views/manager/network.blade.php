@@ -1,6 +1,7 @@
 @extends('layouts.area')
 @section('title', 'Area manager: rete')
 @section('nav')@include('partials.manager-nav')@endsection
+@section('wrap', 'ef-wrap--full')
 
 @section('content')
 <h1>Rete</h1>
