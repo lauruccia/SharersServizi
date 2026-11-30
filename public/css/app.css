@@ -441,3 +441,12 @@ body{overflow-x:clip}
   .ef-book__cal{position:sticky;top:16px}
 }
 .ef-book__intro{max-width:46em;margin:0 0 4px;font-size:.95rem}
+
+/* Entra nella rete: testo a sinistra, schema della rete a destra */
+.ef-join{display:flex;flex-wrap:wrap;gap:28px 48px;align-items:center;justify-content:space-between}
+.ef-join__text{flex:1 1 380px;min-width:0}
+.ef-join__art{flex:0 1 420px;width:100%;max-width:420px;height:auto;font-family:Poppins,Arial,sans-serif}
+.ef-join__links line{stroke-dasharray:6 5;animation:ef-flow 1s linear infinite}
+.ef-join__halo{transform-box:fill-box;transform-origin:center;opacity:.5;animation:ef-ripple 2.6s ease-out infinite}
+@media (max-width:640px){.ef-join__art{max-width:320px;margin:0 auto}}
+@media (prefers-reduced-motion:reduce){.ef-join__links line,.ef-join__halo{animation:none}.ef-join__halo{opacity:0}}

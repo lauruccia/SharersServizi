@@ -93,13 +93,37 @@
 @include('partials.home-faq')
 
 <section class="ef-section" id="registrati">
-    <div class="ef-wrap">
-        <h2>Entra nella rete Effepi</h2>
-        <p style="max-width:40em">Prenota una call di conoscenza su Google Meet: ci racconti la tua attività e verifichiamo insieme la disponibilità nella tua zona.</p>
-        <div class="ef-actions">
-            <a class="ef-btn" href="{{ route('appointments.index') }}">Prenota una call come dealer</a>
-            <a class="ef-btn ef-btn--ghost" href="{{ route('appointments.index', ['profilo' => 'agente']) }}">Prenota una call come agente</a>
+    <div class="ef-wrap ef-join">
+        <div class="ef-join__text">
+            <h2>Entra nella rete Effepi</h2>
+            <p style="max-width:40em">Prenota una call di conoscenza su Google Meet: ci racconti la tua attività e verifichiamo insieme la disponibilità nella tua zona.</p>
+            <div class="ef-actions">
+                <a class="ef-btn" href="{{ route('appointments.index') }}">Prenota una call come dealer</a>
+                <a class="ef-btn ef-btn--ghost" href="{{ route('appointments.index', ['profilo' => 'agente']) }}">Prenota una call come agente</a>
+            </div>
         </div>
+        <svg class="ef-join__art" viewBox="0 0 420 300" role="img" aria-label="Effepi Master al centro della rete: dealer, agenti, negozi e clienti collegati">
+            <g class="ef-join__links" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round">
+                <line x1="170" y1="118" x2="92" y2="72"/>
+                <line x1="250" y1="118" x2="328" y2="72"/>
+                <line x1="170" y1="182" x2="92" y2="228"/>
+                <line x1="250" y1="182" x2="328" y2="228"/>
+            </g>
+            <circle class="ef-join__halo" cx="210" cy="150" r="54" fill="var(--blue)"/>
+            <circle cx="210" cy="150" r="54" fill="var(--blue)"/>
+            <text x="210" y="146" text-anchor="middle" fill="#fff" font-size="17" font-weight="700" font-style="italic">EFFEPI</text>
+            <text x="210" y="166" text-anchor="middle" fill="#fff" font-size="10" font-weight="600" letter-spacing="3">MASTER</text>
+            <g text-anchor="middle" font-size="12" font-weight="600">
+                <circle cx="72" cy="60" r="38" fill="var(--lime)"/>
+                <text x="72" y="65" fill="#fff">Dealer</text>
+                <circle cx="348" cy="60" r="38" fill="var(--magenta)"/>
+                <text x="348" y="65" fill="#fff">Agenti</text>
+                <circle cx="72" cy="240" r="38" fill="#fff" stroke="var(--blue)" stroke-width="3"/>
+                <text x="72" y="245" fill="var(--blue-dark)">Negozi</text>
+                <circle cx="348" cy="240" r="38" fill="#fff" stroke="var(--blue)" stroke-width="3"/>
+                <text x="348" y="245" fill="var(--blue-dark)">Clienti</text>
+            </g>
+        </svg>
     </div>
 </section>
 
