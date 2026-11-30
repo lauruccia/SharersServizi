@@ -102,26 +102,25 @@
                 <a class="ef-btn ef-btn--ghost" href="{{ route('appointments.index', ['profilo' => 'agente']) }}">Prenota una call come agente</a>
             </div>
         </div>
-        <svg class="ef-join__art" viewBox="0 0 420 300" role="img" aria-label="Effepi Master al centro della rete: dealer, agenti, negozi e clienti collegati">
+        <svg class="ef-join__art" viewBox="0 0 420 290" role="img" aria-label="La rete Effepi: Effepi Master coordina gli agenti, ogni agente segue i suoi dealer">
             <g class="ef-join__links" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round">
-                <line x1="170" y1="118" x2="92" y2="72"/>
-                <line x1="250" y1="118" x2="328" y2="72"/>
-                <line x1="170" y1="182" x2="92" y2="228"/>
-                <line x1="250" y1="182" x2="328" y2="228"/>
+                <path d="M210 84V118M70 118H350M70 118V120M210 118V120M350 118V120"/>
+                <path d="M70 180V206M40 206H100M40 206V226M100 206V226"/>
+                <path d="M210 180V206M180 206H240M180 206V226M240 206V226"/>
+                <path d="M350 180V206M320 206H380M320 206V226M380 206V226"/>
             </g>
-            <circle class="ef-join__halo" cx="210" cy="150" r="54" fill="var(--blue)"/>
-            <circle cx="210" cy="150" r="54" fill="var(--blue)"/>
-            <text x="210" y="146" text-anchor="middle" fill="#fff" font-size="17" font-weight="700" font-style="italic">EFFEPI</text>
-            <text x="210" y="166" text-anchor="middle" fill="#fff" font-size="10" font-weight="600" letter-spacing="3">MASTER</text>
-            <g text-anchor="middle" font-size="12" font-weight="600">
-                <circle cx="72" cy="60" r="38" fill="var(--lime)"/>
-                <text x="72" y="65" fill="#fff">Dealer</text>
-                <circle cx="348" cy="60" r="38" fill="var(--magenta)"/>
-                <text x="348" y="65" fill="#fff">Agenti</text>
-                <circle cx="72" cy="240" r="38" fill="#fff" stroke="var(--blue)" stroke-width="3"/>
-                <text x="72" y="245" fill="var(--blue-dark)">Negozi</text>
-                <circle cx="348" cy="240" r="38" fill="#fff" stroke="var(--blue)" stroke-width="3"/>
-                <text x="348" y="245" fill="var(--blue-dark)">Clienti</text>
+            <rect x="140" y="14" width="140" height="70" rx="35" fill="var(--blue)"/>
+            <text x="210" y="46" text-anchor="middle" fill="#fff" font-size="17" font-weight="700" font-style="italic">EFFEPI</text>
+            <text x="210" y="66" text-anchor="middle" fill="#fff" font-size="10" font-weight="600" letter-spacing="3">MASTER</text>
+            <g text-anchor="middle" font-weight="600">
+                @foreach ([70, 210, 350] as $x)
+                    <circle cx="{{ $x }}" cy="150" r="30" fill="var(--magenta)"/>
+                    <text x="{{ $x }}" y="154" fill="#fff" font-size="12">Agente</text>
+                    <circle cx="{{ $x - 30 }}" cy="250" r="24" fill="var(--lime)"/>
+                    <text x="{{ $x - 30 }}" y="254" fill="#fff" font-size="10">Dealer</text>
+                    <circle cx="{{ $x + 30 }}" cy="250" r="24" fill="var(--lime)"/>
+                    <text x="{{ $x + 30 }}" y="254" fill="#fff" font-size="10">Dealer</text>
+                @endforeach
             </g>
         </svg>
     </div>
