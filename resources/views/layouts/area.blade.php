@@ -3,7 +3,7 @@
 
 @section('body')
 <header class="ef-header">
-    <div class="ef-header__in">
+    <div class="ef-header__in @yield('wrap')">
         <a class="ef-logo" href="{{ route(auth()->user()->homeRoute()) }}"><img src="{{ asset('img/logo-effepi.png') }}" alt="Effepi Telefonia" width="520" height="222"></a>
         <nav class="ef-nav" aria-label="Menu area riservata">
             @yield('nav')
@@ -15,7 +15,7 @@
     </div>
 </header>
 <main class="ef-area">
-    <div class="ef-wrap">
+    <div class="ef-wrap @yield('wrap')">
         @include('partials.flash')
         @yield('content')
     </div>

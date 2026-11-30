@@ -593,7 +593,7 @@ class ProductionTest extends TestCase
         $this->assertSame(-150, $earn()['adjust']);
         $this->assertSame(50, $earn()['total']);
 
-        $this->actingAs($admin)->get(route('production.dealer', ['dealer' => $dealer, 'period' => 'month', 'month' => '2026-11']))->assertOk()->assertSee('Storno');
+        $this->actingAs($admin)->get(route('production.dealer', ['dealer' => $dealer, 'period' => 'month', 'month' => '2026-11']))->assertOk()->assertSee('Storno')->assertSee('ef-wrap--full');
         $this->actingAs($admin)->post(route('manager.production.adjust.destroy', \App\Models\CommissionAdjustment::query()->first()))->assertRedirect();
         $this->assertSame(200, $earn()['total']);
     }

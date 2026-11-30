@@ -471,3 +471,6 @@ body{overflow-x:clip}
 .ef-table--compact .ef-actions .ef-btn { flex: 0 0 auto; }
 .ef-table--compact .ef-input { padding: 6px 10px; }
 .ef-table--compact .ef-details { display: inline-block; margin: 0; }
+
+/* Pagine a tutta larghezza (tabelle larghe, es. contratti del dealer) */
+.ef-wrap--full { max-width: none; }

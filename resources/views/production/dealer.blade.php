@@ -1,6 +1,7 @@
 @extends('layouts.area')
 @section('title', 'Produzione: '.$dealer->business_name)
 @section('nav')@include('partials.role-nav')@endsection
+@section('wrap', 'ef-wrap--full')
 
 @php($eur = fn (int $c) => \App\Services\ProductionReport::eur($c))
 @php($admin = auth()->user()->isBackOffice())
