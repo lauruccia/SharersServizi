@@ -178,4 +178,16 @@ class HierarchyTest extends TestCase
         $this->actingAs($this->admin)->get('/manager/rete')->assertOk()->assertSee('Capoarea');
         $this->actingAs($this->superadmin)->get('/manager/rete')->assertOk()->assertSee('Accessi interni');
     }
+
+    public function test_network_page_keeps_staff_and_area_heads_in_the_content_not_in_the_header(): void
+    {
+        $html = $this->actingAs($this->superadmin)->get('/manager/rete')->assertOk()->getContent();
+
+        $headerEnd = strpos($html, '</header>');
+        $this->assertNotFalse($headerEnd);
+        $this->assertStringNotContainsString('Accessi interni', substr($html, 0, $headerEnd));
+        $this->assertStringNotContainsString('Capoarea (', substr($html, 0, $headerEnd));
+
+        $this->assertLessThan(strpos($html, 'Accessi interni'), strpos($html, '<h1>Rete</h1>'));
+    }
 }

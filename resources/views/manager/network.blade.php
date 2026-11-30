@@ -1,43 +1,6 @@
 @extends('layouts.area')
 @section('title', 'Area manager: rete')
-@section('nav')@include('partials.manager-nav')
-<div class="ef-block">
-<h3>Capoarea ({{ $areaHeads->count() }})</h3>
-@if ($areaHeads->isEmpty())
-    <div class="ef-empty">Ancora nessun capoarea.</div>
-@else
-<div class="ef-table-wrap"><table class="ef-table">
-    <thead><tr><th>Capoarea</th><th>Accesso</th><th>Agenti</th><th></th></tr></thead>
-    <tbody>
-    @foreach ($areaHeads as $head)
-        <tr><td><strong>{{ $head->user->name }}</strong><br><span class="ef-muted">{{ $head->user->email }}</span></td><td>@include('partials.user-state', ['user' => $head->user])</td><td>{{ $head->agents_count }}</td><td>@include('partials.user-actions', ['user' => $head->user])</td></tr>
-    @endforeach
-    </tbody>
-</table></div>
-@endif
-</div>
-
-<div class="ef-block">
-<h3>Accessi interni</h3>
-<div class="ef-table-wrap"><table class="ef-table">
-    <thead><tr><th>Nome</th><th>Ruolo</th><th>Accesso</th><th></th></tr></thead>
-    <tbody>
-    @foreach ($staff as $member)
-        <tr><td><strong>{{ $member->name }}</strong><br><span class="ef-muted">{{ $member->email }}</span></td><td>{{ $member->roleLabel() }}</td><td>@include('partials.user-state', ['user' => $member])</td><td>@include('partials.user-actions', ['user' => $member])</td></tr>
-    @endforeach
-    </tbody>
-</table></div>
-
-@if ($creatableRoles->isNotEmpty())
-<form class="ef-actions" method="post" action="{{ route('manager.network.staff') }}" style="margin-top:14px">@csrf
-    <select class="ef-input" name="role" aria-label="Ruolo" style="width:auto">@foreach ($creatableRoles as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select>
-    <input class="ef-input" name="name" placeholder="Nome e cognome" aria-label="Nome e cognome" required style="width:auto">
-    <input class="ef-input" type="email" name="email" placeholder="Email" aria-label="Email" required style="width:auto">
-    <button class="ef-btn ef-btn--small" type="submit">Crea accesso e invia password provvisoria</button>
-</form>
-@endif
-</div>
-@endsection
+@section('nav')@include('partials.manager-nav')@endsection
 
 @section('content')
 <h1>Rete</h1>
@@ -102,6 +65,43 @@
     @endforeach
     </tbody>
 </table></div>
+@endif
+</div>
+
+<div class="ef-block">
+<h3>Capoarea ({{ $areaHeads->count() }})</h3>
+@if ($areaHeads->isEmpty())
+    <div class="ef-empty">Ancora nessun capoarea.</div>
+@else
+<div class="ef-table-wrap"><table class="ef-table">
+    <thead><tr><th>Capoarea</th><th>Accesso</th><th>Agenti</th><th></th></tr></thead>
+    <tbody>
+    @foreach ($areaHeads as $head)
+        <tr><td><strong>{{ $head->user->name }}</strong><br><span class="ef-muted">{{ $head->user->email }}</span></td><td>@include('partials.user-state', ['user' => $head->user])</td><td>{{ $head->agents_count }}</td><td>@include('partials.user-actions', ['user' => $head->user])</td></tr>
+    @endforeach
+    </tbody>
+</table></div>
+@endif
+</div>
+
+<div class="ef-block">
+<h3>Accessi interni</h3>
+<div class="ef-table-wrap"><table class="ef-table">
+    <thead><tr><th>Nome</th><th>Ruolo</th><th>Accesso</th><th></th></tr></thead>
+    <tbody>
+    @foreach ($staff as $member)
+        <tr><td><strong>{{ $member->name }}</strong><br><span class="ef-muted">{{ $member->email }}</span></td><td>{{ $member->roleLabel() }}</td><td>@include('partials.user-state', ['user' => $member])</td><td>@include('partials.user-actions', ['user' => $member])</td></tr>
+    @endforeach
+    </tbody>
+</table></div>
+
+@if ($creatableRoles->isNotEmpty())
+<form class="ef-actions" method="post" action="{{ route('manager.network.staff') }}" style="margin-top:14px">@csrf
+    <select class="ef-input" name="role" aria-label="Ruolo" style="width:auto">@foreach ($creatableRoles as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select>
+    <input class="ef-input" name="name" placeholder="Nome e cognome" aria-label="Nome e cognome" required style="width:auto">
+    <input class="ef-input" type="email" name="email" placeholder="Email" aria-label="Email" required style="width:auto">
+    <button class="ef-btn ef-btn--small" type="submit">Crea accesso e invia password provvisoria</button>
+</form>
 @endif
 </div>
 @endsection
