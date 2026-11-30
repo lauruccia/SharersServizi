@@ -446,6 +446,15 @@ body{overflow-x:clip}
 .ef-join{display:flex;flex-wrap:wrap;gap:28px 48px;align-items:center;justify-content:space-between}
 .ef-join__text{flex:1 1 380px;min-width:0}
 .ef-join__art{flex:0 1 420px;width:100%;max-width:420px;height:auto;font-family:Poppins,Arial,sans-serif}
+.ef-c{animation:ef-join-pop 2.8s ease-in-out infinite}
+@keyframes ef-join-pop{0%,100%{opacity:.4}50%{opacity:1}}
+/* costruzione allo scroll: prima il Master, poi agenti, dealer e clienti che si moltiplicano */
+.ef-n,.ef-c{transform-box:fill-box;transform-origin:center}
+.js .ef-join__art .ef-n,.js .ef-join__art .ef-c{opacity:0}
+.js .ef-join__links{opacity:0;transition:opacity .6s ease .3s}
+.js .ef-join__art.is-in .ef-join__links{opacity:1}
+.js .ef-join__art.is-in .ef-n{animation:ef-pop .55s cubic-bezier(.3,1.5,.5,1) both;animation-delay:var(--d,0s)}
+.js .ef-join__art.is-in .ef-c{animation:ef-pop .45s ease-out both,ef-join-pop 2.8s ease-in-out infinite;animation-delay:var(--d,0s),calc(var(--d,0s) + 1.2s)}
 .ef-join__links path{stroke-dasharray:6 5;animation:ef-flow 1s linear infinite}
 @media (max-width:640px){.ef-join__art{max-width:320px;margin:0 auto}}
-@media (prefers-reduced-motion:reduce){.ef-join__links path{animation:none}}
+@media (prefers-reduced-motion:reduce){.ef-join__links path,.ef-c,.js .ef-join__art.is-in .ef-n,.js .ef-join__art.is-in .ef-c{animation:none!important;opacity:1!important}.js .ef-join__links{opacity:1;transition:none}}

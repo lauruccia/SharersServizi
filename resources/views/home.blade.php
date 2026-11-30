@@ -102,26 +102,48 @@
                 <a class="ef-btn ef-btn--ghost" href="{{ route('appointments.index', ['profilo' => 'agente']) }}">Prenota una call come agente</a>
             </div>
         </div>
-        <svg class="ef-join__art" viewBox="0 0 420 290" role="img" aria-label="La rete Effepi: Effepi Master coordina gli agenti, ogni agente segue i suoi dealer">
+        <svg class="ef-join__art" data-reveal viewBox="0 0 420 392" role="img" aria-label="La rete Effepi: Effepi Master coordina gli agenti, ogni agente segue i suoi dealer, i dealer servono i clienti che si moltiplicano">
             <g class="ef-join__links" fill="none" stroke="var(--blue)" stroke-width="3" stroke-linecap="round">
                 <path d="M210 84V118M70 118H350M70 118V120M210 118V120M350 118V120"/>
                 <path d="M70 180V206M40 206H100M40 206V226M100 206V226"/>
                 <path d="M210 180V206M180 206H240M180 206V226M240 206V226"/>
                 <path d="M350 180V206M320 206H380M320 206V226M380 206V226"/>
+                <path d="M40 274V288M100 274V288M180 274V288M240 274V288M320 274V288M380 274V288"/>
             </g>
-            <rect x="140" y="14" width="140" height="70" rx="35" fill="var(--blue)"/>
-            <text x="210" y="46" text-anchor="middle" fill="#fff" font-size="17" font-weight="700" font-style="italic">EFFEPI</text>
-            <text x="210" y="66" text-anchor="middle" fill="#fff" font-size="10" font-weight="600" letter-spacing="3">MASTER</text>
+            <g class="ef-n" style="--d:0s">
+                <rect x="140" y="14" width="140" height="70" rx="35" fill="var(--blue)"/>
+                <text x="210" y="46" text-anchor="middle" fill="#fff" font-size="17" font-weight="700" font-style="italic">EFFEPI</text>
+                <text x="210" y="66" text-anchor="middle" fill="#fff" font-size="10" font-weight="600" letter-spacing="3">MASTER</text>
+            </g>
             <g text-anchor="middle" font-weight="600">
-                @foreach ([70, 210, 350] as $x)
-                    <circle cx="{{ $x }}" cy="150" r="30" fill="var(--magenta)"/>
-                    <text x="{{ $x }}" y="154" fill="#fff" font-size="12">Agente</text>
-                    <circle cx="{{ $x - 30 }}" cy="250" r="24" fill="var(--lime)"/>
-                    <text x="{{ $x - 30 }}" y="254" fill="#fff" font-size="10">Dealer</text>
-                    <circle cx="{{ $x + 30 }}" cy="250" r="24" fill="var(--lime)"/>
-                    <text x="{{ $x + 30 }}" y="254" fill="#fff" font-size="10">Dealer</text>
+                @foreach ([70, 210, 350] as $i => $x)
+                    <g class="ef-n" style="--d:{{ 0.5 + $i * 0.15 }}s">
+                        <circle cx="{{ $x }}" cy="150" r="30" fill="var(--magenta)"/>
+                        <text x="{{ $x }}" y="154" fill="#fff" font-size="12">Agente</text>
+                    </g>
+                    @foreach ([-30, 30] as $k => $off)
+                        <g class="ef-n" style="--d:{{ 1 + ($i * 2 + $k) * 0.1 }}s">
+                            <circle cx="{{ $x + $off }}" cy="250" r="24" fill="var(--lime)"/>
+                            <text x="{{ $x + $off }}" y="254" fill="#fff" font-size="10">Dealer</text>
+                        </g>
+                    @endforeach
                 @endforeach
             </g>
+            <g fill="var(--blue)">
+                @foreach ([40, 100, 180, 240, 320, 380] as $di => $dx)
+                    @foreach ([0, 1, 2] as $row)
+                        @foreach ([-16, 0, 16] as $col => $off)
+                            <g transform="translate({{ $dx + $off }} {{ 302 + $row * 22 }})">
+                                <g class="ef-c" style="--d:{{ round(1.7 + $di * 0.12 + $row * 0.12 + $col * 0.04, 2) }}s">
+                                    <circle cx="0" cy="-4" r="3.6"/>
+                                    <path d="M-6.5 7a6.5 6.5 0 0 1 13 0z"/>
+                                </g>
+                            </g>
+                        @endforeach
+                    @endforeach
+                @endforeach
+            </g>
+            <text class="ef-n" style="--d:3s" x="210" y="386" text-anchor="middle" fill="var(--blue-dark)" font-size="13" font-weight="600">Clienti: più rete, più clienti</text>
         </svg>
     </div>
 </section>
