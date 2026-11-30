@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\GoogleAccount;
 use App\Models\User;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Accesso a Google per conto di Roberto e Stefania (OAuth 2.0).
@@ -54,13 +55,19 @@ class GoogleOAuth
             'grant_type' => 'authorization_code',
         ]);
         if ($res->failed() || ! $res->json('access_token')) {
-            throw new GoogleAuthException('Google non ha accettato il codice di autorizzazione ('.($res->json('error') ?? $res->status()).').');
+            Log::warning('Google OAuth: codice non accettato ('.($res->json('error') ?? $res->status()).')');
+            throw new GoogleAuthException('Il collegamento non è andato a buon fine. Riprova a premere «Collega il mio Google»; se succede ancora avvisa Laura.');
+        }
+
+        // Google lascia togliere la spunta al permesso del calendario: senza, le call non finirebbero sul calendario.
+        if (! str_contains((string) $res->json('scope'), 'auth/calendar')) {
+            throw new GoogleAuthException('Nella pagina di Google devi lasciare attiva la casella del calendario. Riprova e non togliere nessuna spunta.');
         }
 
         $existing = $manager->googleAccount;
         $refresh = $res->json('refresh_token') ?: $existing?->refresh_token;
         if (! $refresh) {
-            throw new GoogleAuthException('Google non ha restituito il permesso di accesso continuato: riprova il collegamento.');
+            throw new GoogleAuthException('Google non ha completato il collegamento. Riprova a premere «Collega il mio Google».');
         }
 
         // L'identificativo del calendario principale è l'indirizzo Gmail dell'account.
@@ -93,7 +100,8 @@ class GoogleOAuth
                 // Accesso revocato o scaduto: il manager deve ricollegare Google dall'area manager.
                 $account->update(['revoked_at' => now()]);
             }
-            throw new GoogleAuthException('Impossibile rinnovare l\'accesso a Google ('.($res->json('error') ?? $res->status()).').');
+            Log::warning('Google OAuth: rinnovo accesso non riuscito ('.($res->json('error') ?? $res->status()).')');
+            throw new GoogleAuthException('Impossibile rinnovare l\'accesso a Google.');
         }
 
         $account->update([

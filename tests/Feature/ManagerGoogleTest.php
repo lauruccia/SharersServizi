@@ -14,6 +14,8 @@ class ManagerGoogleTest extends TestCase
 {
     use RefreshDatabase;
 
+    private const SCOPE = 'https://www.googleapis.com/auth/calendar';
+
     private User $roberto;
 
     protected function setUp(): void
@@ -29,9 +31,18 @@ class ManagerGoogleTest extends TestCase
         config(['services.google.client_id' => 'client-id', 'services.google.client_secret' => 'client-secret']);
     }
 
-    public function test_senza_chiavi_la_pagina_spiega_la_configurazione(): void
+    public function test_senza_chiavi_i_manager_non_vedono_istruzioni_tecniche(): void
     {
         $this->actingAs($this->roberto)->get('/manager/google')->assertOk()
+            ->assertSee('Non attivo')->assertSee('Laura deve ancora completare')
+            ->assertDontSee('Google Calendar API')->assertDontSee('GOOGLE_CLIENT_ID');
+    }
+
+    public function test_senza_chiavi_laura_vede_la_configurazione(): void
+    {
+        $laura = User::factory()->create(['role' => User::ROLE_SUPERADMIN, 'must_change_password' => false]);
+
+        $this->actingAs($laura)->get('/manager/google')->assertOk()
             ->assertSee('Non attivo')->assertSee('Google Calendar API')->assertSee(url('/manager/google/callback'));
     }
 
@@ -62,7 +73,7 @@ class ManagerGoogleTest extends TestCase
     {
         $this->configure();
         Http::fake([
-            'oauth2.googleapis.com/token' => Http::response(['access_token' => 'at', 'refresh_token' => 'rt', 'expires_in' => 3600]),
+            'oauth2.googleapis.com/token' => Http::response(['access_token' => 'at', 'refresh_token' => 'rt', 'expires_in' => 3600, 'scope' => self::SCOPE]),
             'www.googleapis.com/calendar/v3/calendars/primary' => Http::response(['id' => 'roberto.rossi@gmail.com']),
         ]);
 
@@ -104,12 +115,67 @@ class ManagerGoogleTest extends TestCase
     public function test_senza_token_di_aggiornamento_il_collegamento_fallisce(): void
     {
         $this->configure();
-        Http::fake(['oauth2.googleapis.com/token' => Http::response(['access_token' => 'at', 'expires_in' => 3600])]);
+        Http::fake(['oauth2.googleapis.com/token' => Http::response(['access_token' => 'at', 'expires_in' => 3600, 'scope' => self::SCOPE])]);
 
         $this->actingAs($this->roberto)->withSession(['google_oauth_state' => 's'])
             ->get('/manager/google/callback?code=c&state=s')->assertSessionHasErrors('google');
 
         $this->assertSame(0, GoogleAccount::query()->count());
+    }
+
+    public function test_se_si_toglie_la_spunta_del_calendario_non_si_salva_nulla(): void
+    {
+        $this->configure();
+        Http::fake(['oauth2.googleapis.com/token' => Http::response(['access_token' => 'at', 'refresh_token' => 'rt', 'expires_in' => 3600, 'scope' => 'openid'])]);
+
+        $this->actingAs($this->roberto)->withSession(['google_oauth_state' => 's'])
+            ->get('/manager/google/callback?code=c&state=s')
+            ->assertSessionHasErrors(['google' => 'Nella pagina di Google devi lasciare attiva la casella del calendario. Riprova e non togliere nessuna spunta.']);
+
+        $this->assertSame(0, GoogleAccount::query()->count());
+    }
+
+    public function test_dopo_il_collegamento_le_call_gia_prenotate_vanno_sul_calendario(): void
+    {
+        $this->configure();
+        \Carbon\CarbonImmutable::setTestNow('2026-11-10 09:00:00');
+        \Carbon\Carbon::setTestNow('2026-11-10 09:00:00');
+        \App\Models\RegistrationRequest::query()->create([
+            'profile' => 'dealer', 'name' => 'Mario Rossi', 'business_name' => 'Telefonia Rossi', 'phone' => '333', 'email' => 'm@example.com',
+            'region' => 'Calabria', 'meeting_at' => '2026-11-11 14:30:00', 'meeting_manager_id' => $this->roberto->id,
+            'privacy_accepted_at' => now(), 'created_at' => now()->subDay(),
+        ]);
+        Http::fake([
+            'oauth2.googleapis.com/token' => Http::response(['access_token' => 'at', 'refresh_token' => 'rt', 'expires_in' => 3600, 'scope' => self::SCOPE]),
+            'www.googleapis.com/calendar/v3/calendars/primary/events*' => Http::response(['id' => 'evt-9', 'hangoutLink' => 'https://meet.google.com/aaa-bbbb-ccc']),
+            'www.googleapis.com/calendar/v3/calendars/primary' => Http::response(['id' => 'roberto.rossi@gmail.com']),
+        ]);
+
+        $this->actingAs($this->roberto)->withSession(['google_oauth_state' => 's'])
+            ->get('/manager/google/callback?code=c&state=s')->assertSessionHas('status', fn ($m) => str_contains($m, '1 call già prenotata'));
+
+        $reg = \App\Models\RegistrationRequest::query()->firstOrFail();
+        $this->assertSame('evt-9', $reg->google_event_id);
+        $this->assertSame('https://meet.google.com/aaa-bbbb-ccc', $reg->meet_url);
+    }
+
+    public function test_il_pulsante_aggiorna_ora_controlla_il_calendario(): void
+    {
+        $this->configure();
+        GoogleAccount::query()->create(['user_id' => $this->roberto->id, 'google_email' => 'r@gmail.com', 'refresh_token' => 'rt', 'access_token' => 'at', 'access_token_expires_at' => now()->addHour()]);
+        Http::fake();
+
+        $this->actingAs($this->roberto)->post('/manager/google/aggiorna')
+            ->assertRedirect(route('manager.google'))->assertSessionHas('status', 'Il calendario è già allineato: nessuna modifica.');
+
+        $this->assertNotNull(GoogleAccount::query()->first()->last_synced_at);
+    }
+
+    public function test_l_avviso_porta_dritto_a_google(): void
+    {
+        $this->configure();
+
+        $this->actingAs($this->roberto)->get('/manager')->assertSee(route('manager.google.connect'), false);
     }
 
     public function test_si_scollega_e_si_revoca_su_google(): void

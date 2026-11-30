@@ -36,6 +36,14 @@ Come funziona:
 - Gli orari occupati si leggono dal calendario principale del manager (*freeBusy*, sola disponibilità, non i titoli).
 - Alla prenotazione si crea l'evento con conferenza Meet e l'utente come invitato; si salvano `google_event_id` e `meet_url`.
   Google manda l'invito e i suoi promemoria: il portale **non ha cron per i promemoria**.
+- **Sincronizzazione Google → portale** (`GoogleSync`, comando `google:sync`, ogni 5 minuti dallo scheduler, più subito dopo il collegamento
+  e con il pulsante «Aggiorna ora»): se il manager **cancella** l'evento su Google la call si annulla nel portale (utenti registrati: `annullato`;
+  candidati: `meeting_cancelled_at`, con avviso nell'elenco richieste) e l'orario torna libero; se lo **sposta**, il portale prende il nuovo orario;
+  se la call era stata prenotata **senza Google** (non collegato o non raggiungibile) l'evento con il link Meet si crea al passaggio successivo
+  (le prenotazioni di meno di 2 minuti si lasciano stare per non duplicare). Google manda da solo gli avvisi agli invitati. Richiede il cron di cPanel
+  (`docs/08-deploy-cpanel.md`); senza cron il portale funziona lo stesso, ma cancellazioni e spostamenti fatti su Google si vedono solo con «Aggiorna ora».
+- **Niente doppie prenotazioni**: alla conferma l'orario si ricontrolla su database e su Google dentro una transazione che blocca il manager
+  (`VideocallSlots::lockManager`), quindi due persone che prenotano nello stesso istante non prendono lo stesso slot.
 - **Mai bloccante**: se il manager non ha collegato Google, o Google non risponde, la prenotazione resta valida,
   l'email al manager dice di creare a mano evento e link, e nel log (`storage/logs`) resta una riga di avviso.
 - Nessuna libreria Google: solo chiamate HTTP con il client di Laravel, quindi niente Composer sul server.
@@ -51,7 +59,12 @@ Configurazione (una volta sola, Laura):
 5. Roberto e Stefania entrano in *Area manager → Google Calendar* e premono «Collega il mio Google».
 Lo scope richiesto è `https://www.googleapis.com/auth/calendar` (modificabile in `config/services.php`).
 
-SQL per cPanel: `database/sql/2026_11_30_calendario_google.sql` (tabelle `google_accounts` e `appointments`).
+SQL per cPanel, in quest'ordine: `database/sql/2026_11_30_calendario_google.sql` (tabelle `google_accounts` e `appointments`) e poi
+`database/sql/2026_11_30_sincronizzazione_google.sql` (colonne `last_synced_at` e `meeting_cancelled_at`).
+
+Pagina di collegamento: Roberto e Stefania vedono solo il pulsante «Collega il mio Google» (tre passi e l'avviso «app non verificata» spiegato);
+le istruzioni di configurazione le vede solo il superadmin. Il banner nell'area manager porta direttamente alla pagina di Google.
+Se nella pagina di Google si toglie la spunta del calendario il collegamento viene rifiutato con un messaggio chiaro.
 
 Ancora da fare / da decidere: festività e giorni di chiusura, spostamento (oggi si annulla e si riprenota),
 elenco delle call per i manager (oggi le vedono su Google Calendar e nelle email).

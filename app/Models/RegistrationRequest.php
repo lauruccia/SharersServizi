@@ -20,6 +20,7 @@ class RegistrationRequest extends Model
     {
         return [
             'meeting_at' => 'datetime',
+            'meeting_cancelled_at' => 'datetime',
             'privacy_accepted_at' => 'datetime',
             'decided_at' => 'datetime',
         ];

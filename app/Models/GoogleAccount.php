@@ -20,6 +20,7 @@ class GoogleAccount extends Model
             'access_token' => 'encrypted',
             'access_token_expires_at' => 'datetime',
             'revoked_at' => 'datetime',
+            'last_synced_at' => 'datetime',
         ];
     }
 

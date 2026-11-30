@@ -72,6 +72,7 @@ class AppointmentController extends Controller
         $day = CarbonImmutable::parse($data['meeting_date']);
         $appointment = DB::transaction(function () use ($data, $day, $user, $region) {
             // Ricontrollo al salvataggio: lo stesso orario non può essere preso da due persone.
+            $this->slots->lockManager($region);
             if (! in_array($data['meeting_time'], $this->slots->available($day, $region), true)) {
                 throw ValidationException::withMessages(['meeting_time' => 'Questo orario non è più disponibile: scegline un altro.']);
             }

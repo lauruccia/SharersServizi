@@ -67,8 +67,10 @@ Fatto e coperto da test (66 test):
 - calendario call con Google Calendar e Meet (30/11): candidati (call di conoscenza, da `/prenota-call` senza login: i moduli dealer/agente non sono più nella home) e utenti
   registrati (call di allineamento, `/prenota-call`, dati precompilati, una call futura alla volta, annullabile); assegnazione
   per regione; collegamento OAuth dei due Gmail da *Area manager → Google Calendar*. Senza le chiavi Google nel `.env`
-  tutto funziona lo stesso, ma senza calendario Google né link Meet. SQL per cPanel: `database/sql/2026_11_30_calendario_google.sql`.
-  Dettagli e configurazione in `docs/06`.
+  tutto funziona lo stesso, ma senza calendario Google né link Meet. SQL per cPanel: `database/sql/2026_11_30_calendario_google.sql`
+  e `database/sql/2026_11_30_sincronizzazione_google.sql`. Sincronizzazione Google → portale (`GoogleSync`, `google:sync` ogni 5 minuti
+  con il cron di cPanel): cancellazioni e spostamenti fatti su Google, eventi mancanti. Pagina di collegamento per Roberto e Stefania a
+  pulsante unico; le istruzioni di configurazione le vede solo il superadmin. Dettagli e configurazione in `docs/06`.
 
 Non ancora fatto (i pulsanti portano a una pagina "in preparazione"):
 pagamento con carta (Stripe), invio contratto, segnalazioni, materiali e FAQ,

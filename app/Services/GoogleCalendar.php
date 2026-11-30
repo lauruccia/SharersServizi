@@ -133,6 +133,40 @@ class GoogleCalendar implements CalendarGateway
     }
 
     /**
+     * Com'è oggi l'evento su Google (per allineare il portale a quello che il manager fa dal suo calendario).
+     *
+     * @return array{state: 'ok'|'deleted'|'error', start: ?CarbonImmutable, meet_url: ?string}
+     */
+    public function fetchEvent(User $manager, string $eventId): array
+    {
+        $account = $this->usableAccount($manager);
+        if (! $account) {
+            return ['state' => 'error', 'start' => null, 'meet_url' => null];
+        }
+
+        try {
+            $res = $this->http($account)->get(self::API.'/calendars/primary/events/'.rawurlencode($eventId));
+            if (in_array($res->status(), [404, 410], true)) {
+                return ['state' => 'deleted', 'start' => null, 'meet_url' => null];
+            }
+            $event = $res->throw()->json() ?? [];
+        } catch (\Throwable $e) {
+            Log::warning('Google Calendar: evento non letto: '.$e->getMessage());
+
+            return ['state' => 'error', 'start' => null, 'meet_url' => null];
+        }
+
+        if (($event['status'] ?? null) === 'cancelled') {
+            return ['state' => 'deleted', 'start' => null, 'meet_url' => null];
+        }
+        $start = ! empty($event['start']['dateTime'])
+            ? CarbonImmutable::parse($event['start']['dateTime'])->setTimezone(config('app.timezone'))
+            : null;
+
+        return ['state' => 'ok', 'start' => $start, 'meet_url' => $this->meetLink($event)];
+    }
+
+    /**
      * @return array{event_id: ?string, meet_url: ?string}
      */
     private function insertEvent(?User $manager, string $summary, string $description, CarbonInterface $start, string $attendeeEmail, string $attendeeName): array

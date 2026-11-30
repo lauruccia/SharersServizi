@@ -143,7 +143,7 @@
                     @endforeach
                 @endforeach
             </g>
-            <text class="ef-n" style="--d:3s" x="210" y="386" text-anchor="middle" fill="var(--blue-dark)" font-size="13" font-weight="600">Clienti: più rete, più clienti</text>
+            <text class="ef-n" style="--d:3s" x="210" y="386" text-anchor="middle" fill="var(--blue-dark)" font-size="13" font-weight="600">Più rete, più clienti</text>
         </svg>
     </div>
 </section>

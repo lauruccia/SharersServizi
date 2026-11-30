@@ -22,6 +22,17 @@ class VideocallSlots
             ?? User::query()->where('role', User::ROLE_ADMIN)->where('active', true)->orderBy('id')->first();
     }
 
+    /**
+     * Da chiamare dentro la transazione che salva la prenotazione: fa aspettare chi prenota nello stesso
+     * istante con lo stesso manager, così il ricontrollo dell'orario libero vale davvero.
+     */
+    public function lockManager(string $region): void
+    {
+        if ($manager = $this->managerFor($region)) {
+            User::query()->whereKey($manager->id)->lockForUpdate()->first();
+        }
+    }
+
     public function isBookableDay(CarbonInterface $day): bool
     {
         $cfg = config('effepi.videocall');
@@ -92,6 +103,7 @@ class VideocallSlots
 
         $taken = RegistrationRequest::query()
             ->where('status', '!=', RegistrationRequest::REJECTED)
+            ->whereNull('meeting_cancelled_at') // call tolta dal calendario Google: l'orario è libero
             ->when($manager, fn ($q) => $q->where('meeting_manager_id', $manager->id))
             ->whereDate('meeting_at', $day->toDateString())
             ->get()

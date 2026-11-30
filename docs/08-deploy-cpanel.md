@@ -39,8 +39,12 @@ dopo il lancio si testa tutto in locale prima di pubblicare.
 - Cartelle scrivibili: `storage/` e `bootstrap/cache/`.
 - File caricati: senza `storage:link` si servono con una route protetta (scelta consigliata,
   perché molti file sono riservati).
-- **Cron di cPanel** ogni minuto per lo scheduler di Laravel: serve per far scadere le promo in
-  modo pulito, promemoria videocall, pulizia dei link scaduti.
+- **Cron di cPanel** ogni minuto per lo scheduler di Laravel: serve alla **sincronizzazione con Google Calendar**
+  (`google:sync` ogni 5 minuti: cancellazioni e spostamenti fatti su Google arrivano nel portale) e, più avanti, per promemoria e pulizie.
+  In cPanel → *Cron Jobs* → «Aggiungi nuovo cron job», ogni minuto (`* * * * *`), comando:
+  `/usr/local/bin/php /home/fpmaster/portale/artisan schedule:run >> /dev/null 2>&1`
+  (se la versione di PHP del sito è scelta da «Select PHP Version», usa il percorso PHP che cPanel mostra nella stessa pagina,
+  per esempio `/opt/cpanel/ea-php83/root/usr/bin/php`). Non serve il terminale.
 - Pulsanti di manutenzione nell'area manager: svuota cache, rigenera cache di configurazione.
 - HTTPS attivo (AutoSSL) prima di collegare Stripe e Google.
 

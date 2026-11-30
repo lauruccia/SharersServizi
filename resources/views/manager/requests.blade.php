@@ -25,7 +25,8 @@
             <td>
                 <strong>{{ $r->meeting_at->isoFormat('ddd D MMM') }}</strong><br>ore {{ $r->meeting_at->format('H:i') }}<br>
                 <span class="ef-muted">con {{ $r->manager?->name ?? '—' }}</span>
-                @if ($r->meet_url)<br><a class="ef-link" href="{{ $r->meet_url }}" target="_blank" rel="noopener">Apri Meet</a>@endif
+                @if ($r->meeting_cancelled_at)<br><span class="ef-badge ef-badge--warn">Call tolta da Google Calendar</span>
+                @elseif ($r->meet_url)<br><a class="ef-link" href="{{ $r->meet_url }}" target="_blank" rel="noopener">Apri Meet</a>@endif
             </td>
             <td><span class="ef-badge">{{ $r->isDealer() ? 'Dealer' : 'Agente' }}</span></td>
             <td>

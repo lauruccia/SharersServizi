@@ -104,6 +104,7 @@ class RegistrationController extends Controller
 
         $registration = DB::transaction(function () use ($profile, $data, $day) {
             // Ricontrollo al salvataggio: due persone non possono prendere lo stesso orario.
+            $this->slots->lockManager($data['region']);
             if (! in_array($data['meeting_time'], $this->slots->available($day, $data['region']), true)) {
                 throw ValidationException::withMessages([
                     'meeting_time' => 'Questo orario non è più disponibile: scegline un altro.',
