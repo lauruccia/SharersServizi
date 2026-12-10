@@ -519,3 +519,9 @@ body{overflow-x:clip}
 .ef-filter--bare{border:0;box-shadow:none;background:none;padding:0;justify-content:flex-end;margin-left:auto}
 .ef-filter--bare .ef-filter__note{order:-1;width:100%;margin:0 0 2px;text-align:right}
 @media (max-width:760px){.ef-filter--bare{margin-left:0;justify-content:flex-start}.ef-filter--bare .ef-filter__note{text-align:left}}
+
+/* Tabelle larghe (pagina Rete): i testi vanno a capo, badge, link e pulsanti restano su una riga */
+.ef-table--wrap th, .ef-table--wrap td { white-space: normal; }
+.ef-table--wrap .ef-actions, .ef-table--wrap .ef-badge, .ef-table--wrap .ef-link, .ef-table--wrap .ef-details > summary { white-space: nowrap; }
+.ef-table--wrap td:first-child { min-width: 170px; }
+.ef-table--wrap select.ef-input { max-width: 190px; }

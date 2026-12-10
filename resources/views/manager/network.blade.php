@@ -21,11 +21,11 @@
     </details>
     <form method="get" class="ef-block"><div class="ef-actions"><input class="ef-input" name="q" value="{{ $q }}" placeholder="Cerca per nome o codice" aria-label="Cerca dealer" style="width:auto;min-width:260px"><button class="ef-btn ef-btn--ghost" type="submit">Cerca</button>@if ($q !== '')<a class="ef-link" href="{{ route('manager.network', 'dealer') }}">Azzera</a>@endif</div></form>
 
-    <h3>Dealer ({{ $items->total() }})</h3>
+    <h3 class="ef-block">Dealer ({{ $items->total() }})</h3>
     @if ($items->isEmpty())
         <div class="ef-empty">Nessun dealer trovato.</div>
     @else
-    <div class="ef-table-wrap"><table class="ef-table ef-table--compact">
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap">
         <thead><tr><th>Negozio</th><th>Codice report</th><th>Area · ambassador</th><th>Accesso</th><th>Anagrafica</th><th>Agente di riferimento</th><th></th></tr></thead>
         <tbody>
         @foreach ($items as $dealer)
@@ -81,11 +81,11 @@
         </form>
     </details>
 
-    <h3>Agenti ({{ $items->count() }})</h3>
+    <h3 class="ef-block">Agenti ({{ $items->count() }})</h3>
     @if ($items->isEmpty())
         <div class="ef-empty">Ancora nessun agente.</div>
     @else
-    <div class="ef-table-wrap"><table class="ef-table ef-table--compact">
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap">
         <thead><tr><th>Agente</th><th>Zona</th><th>Accesso</th><th>Dealer in portafoglio</th><th>Capoarea</th><th></th></tr></thead>
         <tbody>
         @foreach ($items as $agent)
@@ -135,11 +135,11 @@
         </form>
     </details>
 
-    <h3>Capoarea ({{ $items->count() }})</h3>
+    <h3 class="ef-block">Capoarea ({{ $items->count() }})</h3>
     @if ($items->isEmpty())
         <div class="ef-empty">Ancora nessun capoarea.</div>
     @else
-    <div class="ef-table-wrap"><table class="ef-table ef-table--compact">
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap">
         <thead><tr><th>Capoarea</th><th>Accesso</th><th>Agenti</th><th></th></tr></thead>
         <tbody>
         @foreach ($items as $head)
@@ -175,11 +175,11 @@
         </form>
     </details>
 
-    <h3>Aree ({{ $items->count() }})</h3>
+    <h3 class="ef-block">Aree ({{ $items->count() }})</h3>
     @if ($items->isEmpty())
         <div class="ef-empty">Ancora nessuna area.</div>
     @else
-    <div class="ef-table-wrap"><table class="ef-table ef-table--compact">
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap">
         <thead><tr><th>Area</th><th>Dealer</th><th>Ambassador</th><th></th></tr></thead>
         <tbody>
         @foreach ($items as $area)
@@ -205,11 +205,11 @@
         </form>
     </details>
 
-    <h3>Ambassador ({{ $items->count() }})</h3>
+    <h3 class="ef-block">Ambassador ({{ $items->count() }})</h3>
     @if ($items->isEmpty())
         <div class="ef-empty">Ancora nessun ambassador.</div>
     @else
-    <div class="ef-table-wrap"><table class="ef-table ef-table--compact">
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap">
         <thead><tr><th>Ambassador</th><th>Dealer</th><th></th></tr></thead>
         <tbody>
         @foreach ($items as $amb)
@@ -227,8 +227,8 @@
     @endif
 
 @else
-    <h3>Accessi interni</h3>
-    <div class="ef-table-wrap"><table class="ef-table ef-table--compact">
+    <h3 class="ef-block">Accessi interni</h3>
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap">
         <thead><tr><th>Nome</th><th>Ruolo</th><th>Accesso</th><th></th></tr></thead>
         <tbody>
         @foreach ($items as $member)
