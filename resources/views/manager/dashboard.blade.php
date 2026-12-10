@@ -7,10 +7,13 @@
     $q = $range->query();
 @endphp
 @section('content')
-<h1>Panoramica</h1>
-<p class="ef-muted">Il punto della situazione per {{ mb_strtolower($range->label()) }}. Ogni riquadro porta alla pagina di dettaglio.</p>
-
-@include('partials.date-filter', ['range' => $range, 'action' => route('manager.dashboard')])
+<div class="ef-dash__head">
+    <div>
+        <h1>Panoramica</h1>
+        <p class="ef-muted">Il punto della situazione per {{ mb_strtolower($range->label()) }}. Ogni riquadro porta alla pagina di dettaglio.</p>
+    </div>
+    @include('partials.date-filter', ['range' => $range, 'action' => route('manager.dashboard'), 'bare' => true])
+</div>
 
 <h2 class="ef-dash__title">Da fare</h2>
 <div class="ef-cols4 ef-block">

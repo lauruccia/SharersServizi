@@ -511,3 +511,11 @@ body{overflow-x:clip}
 .ef-filter .ef-btn{align-self:flex-end;margin-bottom:2px}
 .ef-filter__note{margin-left:auto;align-self:center;font-size:.82rem;color:var(--muted)}
 @media (max-width:560px){.ef-filter__field,.ef-filter__field--narrow{width:calc(50% - 7px)}.ef-filter__note{margin-left:0;width:100%}}
+
+/* Panoramica: titolo e filtro periodo sulla stessa riga */
+.ef-dash__head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px}
+.ef-dash__head h1{margin:0 0 4px}
+.ef-dash__head p{margin:0}
+.ef-filter--bare{border:0;box-shadow:none;background:none;padding:0;justify-content:flex-end;margin-left:auto}
+.ef-filter--bare .ef-filter__note{order:-1;width:100%;margin:0 0 2px;text-align:right}
+@media (max-width:760px){.ef-filter--bare{margin-left:0;justify-content:flex-start}.ef-filter--bare .ef-filter__note{text-align:left}}

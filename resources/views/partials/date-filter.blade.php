@@ -1,6 +1,7 @@
 {{-- Filtro periodo: mese, trimestre, anno o intervallo personalizzato. Variabili: $range, $action, $extra (parametri da mantenere). --}}
 @php($extra = $extra ?? [])
-<form class="ef-card ef-filter" method="get" action="{{ $action }}" data-date-filter>
+@php($bare = $bare ?? false)
+<form class="ef-filter @if (! $bare) ef-card @else ef-filter--bare @endif" method="get" action="{{ $action }}" data-date-filter>
     @foreach ($extra as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
     <div class="ef-filter__field">
         <label for="period">Periodo</label>
