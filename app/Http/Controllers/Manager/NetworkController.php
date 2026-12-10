@@ -7,6 +7,8 @@ use App\Mail\CredentialsMail;
 use App\Mail\TemporaryPasswordMail;
 use App\Models\ActivityLog;
 use App\Models\Agent;
+use App\Models\Ambassador;
+use App\Models\Area;
 use App\Models\AreaHead;
 use App\Models\Dealer;
 use App\Models\User;
@@ -15,19 +17,56 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
-/** La rete: dealer, agenti e assegnazione dei dealer agli agenti. */
+/** La rete: dealer, agenti, capoarea, aree, ambassador e accessi interni, in un'unica pagina a schede. */
 class NetworkController extends Controller
 {
-    public function index()
+    public const TABS = [
+        'dealer' => 'Dealer',
+        'agenti' => 'Agenti',
+        'capoarea' => 'Capoarea',
+        'aree' => 'Aree',
+        'ambassador' => 'Ambassador',
+        'accessi' => 'Accessi interni',
+    ];
+
+    public function index(Request $request, string $tab = 'dealer')
     {
-        return view('manager.network', [
-            'dealers' => Dealer::query()->with(['user', 'agent.user'])->orderBy('business_name')->get(),
-            'agents' => Agent::query()->with(['user', 'areaHead.user'])->withCount('dealers')->get()->sortBy('user.name'),
-            'areaHeads' => AreaHead::query()->with('user')->withCount('agents')->get()->sortBy('user.name'),
-            'staff' => User::query()->whereIn('role', [User::ROLE_SUPERADMIN, User::ROLE_ADMIN])->orderBy('name')->get(),
-            'creatableRoles' => collect(request()->user()->creatableStaffRoles())
-                ->mapWithKeys(fn ($role) => [$role => User::ROLE_LABELS[$role]]),
-        ]);
+        abort_unless(isset(self::TABS[$tab]), 404);
+        $q = trim((string) $request->query('q'));
+
+        $data = ['tab' => $tab, 'tabs' => self::TABS, 'q' => $q];
+
+        switch ($tab) {
+            case 'dealer':
+                $data['items'] = Dealer::query()->with(['user', 'agent.user', 'area', 'ambassador'])
+                    ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w->where('business_name', 'like', "%$q%")->orWhere('external_code', 'like', "%$q%")))
+                    ->orderBy('business_name')->paginate(50)->withQueryString();
+                $data['agents'] = Agent::query()->with('user')->get()->sortBy('user.name');
+                $data['areas'] = Area::query()->orderBy('name')->get();
+                $data['ambassadors'] = Ambassador::query()->orderBy('name')->get();
+                break;
+            case 'agenti':
+                $data['items'] = Agent::query()->with(['user', 'areaHead.user'])->withCount('dealers')->get()->sortBy('user.name');
+                $data['areaHeads'] = AreaHead::query()->with('user')->get()->sortBy('user.name');
+                break;
+            case 'capoarea':
+                $data['items'] = AreaHead::query()->with('user')->withCount('agents')->get()->sortBy('user.name');
+                break;
+            case 'aree':
+                $data['items'] = Area::query()->withCount(['dealers', 'ambassadors'])->orderBy('name')->get();
+                break;
+            case 'ambassador':
+                $data['items'] = Ambassador::query()->with('area')->withCount('dealers')->orderBy('name')->get();
+                $data['areas'] = Area::query()->orderBy('name')->get();
+                break;
+            case 'accessi':
+                $data['items'] = User::query()->whereIn('role', [User::ROLE_SUPERADMIN, User::ROLE_ADMIN])->orderBy('name')->get();
+                $data['creatableRoles'] = collect($request->user()->creatableStaffRoles())
+                    ->mapWithKeys(fn ($role) => [$role => User::ROLE_LABELS[$role]]);
+                break;
+        }
+
+        return view('manager.network', $data);
     }
 
     public function assign(Request $request, Dealer $dealer)

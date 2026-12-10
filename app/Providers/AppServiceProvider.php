@@ -10,6 +10,7 @@ use App\Services\KeywordFaqAssistant;
 use App\Services\LocalCalendar;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -28,5 +29,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Carbon::setLocale('it');
         CarbonImmutable::setLocale('it');
+        // Paginazione con le classi del portale (quella di default usa Tailwind, che qui non c'è).
+        Paginator::defaultView('vendor.pagination.ef');
     }
 }

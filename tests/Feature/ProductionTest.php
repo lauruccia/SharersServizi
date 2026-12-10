@@ -457,9 +457,12 @@ class ProductionTest extends TestCase
         $this->actingAs($admin)->post(route('manager.directory.dealer.destroy', $dealer))->assertRedirect();
         $this->assertNull(Dealer::query()->find($dealer->id));
 
-        foreach (['dealer', 'aree', 'ambassador', 'agenti', 'capoarea'] as $tab) {
-            $this->actingAs($admin)->get(route('manager.directory', $tab))->assertOk();
+        foreach (['dealer', 'agenti', 'capoarea', 'aree', 'ambassador', 'accessi'] as $tab) {
+            $this->actingAs($admin)->get(route('manager.network', $tab))->assertOk();
         }
+        // Gli ex elenchi rimandano alle schede della pagina Rete.
+        $this->actingAs($admin)->get('/manager/elenchi/agenti')->assertRedirect(route('manager.network', 'agenti'));
+        $this->actingAs($admin)->get('/manager/elenchi')->assertRedirect(route('manager.network'));
         $this->actingAs($admin)->post(route('manager.directory.area.destroy', $area))->assertRedirect();
         $this->assertNull($amb->fresh()->area_id);
     }
@@ -476,7 +479,7 @@ class ProductionTest extends TestCase
         $this->assertNotNull($user->agent);
         \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\TemporaryPasswordMail::class);
 
-        $this->actingAs(User::factory()->create(['role' => 'capoarea']))->get(route('manager.directory'))->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'capoarea']))->get(route('manager.network'))->assertForbidden();
     }
 
     public function test_guests_are_sent_to_login(): void

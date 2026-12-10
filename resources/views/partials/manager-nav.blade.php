@@ -5,7 +5,6 @@
             ['Richieste', 'manager.requests', 'manager.requests*'],
             ['Anagrafiche', 'manager.registries', 'manager.registries*'],
             ['Rete', 'manager.network', 'manager.network*'],
-            ['Elenchi', 'manager.directory', 'manager.directory*'],
         ]],
         ['Vendite', [
             ['Ordini', 'manager.orders', 'manager.orders*'],

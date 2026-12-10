@@ -18,6 +18,11 @@ class ActivityLog extends Model
     /** Registra chi ha fatto cosa (approvazioni, promo, modifiche alla rete). */
     public static function record(string $action, ?Model $subject = null, array $data = []): void
     {
+        // Se l'azione è fatta durante un «accedi come», si segna anche l'admin che l'ha davvero eseguita.
+        if (app()->bound('session.store') && session()->has('impersonator_id')) {
+            $data['impersonator_id'] = session('impersonator_id');
+        }
+
         static::query()->create([
             'user_id' => auth()->id(),
             'action' => $action,

@@ -58,8 +58,7 @@ Fatto e coperto da test (66 test):
 
 - produzione e compensi (26/11): import del ReportDealer (`ProductionImporter`), conteggi per dealer/agente/capoarea/
   ambassador/area con filtro mese-trimestre-anno-intervallo, calcolo compensi (`EarningsCalculator`) dal piano modificabile
-  dall'admin, flag "forza calcolo" per riga, extra gare sulla portabilità, elenchi gestibili (dealer, aree, ambassador,
-  agenti, capoarea); l'admin può correggere a mano ogni dato dei contratti, inserirne o escluderne e aggiungere rettifiche ai
+  dall'admin, flag "forza calcolo" per riga, extra gare sulla portabilità, schede gestibili nella pagina Rete (dealer, agenti, capoarea, aree, ambassador, accessi interni); l'admin può correggere a mano ogni dato dei contratti, inserirne o escluderne e aggiungere rettifiche ai
   compensi (righe bloccate: l'import non le sovrascrive). SQL per cPanel: `database/sql/2026_11_26_produzione_compensi.sql` e
   poi `database/sql/2026_11_26_rettifiche_e_correzioni.sql`. Dettagli in `docs/05`.
   Richiede `phpoffice/phpspreadsheet` (in `vendor/`, committato).
@@ -71,6 +70,12 @@ Fatto e coperto da test (66 test):
   e `database/sql/2026_11_30_sincronizzazione_google.sql`. Sincronizzazione Google → portale (`GoogleSync`, `google:sync` ogni 5 minuti
   con il cron di cPanel): cancellazioni e spostamenti fatti su Google, eventi mancanti. Pagina di collegamento per Roberto e Stefania a
   pulsante unico; le istruzioni di configurazione le vede solo il superadmin. Dettagli e configurazione in `docs/06`.
+
+- pagina **Rete** unica a schede (10/12): dealer, agenti, capoarea, aree, ambassador, accessi interni (`/manager/rete/{scheda}`);
+  i vecchi `/manager/elenchi` rimandano qui. Paginazione con vista propria (`resources/views/vendor/pagination/ef.blade.php`).
+  «Accedi come» (10/12): l'admin entra nell'area di capoarea, agenti e dealer (il superadmin anche degli admin) dal pulsante
+  nel menu «Accesso» della Rete; banner con «Torna al tuo account», avvio e fine nel registro attività, azioni intermedie
+  con `impersonator_id`. Nessuna modifica al database.
 
 Non ancora fatto (i pulsanti portano a una pagina "in preparazione"):
 pagamento con carta (Stripe), invio contratto, segnalazioni, materiali e FAQ,

@@ -5,111 +5,245 @@
 
 @section('content')
 <h1>Rete</h1>
-<p>Dealer e agenti con accesso al portale. Ogni dealer va assegnato a un agente, che ne vedrà l'andamento e ne completerà l'anagrafica.</p>
+<p>Dealer, agenti, capoarea, aree e ambassador in un'unica pagina: anagrafiche, assegnazioni e accessi. Chi ha un accesso (agenti, capoarea, admin) riceve la password provvisoria via email.</p>
 
-<div class="ef-block">
-<h3>Dealer ({{ $dealers->count() }})</h3>
-@if ($dealers->isEmpty())
-    <div class="ef-empty">Ancora nessun dealer approvato.</div>
-@else
-<div class="ef-table-wrap"><table class="ef-table ef-table--compact">
-    <thead><tr><th>Negozio</th><th>Zona</th><th>Accesso</th><th>Anagrafica</th><th>Agente di riferimento</th><th></th></tr></thead>
-    <tbody>
-    @foreach ($dealers as $dealer)
-        <tr>
-            <td><strong>{{ $dealer->business_name }}</strong>@if ($dealer->contact_name) <span class="ef-muted">· {{ $dealer->contact_name }}</span>@endif</td>
-            <td>{{ collect([$dealer->region, $dealer->municipality])->filter()->implode(' · ') }}</td>
-            <td>@include('partials.user-state', ['user' => $dealer->user, 'inline' => true])</td>
-            <td>@if ($dealer->registryState() === 'completa')<span class="ef-badge ef-badge--ok">completa</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Modifica dati</a>@elseif ($dealer->registryState() === 'in_verifica')<a class="ef-badge" href="{{ route('manager.registries') }}">da verificare</a>@else<span class="ef-badge ef-badge--warn">da completare</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Completa dati</a>@endif</td>
-            <td>
-                <form class="ef-actions" method="post" action="{{ route('manager.network.assign', $dealer) }}">@csrf
-                    <select class="ef-input" name="agent_id" aria-label="Agente di {{ $dealer->business_name }}" style="width:auto;min-width:170px">
-                        <option value="">Nessuno</option>
-                        @foreach ($agents as $agent)<option value="{{ $agent->id }}" @selected($dealer->agent_id === $agent->id)>{{ $agent->user->name }}</option>@endforeach
-                    </select>
-                    <button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Salva</button>
-                </form>
-            </td>
-            <td>
-                @include('partials.user-actions', ['user' => $dealer->user])
-                @if (! $dealer->user && $dealer->email)
-                    <form method="post" action="{{ route('manager.network.dealer-access', $dealer) }}">@csrf
-                        <button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Crea accesso e invia credenziali</button>
+<nav class="ef-tabs" aria-label="Rete">
+    @foreach ($tabs as $key => $label)<a class="ef-tab" href="{{ route('manager.network', $key) }}" @if ($tab === $key) aria-current="page" @endif>{{ $label }}</a>@endforeach
+</nav>
+
+@if ($tab === 'dealer')
+    <details class="ef-card ef-block">
+        <summary><strong>Nuovo dealer</strong></summary>
+        <form method="post" action="{{ route('manager.directory.dealer.store') }}" style="margin-top:12px">@csrf
+            @include('manager.partials.dealer-fields', ['dealer' => null])
+            <button class="ef-btn" type="submit">Inserisci dealer</button>
+        </form>
+    </details>
+    <form method="get" class="ef-block"><div class="ef-actions"><input class="ef-input" name="q" value="{{ $q }}" placeholder="Cerca per nome o codice" aria-label="Cerca dealer" style="width:auto;min-width:260px"><button class="ef-btn ef-btn--ghost" type="submit">Cerca</button>@if ($q !== '')<a class="ef-link" href="{{ route('manager.network', 'dealer') }}">Azzera</a>@endif</div></form>
+
+    <h3>Dealer ({{ $items->total() }})</h3>
+    @if ($items->isEmpty())
+        <div class="ef-empty">Nessun dealer trovato.</div>
+    @else
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact">
+        <thead><tr><th>Negozio</th><th>Codice report</th><th>Area · ambassador</th><th>Accesso</th><th>Anagrafica</th><th>Agente di riferimento</th><th></th></tr></thead>
+        <tbody>
+        @foreach ($items as $dealer)
+            <tr>
+                <td><strong>{{ $dealer->business_name }}</strong>@if ($dealer->contact_name) <span class="ef-muted">· {{ $dealer->contact_name }}</span>@endif<br><span class="ef-muted">{{ collect([$dealer->region, $dealer->municipality])->filter()->implode(' · ') }}</span></td>
+                <td>{{ $dealer->external_code }}</td>
+                <td>{{ $dealer->area?->name }}<br><span class="ef-muted">{{ $dealer->ambassador?->name }}</span></td>
+                <td>@include('partials.user-state', ['user' => $dealer->user, 'inline' => true])</td>
+                <td>@if ($dealer->registryState() === 'completa')<span class="ef-badge ef-badge--ok">completa</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Modifica dati</a>@elseif ($dealer->registryState() === 'in_verifica')<a class="ef-badge" href="{{ route('manager.registries') }}">da verificare</a>@else<span class="ef-badge ef-badge--warn">da completare</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Completa dati</a>@endif</td>
+                <td>
+                    <form class="ef-actions" method="post" action="{{ route('manager.network.assign', $dealer) }}">@csrf
+                        <select class="ef-input" name="agent_id" aria-label="Agente di {{ $dealer->business_name }}" style="width:auto;min-width:170px">
+                            <option value="">Nessuno</option>
+                            @foreach ($agents as $agent)<option value="{{ $agent->id }}" @selected($dealer->agent_id === $agent->id)>{{ $agent->user->name }}</option>@endforeach
+                        </select>
+                        <button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Salva</button>
                     </form>
-                @endif
-            </td>
-        </tr>
-    @endforeach
-    </tbody>
-</table></div>
-@endif
-</div>
+                </td>
+                <td>
+                    <details class="ef-details"><summary>Modifica</summary>
+                        <form method="post" action="{{ route('manager.directory.dealer.update', $dealer) }}">@csrf
+                            @include('manager.partials.dealer-fields', ['dealer' => $dealer])
+                            <button class="ef-btn ef-btn--small" type="submit">Salva</button>
+                        </form>
+                        <form method="post" action="{{ route('manager.directory.dealer.destroy', $dealer) }}" style="margin-top:8px" onsubmit="return confirm('Eliminare questo dealer?')">@csrf<button class="ef-btn ef-btn--small ef-btn--danger" type="submit">Elimina dealer</button></form>
+                    </details>
+                    @include('partials.user-actions', ['user' => $dealer->user])
+                    @if (! $dealer->user && $dealer->email)
+                        <form method="post" action="{{ route('manager.network.dealer-access', $dealer) }}">@csrf
+                            <button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Crea accesso e invia credenziali</button>
+                        </form>
+                    @endif
+                </td>
+            </tr>
+        @endforeach
+        </tbody>
+    </table></div>
+    {{ $items->links() }}
+    @endif
 
-<div class="ef-block">
-<h3>Agenti ({{ $agents->count() }})</h3>
-@if ($agents->isEmpty())
-    <div class="ef-empty">Ancora nessun agente approvato.</div>
+@elseif ($tab === 'agenti')
+    <details class="ef-card ef-block">
+        <summary><strong>Nuovo agente</strong></summary>
+        <form method="post" action="{{ route('manager.directory.agent.store') }}" style="margin-top:12px">@csrf
+            <div class="ef-cols3">
+                <div class="ef-field"><label for="name">Nome e cognome</label><input class="ef-input" id="name" name="name" required></div>
+                <div class="ef-field"><label for="email">Email</label><input class="ef-input" id="email" type="email" name="email" required></div>
+                <div class="ef-field"><label for="phone">Telefono</label><input class="ef-input" id="phone" name="phone"></div>
+                <div class="ef-field"><label for="region">Regione</label><input class="ef-input" id="region" name="region"></div>
+                <div class="ef-field"><label for="area_head_id">Capoarea</label><select class="ef-input" id="area_head_id" name="area_head_id"><option value="">—</option>@foreach ($areaHeads as $h)<option value="{{ $h->id }}">{{ $h->user->name }}</option>@endforeach</select></div>
+            </div>
+            <button class="ef-btn" type="submit">Crea agente e invia credenziali</button>
+        </form>
+    </details>
+
+    <h3>Agenti ({{ $items->count() }})</h3>
+    @if ($items->isEmpty())
+        <div class="ef-empty">Ancora nessun agente.</div>
+    @else
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact">
+        <thead><tr><th>Agente</th><th>Zona</th><th>Accesso</th><th>Dealer in portafoglio</th><th>Capoarea</th><th></th></tr></thead>
+        <tbody>
+        @foreach ($items as $agent)
+            <tr>
+                <td><strong>{{ $agent->user->name }}</strong> <span class="ef-muted">· {{ $agent->user->email }}</span></td>
+                <td>{{ collect([$agent->region, $agent->zones])->filter()->implode(' · ') }}</td>
+                <td>@include('partials.user-state', ['user' => $agent->user, 'inline' => true])</td>
+                <td>{{ $agent->dealers_count }}</td>
+                <td>
+                    <form class="ef-actions" method="post" action="{{ route('manager.network.area-head', $agent) }}">@csrf
+                        <select class="ef-input" name="area_head_id" aria-label="Capoarea di {{ $agent->user->name }}" style="width:auto;min-width:150px">
+                            <option value="">Nessuno</option>
+                            @foreach ($areaHeads as $head)<option value="{{ $head->id }}" @selected($agent->area_head_id === $head->id)>{{ $head->user->name }}</option>@endforeach
+                        </select>
+                        <button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Salva</button>
+                    </form>
+                </td>
+                <td>
+                    <details class="ef-details"><summary>Modifica</summary>
+                        <form method="post" action="{{ route('manager.directory.agent.update', $agent) }}">@csrf
+                            <input type="hidden" name="area_head_id" value="{{ $agent->area_head_id }}">
+                            <div class="ef-field"><label>Nome</label><input class="ef-input" name="name" value="{{ $agent->user->name }}" required></div>
+                            <div class="ef-field"><label>Email</label><input class="ef-input" type="email" name="email" value="{{ $agent->user->email }}" required></div>
+                            <div class="ef-field"><label>Telefono</label><input class="ef-input" name="phone" value="{{ $agent->phone }}"></div>
+                            <div class="ef-field"><label>Regione</label><input class="ef-input" name="region" value="{{ $agent->region }}"></div>
+                            <button class="ef-btn ef-btn--small" type="submit">Salva</button>
+                        </form>
+                    </details>
+                    @include('partials.user-actions', ['user' => $agent->user])
+                </td>
+            </tr>
+        @endforeach
+        </tbody>
+    </table></div>
+    @endif
+
+@elseif ($tab === 'capoarea')
+    <details class="ef-card ef-block">
+        <summary><strong>Nuovo capoarea</strong></summary>
+        <form method="post" action="{{ route('manager.network.staff') }}" style="margin-top:12px">@csrf
+            <input type="hidden" name="role" value="capoarea">
+            <div class="ef-cols2">
+                <div class="ef-field"><label for="name">Nome e cognome</label><input class="ef-input" id="name" name="name" required></div>
+                <div class="ef-field"><label for="email">Email</label><input class="ef-input" id="email" type="email" name="email" required></div>
+            </div>
+            <button class="ef-btn" type="submit">Crea capoarea e invia credenziali</button>
+        </form>
+    </details>
+
+    <h3>Capoarea ({{ $items->count() }})</h3>
+    @if ($items->isEmpty())
+        <div class="ef-empty">Ancora nessun capoarea.</div>
+    @else
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact">
+        <thead><tr><th>Capoarea</th><th>Accesso</th><th>Agenti</th><th></th></tr></thead>
+        <tbody>
+        @foreach ($items as $head)
+            <tr>
+                <td><strong>{{ $head->user->name }}</strong> <span class="ef-muted">· {{ $head->user->email }}</span></td>
+                <td>@include('partials.user-state', ['user' => $head->user, 'inline' => true])</td>
+                <td>{{ $head->agents_count }}</td>
+                <td>
+                    <details class="ef-details"><summary>Modifica</summary>
+                        <form method="post" action="{{ route('manager.directory.areahead.update', $head) }}">@csrf
+                            <div class="ef-field"><label>Nome</label><input class="ef-input" name="name" value="{{ $head->user->name }}" required></div>
+                            <div class="ef-field"><label>Email</label><input class="ef-input" type="email" name="email" value="{{ $head->user->email }}" required></div>
+                            <div class="ef-field"><label>Telefono</label><input class="ef-input" name="phone" value="{{ $head->phone }}"></div>
+                            <div class="ef-field"><label>Regione</label><input class="ef-input" name="region" value="{{ $head->region }}"></div>
+                            <button class="ef-btn ef-btn--small" type="submit">Salva</button>
+                        </form>
+                        <p class="ef-muted">Gli agenti si assegnano dalla scheda <a class="ef-link" href="{{ route('manager.network', 'agenti') }}">Agenti</a>.</p>
+                    </details>
+                    @include('partials.user-actions', ['user' => $head->user])
+                </td>
+            </tr>
+        @endforeach
+        </tbody>
+    </table></div>
+    @endif
+
+@elseif ($tab === 'aree')
+    <details class="ef-card ef-block">
+        <summary><strong>Nuova area</strong></summary>
+        <form method="post" action="{{ route('manager.directory.area.store') }}" style="margin-top:12px">@csrf
+            <div class="ef-field"><label for="name">Nome area</label><input class="ef-input" id="name" name="name" required></div>
+            <button class="ef-btn" type="submit">Crea area</button>
+        </form>
+    </details>
+
+    <h3>Aree ({{ $items->count() }})</h3>
+    @if ($items->isEmpty())
+        <div class="ef-empty">Ancora nessuna area.</div>
+    @else
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact">
+        <thead><tr><th>Area</th><th>Dealer</th><th>Ambassador</th><th></th></tr></thead>
+        <tbody>
+        @foreach ($items as $area)
+            <tr>
+                <td><form method="post" action="{{ route('manager.directory.area.update', $area) }}" class="ef-actions">@csrf<input class="ef-input" name="name" value="{{ $area->name }}" required aria-label="Nome area"><button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Salva</button></form></td>
+                <td>{{ $area->dealers_count }}</td><td>{{ $area->ambassadors_count }}</td>
+                <td><form method="post" action="{{ route('manager.directory.area.destroy', $area) }}" onsubmit="return confirm('Eliminare l\'area? I dealer restano senza area.')">@csrf<button class="ef-btn ef-btn--small ef-btn--danger" type="submit">Elimina</button></form></td>
+            </tr>
+        @endforeach
+        </tbody>
+    </table></div>
+    @endif
+
+@elseif ($tab === 'ambassador')
+    <details class="ef-card ef-block">
+        <summary><strong>Nuovo ambassador</strong></summary>
+        <form method="post" action="{{ route('manager.directory.ambassador.store') }}" style="margin-top:12px">@csrf
+            <div class="ef-cols2">
+                <div class="ef-field"><label for="name">Nome</label><input class="ef-input" id="name" name="name" required></div>
+                <div class="ef-field"><label for="area_id">Area</label><select class="ef-input" id="area_id" name="area_id"><option value="">—</option>@foreach ($areas as $a)<option value="{{ $a->id }}">{{ $a->name }}</option>@endforeach</select></div>
+            </div>
+            <button class="ef-btn" type="submit">Crea ambassador</button>
+        </form>
+    </details>
+
+    <h3>Ambassador ({{ $items->count() }})</h3>
+    @if ($items->isEmpty())
+        <div class="ef-empty">Ancora nessun ambassador.</div>
+    @else
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact">
+        <thead><tr><th>Ambassador</th><th>Dealer</th><th></th></tr></thead>
+        <tbody>
+        @foreach ($items as $amb)
+            <tr>
+                <td><form method="post" action="{{ route('manager.directory.ambassador.update', $amb) }}" class="ef-actions">@csrf
+                    <input class="ef-input" name="name" value="{{ $amb->name }}" required aria-label="Nome ambassador" style="width:auto">
+                    <select class="ef-input" name="area_id" aria-label="Area di {{ $amb->name }}" style="width:auto"><option value="">—</option>@foreach ($areas as $a)<option value="{{ $a->id }}" @selected($amb->area_id === $a->id)>{{ $a->name }}</option>@endforeach</select>
+                    <button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Salva</button></form></td>
+                <td>{{ $amb->dealers_count }}</td>
+                <td><form method="post" action="{{ route('manager.directory.ambassador.destroy', $amb) }}" onsubmit="return confirm('Eliminare l\'ambassador?')">@csrf<button class="ef-btn ef-btn--small ef-btn--danger" type="submit">Elimina</button></form></td>
+            </tr>
+        @endforeach
+        </tbody>
+    </table></div>
+    @endif
+
 @else
-<div class="ef-table-wrap"><table class="ef-table ef-table--compact">
-    <thead><tr><th>Agente</th><th>Zona</th><th>Accesso</th><th>Dealer in portafoglio</th><th>Capoarea</th><th></th></tr></thead>
-    <tbody>
-    @foreach ($agents as $agent)
-        <tr>
-            <td><strong>{{ $agent->user->name }}</strong> <span class="ef-muted">· {{ $agent->user->email }}</span></td>
-            <td>{{ collect([$agent->region, $agent->zones])->filter()->implode(' · ') }}</td>
-            <td>@include('partials.user-state', ['user' => $agent->user, 'inline' => true])</td>
-            <td>{{ $agent->dealers_count }}</td>
-            <td>
-                <form class="ef-actions" method="post" action="{{ route('manager.network.area-head', $agent) }}">@csrf
-                    <select class="ef-input" name="area_head_id" aria-label="Capoarea di {{ $agent->user->name }}" style="width:auto;min-width:150px">
-                        <option value="">Nessuno</option>
-                        @foreach ($areaHeads as $head)<option value="{{ $head->id }}" @selected($agent->area_head_id === $head->id)>{{ $head->user->name }}</option>@endforeach
-                    </select>
-                    <button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Salva</button>
-                </form>
-            </td>
-            <td>@include('partials.user-actions', ['user' => $agent->user])</td>
-        </tr>
-    @endforeach
-    </tbody>
-</table></div>
-@endif
-</div>
+    <h3>Accessi interni</h3>
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact">
+        <thead><tr><th>Nome</th><th>Ruolo</th><th>Accesso</th><th></th></tr></thead>
+        <tbody>
+        @foreach ($items as $member)
+            <tr><td><strong>{{ $member->name }}</strong> <span class="ef-muted">· {{ $member->email }}</span></td><td>{{ $member->roleLabel() }}</td><td>@include('partials.user-state', ['user' => $member, 'inline' => true])</td><td>@include('partials.user-actions', ['user' => $member])</td></tr>
+        @endforeach
+        </tbody>
+    </table></div>
 
-<div class="ef-block">
-<h3>Capoarea ({{ $areaHeads->count() }})</h3>
-@if ($areaHeads->isEmpty())
-    <div class="ef-empty">Ancora nessun capoarea.</div>
-@else
-<div class="ef-table-wrap"><table class="ef-table ef-table--compact">
-    <thead><tr><th>Capoarea</th><th>Accesso</th><th>Agenti</th><th></th></tr></thead>
-    <tbody>
-    @foreach ($areaHeads as $head)
-        <tr><td><strong>{{ $head->user->name }}</strong> <span class="ef-muted">· {{ $head->user->email }}</span></td><td>@include('partials.user-state', ['user' => $head->user, 'inline' => true])</td><td>{{ $head->agents_count }}</td><td>@include('partials.user-actions', ['user' => $head->user])</td></tr>
-    @endforeach
-    </tbody>
-</table></div>
+    @if ($creatableRoles->isNotEmpty())
+    <form class="ef-actions" method="post" action="{{ route('manager.network.staff') }}" style="margin-top:14px">@csrf
+        <select class="ef-input" name="role" aria-label="Ruolo" style="width:auto">@foreach ($creatableRoles as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select>
+        <input class="ef-input" name="name" placeholder="Nome e cognome" aria-label="Nome e cognome" required style="width:auto">
+        <input class="ef-input" type="email" name="email" placeholder="Email" aria-label="Email" required style="width:auto">
+        <button class="ef-btn ef-btn--small" type="submit">Crea accesso e invia password provvisoria</button>
+    </form>
+    @endif
 @endif
-</div>
-
-<div class="ef-block">
-<h3>Accessi interni</h3>
-<div class="ef-table-wrap"><table class="ef-table ef-table--compact">
-    <thead><tr><th>Nome</th><th>Ruolo</th><th>Accesso</th><th></th></tr></thead>
-    <tbody>
-    @foreach ($staff as $member)
-        <tr><td><strong>{{ $member->name }}</strong> <span class="ef-muted">· {{ $member->email }}</span></td><td>{{ $member->roleLabel() }}</td><td>@include('partials.user-state', ['user' => $member, 'inline' => true])</td><td>@include('partials.user-actions', ['user' => $member])</td></tr>
-    @endforeach
-    </tbody>
-</table></div>
-
-@if ($creatableRoles->isNotEmpty())
-<form class="ef-actions" method="post" action="{{ route('manager.network.staff') }}" style="margin-top:14px">@csrf
-    <select class="ef-input" name="role" aria-label="Ruolo" style="width:auto">@foreach ($creatableRoles as $value => $label)<option value="{{ $value }}">{{ $label }}</option>@endforeach</select>
-    <input class="ef-input" name="name" placeholder="Nome e cognome" aria-label="Nome e cognome" required style="width:auto">
-    <input class="ef-input" type="email" name="email" placeholder="Email" aria-label="Email" required style="width:auto">
-    <button class="ef-btn ef-btn--small" type="submit">Crea accesso e invia password provvisoria</button>
-</form>
-@endif
-</div>
 @endsection

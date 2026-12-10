@@ -117,6 +117,20 @@ class User extends Authenticatable
         return $this->isSuperAdmin() || ! $target->isSuperAdmin();
     }
 
+    /**
+     * Può «accedere come» un altro utente? Solo il back office, mai su se stesso o su un accesso sospeso.
+     * L'admin entra negli accessi di capoarea, agenti e dealer; il superadmin anche in quelli degli admin.
+     */
+    public function canImpersonate(User $target): bool
+    {
+        if (! $this->isBackOffice() || ! $this->active || $target->is($this) || ! $target->active) {
+            return false;
+        }
+
+        return $this->isSuperAdmin()
+            || in_array($target->role, [self::ROLE_AREA_HEAD, self::ROLE_AGENT, self::ROLE_DEALER], true);
+    }
+
     /** Ruoli interni che questo utente può creare: l'admin solo capoarea, il superadmin anche admin. */
     public function creatableStaffRoles(): array
     {

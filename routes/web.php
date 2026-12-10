@@ -11,6 +11,7 @@ use App\Http\Controllers\Manager\ContentController;
 use App\Http\Controllers\Manager\DashboardController;
 use App\Http\Controllers\Manager\DirectoryController;
 use App\Http\Controllers\Manager\GoogleController;
+use App\Http\Controllers\Manager\ImpersonationController;
 use App\Http\Controllers\Manager\MaintenanceController;
 use App\Http\Controllers\RecoveryController;
 use App\Http\Controllers\Manager\NetworkController;
@@ -64,6 +65,8 @@ Route::middleware('auth')->group(function () {
     Route::post('/esci', [AuthController::class, 'logout'])->name('logout');
     Route::get('/password/cambia', [AuthController::class, 'showChange'])->name('password.change');
     Route::post('/password/cambia', [AuthController::class, 'change']);
+    // Fine dell'accesso come altro utente (chi lo ha avviato è un admin: il controllo è nel controller).
+    Route::post('/torna-al-mio-account', [ImpersonationController::class, 'stop'])->name('impersonate.stop');
 });
 
 // --- Aree riservate (solo dopo aver cambiato la password provvisoria) ---------
@@ -168,7 +171,9 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/gare', [ContestController::class, 'store'])->name('contests.store');
         Route::post('/gare/{contest}/chiudi', [ContestController::class, 'close'])->name('contests.close');
 
-        Route::get('/elenchi/{tab?}', [DirectoryController::class, 'index'])->where('tab', 'dealer|aree|ambassador|agenti|capoarea')->name('directory');
+        // Gli elenchi sono confluiti nella pagina Rete: i vecchi indirizzi rimandano alle schede.
+        Route::get('/elenchi/{tab?}', fn (?string $tab = null) => redirect()->route('manager.network', $tab && isset(NetworkController::TABS[$tab]) ? ['tab' => $tab] : []))
+            ->where('tab', 'dealer|aree|ambassador|agenti|capoarea')->name('directory');
         Route::post('/elenchi/dealer', [DirectoryController::class, 'storeDealer'])->name('directory.dealer.store');
         Route::post('/elenchi/dealer/{dealer}', [DirectoryController::class, 'updateDealer'])->name('directory.dealer.update');
         Route::post('/elenchi/dealer/{dealer}/elimina', [DirectoryController::class, 'destroyDealer'])->name('directory.dealer.destroy');
@@ -182,7 +187,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/elenchi/agenti/{agent}', [DirectoryController::class, 'updateAgent'])->name('directory.agent.update');
         Route::post('/elenchi/capoarea/{areaHead}', [DirectoryController::class, 'updateAreaHead'])->name('directory.areahead.update');
 
-        Route::get('/rete', [NetworkController::class, 'index'])->name('network');
+        Route::get('/rete/{tab?}', [NetworkController::class, 'index'])->where('tab', implode('|', array_keys(NetworkController::TABS)))->name('network');
+        Route::post('/accedi-come/{user}', [ImpersonationController::class, 'start'])->whereNumber('user')->name('impersonate.start');
         Route::post('/rete/agenti/{agent}/capoarea', [NetworkController::class, 'assignAreaHead'])->name('network.area-head');
         Route::post('/rete/staff', [NetworkController::class, 'storeStaff'])->name('network.staff');
         Route::post('/rete/dealer/{dealer}/agente', [NetworkController::class, 'assign'])->name('network.assign');

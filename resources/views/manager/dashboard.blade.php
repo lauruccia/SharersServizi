@@ -103,10 +103,10 @@
         <p class="ef-kpi">{{ $ordersCount }}</p>
         <div class="ef-muted">per {{ number_format($ordersTotal, 2, ',', '.') }} €</div>
     </a>
-    <a class="ef-card ef-card--link" href="{{ route('manager.directory') }}">
+    <a class="ef-card ef-card--link" href="{{ route('manager.network', 'dealer') }}">
         <div class="ef-label">Dealer in rete</div>
         <p class="ef-kpi">{{ $dealersTotal }}</p>
-        <div class="ef-muted">elenchi di dealer, agenti, aree</div>
+        <div class="ef-muted">dealer, agenti, aree, ambassador</div>
     </a>
     <a class="ef-card ef-card--link" href="{{ route('manager.network') }}">
         <div class="ef-label">Rete e accessi</div>

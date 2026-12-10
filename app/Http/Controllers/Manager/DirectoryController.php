@@ -17,41 +17,9 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
 
-/** Elenchi della rete gestiti dall'admin: dealer, aree, ambassador, agenti, capoarea (inserimento, modifica, eliminazione). */
+/** Inserimento, modifica ed eliminazione di dealer, aree, ambassador, agenti e capoarea. Le schede stanno nella pagina Rete (NetworkController). */
 class DirectoryController extends Controller
 {
-    public const TABS = [
-        'dealer' => 'Dealer',
-        'aree' => 'Aree',
-        'ambassador' => 'Ambassador',
-        'agenti' => 'Agenti',
-        'capoarea' => 'Capoarea',
-    ];
-
-    public function index(Request $request, string $tab = 'dealer')
-    {
-        abort_unless(isset(self::TABS[$tab]), 404);
-        $q = trim((string) $request->query('q'));
-
-        $data = ['tab' => $tab, 'tabs' => self::TABS, 'q' => $q,
-            'areas' => Area::query()->orderBy('name')->get(),
-            'ambassadors' => Ambassador::query()->orderBy('name')->get(),
-            'agents' => Agent::query()->with('user')->get()->sortBy('user.name'),
-            'areaHeads' => AreaHead::query()->with('user')->get()->sortBy('user.name')];
-
-        $data['items'] = match ($tab) {
-            'dealer' => Dealer::query()->with(['agent.user', 'area', 'ambassador'])
-                ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w->where('business_name', 'like', "%$q%")->orWhere('external_code', 'like', "%$q%")))
-                ->orderBy('business_name')->paginate(50)->withQueryString(),
-            'aree' => Area::query()->withCount(['dealers', 'ambassadors'])->orderBy('name')->get(),
-            'ambassador' => Ambassador::query()->with('area')->withCount('dealers')->orderBy('name')->get(),
-            'agenti' => Agent::query()->with(['user', 'areaHead.user'])->withCount('dealers')->get()->sortBy('user.name'),
-            'capoarea' => AreaHead::query()->with('user')->withCount('agents')->get()->sortBy('user.name'),
-        };
-
-        return view('manager.directory', $data);
-    }
-
     // --- Dealer ------------------------------------------------------------
 
     public function storeDealer(Request $request)
