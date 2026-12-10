@@ -32,9 +32,9 @@
             <tr>
                 <td><strong>{{ $dealer->business_name }}</strong>@if ($dealer->contact_name) <span class="ef-muted">· {{ $dealer->contact_name }}</span>@endif<br><span class="ef-muted">{{ collect([$dealer->region, $dealer->municipality])->filter()->implode(' · ') }}</span></td>
                 <td>{{ $dealer->external_code }}</td>
-                <td>{{ $dealer->area?->name }}<br><span class="ef-muted">{{ $dealer->ambassador?->name }}</span></td>
+                <td class="ef-col-area">{{ $dealer->area?->name }}<br><span class="ef-muted">{{ $dealer->ambassador?->name }}</span></td>
                 <td>@include('partials.user-state', ['user' => $dealer->user, 'inline' => true])</td>
-                <td>@if ($dealer->registryState() === 'completa')<span class="ef-badge ef-badge--ok">completa</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Modifica dati</a>@elseif ($dealer->registryState() === 'in_verifica')<a class="ef-badge" href="{{ route('manager.registries') }}">da verificare</a>@else<span class="ef-badge ef-badge--warn">da completare</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Completa dati</a>@endif</td>
+                <td class="ef-col-anag">@if ($dealer->registryState() === 'completa')<span class="ef-badge ef-badge--ok">completa</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Modifica dati</a>@elseif ($dealer->registryState() === 'in_verifica')<a class="ef-badge" href="{{ route('manager.registries') }}">da verificare</a>@else<span class="ef-badge ef-badge--warn">da completare</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Completa dati</a>@endif</td>
                 <td>
                     <form class="ef-actions" method="post" action="{{ route('manager.network.assign', $dealer) }}">@csrf
                         <select class="ef-input" name="agent_id" aria-label="Agente di {{ $dealer->business_name }}" style="width:auto;min-width:170px">
@@ -45,19 +45,24 @@
                     </form>
                 </td>
                 <td>
-                    <details class="ef-details"><summary>Modifica</summary>
+                    <div class="ef-actions">
+                        <button class="ef-btn ef-btn--small ef-btn--ghost" type="button" data-edit="edit-dealer-{{ $dealer->id }}" data-title="Modifica {{ $dealer->business_name }}">Modifica</button>
+                        <template id="edit-dealer-{{ $dealer->id }}">
                         <form method="post" action="{{ route('manager.directory.dealer.update', $dealer) }}">@csrf
                             @include('manager.partials.dealer-fields', ['dealer' => $dealer])
-                            <button class="ef-btn ef-btn--small" type="submit">Salva</button>
+                            <div class="ef-actions">
+                                <button class="ef-btn ef-btn--small" type="submit">Salva</button>
+                                <button class="ef-btn ef-btn--small ef-btn--danger" type="submit" formaction="{{ route('manager.directory.dealer.destroy', $dealer) }}" formnovalidate onclick="return confirm('Eliminare questo dealer?')">Elimina dealer</button>
+                            </div>
                         </form>
-                        <form method="post" action="{{ route('manager.directory.dealer.destroy', $dealer) }}" style="margin-top:8px" onsubmit="return confirm('Eliminare questo dealer?')">@csrf<button class="ef-btn ef-btn--small ef-btn--danger" type="submit">Elimina dealer</button></form>
-                    </details>
-                    @include('partials.user-actions', ['user' => $dealer->user])
-                    @if (! $dealer->user && $dealer->email)
-                        <form method="post" action="{{ route('manager.network.dealer-access', $dealer) }}">@csrf
-                            <button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Crea accesso e invia credenziali</button>
-                        </form>
-                    @endif
+                        </template>
+                        @include('partials.user-actions', ['user' => $dealer->user])
+                        @if (! $dealer->user && $dealer->email)
+                            <form method="post" action="{{ route('manager.network.dealer-access', $dealer) }}">@csrf
+                                <button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Crea accesso e invia credenziali</button>
+                            </form>
+                        @endif
+                    </div>
                 </td>
             </tr>
         @endforeach
@@ -104,7 +109,9 @@
                     </form>
                 </td>
                 <td>
-                    <details class="ef-details"><summary>Modifica</summary>
+                    <div class="ef-actions">
+                        <button class="ef-btn ef-btn--small ef-btn--ghost" type="button" data-edit="edit-agent-{{ $agent->id }}" data-title="Modifica {{ $agent->user->name }}">Modifica</button>
+                        <template id="edit-agent-{{ $agent->id }}">
                         <form method="post" action="{{ route('manager.directory.agent.update', $agent) }}">@csrf
                             <input type="hidden" name="area_head_id" value="{{ $agent->area_head_id }}">
                             <div class="ef-field"><label>Nome</label><input class="ef-input" name="name" value="{{ $agent->user->name }}" required></div>
@@ -113,8 +120,9 @@
                             <div class="ef-field"><label>Regione</label><input class="ef-input" name="region" value="{{ $agent->region }}"></div>
                             <button class="ef-btn ef-btn--small" type="submit">Salva</button>
                         </form>
-                    </details>
-                    @include('partials.user-actions', ['user' => $agent->user])
+                        </template>
+                        @include('partials.user-actions', ['user' => $agent->user])
+                    </div>
                 </td>
             </tr>
         @endforeach
@@ -148,7 +156,9 @@
                 <td>@include('partials.user-state', ['user' => $head->user, 'inline' => true])</td>
                 <td>{{ $head->agents_count }}</td>
                 <td>
-                    <details class="ef-details"><summary>Modifica</summary>
+                    <div class="ef-actions">
+                        <button class="ef-btn ef-btn--small ef-btn--ghost" type="button" data-edit="edit-head-{{ $head->id }}" data-title="Modifica {{ $head->user->name }}">Modifica</button>
+                        <template id="edit-head-{{ $head->id }}">
                         <form method="post" action="{{ route('manager.directory.areahead.update', $head) }}">@csrf
                             <div class="ef-field"><label>Nome</label><input class="ef-input" name="name" value="{{ $head->user->name }}" required></div>
                             <div class="ef-field"><label>Email</label><input class="ef-input" type="email" name="email" value="{{ $head->user->email }}" required></div>
@@ -157,8 +167,9 @@
                             <button class="ef-btn ef-btn--small" type="submit">Salva</button>
                         </form>
                         <p class="ef-muted">Gli agenti si assegnano dalla scheda <a class="ef-link" href="{{ route('manager.network', 'agenti') }}">Agenti</a>.</p>
-                    </details>
-                    @include('partials.user-actions', ['user' => $head->user])
+                        </template>
+                        @include('partials.user-actions', ['user' => $head->user])
+                    </div>
                 </td>
             </tr>
         @endforeach
@@ -246,4 +257,12 @@
     </form>
     @endif
 @endif
+
+<dialog id="ef-edit-dialog" class="ef-dialog" aria-labelledby="ef-edit-title">
+    <div class="ef-dialog__head">
+        <h3 id="ef-edit-title" class="ef-dialog__title"></h3>
+        <form method="dialog"><button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Chiudi</button></form>
+    </div>
+    <div class="ef-dialog__body"></div>
+</dialog>
 @endsection

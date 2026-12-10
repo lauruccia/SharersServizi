@@ -395,3 +395,25 @@
     if (e.key === 'Escape') menus.forEach(function (d) { d.open = false; });
   });
 })();
+
+// Modifica in finestra (pagina Rete): il modulo sta in un <template> della riga e si apre in un'unica finestra condivisa.
+(function () {
+  'use strict';
+  var dlg = document.getElementById('ef-edit-dialog');
+  if (!dlg || typeof dlg.showModal !== 'function') return;
+  var title = dlg.querySelector('.ef-dialog__title');
+  var body = dlg.querySelector('.ef-dialog__body');
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-edit]');
+    if (btn) {
+      var tpl = document.getElementById(btn.getAttribute('data-edit'));
+      if (!tpl) return;
+      title.textContent = btn.getAttribute('data-title') || '';
+      body.replaceChildren(tpl.content.cloneNode(true));
+      dlg.showModal();
+      return;
+    }
+    if (e.target === dlg) dlg.close(); // clic sullo sfondo scuro
+  });
+  dlg.addEventListener('close', function () { body.replaceChildren(); });
+})();
