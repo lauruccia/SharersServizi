@@ -131,7 +131,7 @@ class User extends Authenticatable
     public function homeRoute(): string
     {
         return match ($this->role) {
-            self::ROLE_SUPERADMIN, self::ROLE_ADMIN => 'manager.requests',
+            self::ROLE_SUPERADMIN, self::ROLE_ADMIN => 'manager.dashboard',
             self::ROLE_AREA_HEAD => 'areahead.area',
             self::ROLE_AGENT => 'agent.area',
             default => 'dealer.area',

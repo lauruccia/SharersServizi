@@ -186,7 +186,7 @@ class AppointmentTest extends TestCase
 
     public function test_il_personale_interno_non_prenota_e_va_alla_sua_area(): void
     {
-        $this->actingAs($this->roberto)->get('/prenota-call')->assertRedirect(route('manager.requests'));
+        $this->actingAs($this->roberto)->get('/prenota-call')->assertRedirect(route('manager.dashboard'));
         $this->actingAs($this->roberto)->post('/prenota-call', ['meeting_date' => '2026-11-11', 'meeting_time' => '14:30'])->assertForbidden();
     }
 

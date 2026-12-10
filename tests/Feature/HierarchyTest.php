@@ -61,8 +61,8 @@ class HierarchyTest extends TestCase
 
     public function test_every_role_lands_on_its_own_area(): void
     {
-        $this->assertSame('manager.requests', $this->superadmin->homeRoute());
-        $this->assertSame('manager.requests', $this->admin->homeRoute());
+        $this->assertSame('manager.dashboard', $this->superadmin->homeRoute());
+        $this->assertSame('manager.dashboard', $this->admin->homeRoute());
         $this->assertSame('areahead.area', $this->headUser->homeRoute());
         $this->assertSame('agent.area', $this->agents['a1'][0]->homeRoute());
         $this->assertSame('dealer.area', $this->dealers['a1'][0]->homeRoute());

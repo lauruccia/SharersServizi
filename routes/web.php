@@ -8,6 +8,7 @@ use App\Http\Controllers\ContestController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Manager\CommissionPlanController;
 use App\Http\Controllers\Manager\ContentController;
+use App\Http\Controllers\Manager\DashboardController;
 use App\Http\Controllers\Manager\DirectoryController;
 use App\Http\Controllers\Manager\GoogleController;
 use App\Http\Controllers\Manager\MaintenanceController;
@@ -114,6 +115,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::get('/in-arrivo/{feature}', [AreaController::class, 'comingSoon'])->middleware('role:dealer,agent')->name('coming-soon');
 
     Route::prefix('manager')->name('manager.')->middleware('role:admin,superadmin')->group(function () {
+        Route::get('/panoramica', [DashboardController::class, 'index'])->name('dashboard');
         Route::get('/', [RequestController::class, 'index'])->name('requests');
         Route::post('/richieste/{registration}/approva', [RequestController::class, 'approve'])->name('requests.approve');
         Route::post('/richieste/{registration}/informazioni', [RequestController::class, 'askInfo'])->name('requests.info');

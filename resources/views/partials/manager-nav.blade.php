@@ -27,6 +27,7 @@
         $groups[] = ['Sistema', [['Manutenzione', 'manager.maintenance', 'manager.maintenance*']]];
     }
 @endphp
+<a href="{{ route('manager.dashboard') }}" @if (request()->routeIs('manager.dashboard')) aria-current="page" @endif>Panoramica</a>
 @foreach ($groups as [$title, $items])
     @php $on = collect($items)->contains(fn ($i) => request()->routeIs(...explode('|', $i[2]))); @endphp
     <details class="ef-dd @if ($on) ef-dd--on @endif">
