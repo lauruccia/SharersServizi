@@ -16,6 +16,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\EnsureRole::class,
             'password.changed' => \App\Http\Middleware\EnsurePasswordChanged::class,
         ]);
+        $middleware->web(append: [\App\Http\Middleware\MaintenanceMode::class]);
         $middleware->redirectGuestsTo(fn () => route('login'));
         $middleware->redirectUsersTo(fn () => auth()->user() ? route(auth()->user()->homeRoute()) : '/');
     })

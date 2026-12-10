@@ -13,7 +13,9 @@
 @else
 <p>Compila i dati del negozio e allega i documenti: il back office verifica e attiva il dealer. L'anagrafica viene inviata a {{ config('effepi.mail.affiliations') }}.</p>
 @endif
-@if ($dealer->registry_submitted_at)
+@if ($dealer->registry_completed_at)
+    <div class="ef-alert ef-alert--warn">Dealer già attivo dal {{ $dealer->registry_completed_at->format('d/m/Y') }}: le modifiche valgono subito. Se cambi l'email, cambia anche quella di accesso.</div>
+@elseif ($dealer->registry_submitted_at)
     <div class="ef-alert ef-alert--warn">Anagrafica già inviata il {{ $dealer->registry_submitted_at->format('d/m/Y') }}, in attesa di verifica: puoi correggerla e inviarla di nuovo.</div>
 @endif
 
@@ -71,7 +73,7 @@
         <div class="ef-muted">Formati accettati: PDF, JPG, PNG. Al massimo {{ (int) (config('effepi.upload_max_kb') / 1024) }} MB per file.</div>
     </fieldset>
 
-    <label class="ef-check"><input type="checkbox" name="privacy" value="1" required> <span>Confermo che il dealer ha letto l'<a href="{{ route('privacy') }}" target="_blank" rel="noopener">informativa privacy</a> e acconsente al trattamento dei dati e dei documenti.</span></label>
+    <label class="ef-check"><input type="checkbox" name="privacy" value="1" @required(! $dealer->registry_completed_at) @checked($dealer->privacy_confirmed_at)> <span>Confermo che il dealer ha letto l'<a href="{{ route('privacy') }}" target="_blank" rel="noopener">informativa privacy</a> e acconsente al trattamento dei dati e dei documenti.</span></label>
     <button class="ef-btn" type="submit">Invia l'anagrafica</button>
 </form>
 </div>

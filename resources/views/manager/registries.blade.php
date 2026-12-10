@@ -37,11 +37,12 @@
 <div class="ef-block">
 <h3>Dealer attivi</h3>
 <div class="ef-table-wrap"><table class="ef-table">
-    <thead><tr><th>Negozio</th><th>Partita IVA</th><th>Agente</th><th>Attivato il</th><th>Documenti</th></tr></thead>
+    <thead><tr><th>Negozio</th><th>Partita IVA</th><th>Agente</th><th>Attivato il</th><th>Documenti</th><th></th></tr></thead>
     <tbody>
     @foreach ($completed as $dealer)
         <tr><td><strong>{{ $dealer->business_name }}</strong></td><td>{{ $dealer->vat_number ?? '—' }}</td><td>{{ $dealer->agent?->user?->name ?? '—' }}</td><td>{{ $dealer->registry_completed_at->format('d/m/Y') }}</td>
-            <td>@foreach ($dealer->documents as $document)<a class="ef-link" href="{{ route('manager.registries.document', $document) }}" target="_blank" rel="noopener">{{ $document->label() }}</a>@if (! $loop->last) · @endif @endforeach</td></tr>
+            <td>@foreach ($dealer->documents as $document)<a class="ef-link" href="{{ route('manager.registries.document', $document) }}" target="_blank" rel="noopener">{{ $document->label() }}</a>@if (! $loop->last) · @endif @endforeach</td>
+            <td><a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Modifica dati</a></td></tr>
     @endforeach
     </tbody>
 </table></div>

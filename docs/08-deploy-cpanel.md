@@ -55,3 +55,13 @@ dopo il lancio si testa tutto in locale prima di pubblicare.
 - Repository GitHub e branch: …
 - Nome del database e utente MySQL: …
 - Sito di prova: nessuno (deciso)
+
+## Manutenzione e recupero accesso (senza terminale)
+
+- **Manutenzione**: area manager → *Manutenzione* (solo superadmin) attiva/disattiva il sito chiuso con messaggio facoltativo.
+  Da File Manager: creare/cancellare il file vuoto `storage/app/maintenance.json` (non va su Git, il Deploy non lo tocca).
+  Con la manutenzione attiva admin e superadmin già entrati lavorano normalmente; `/accedi`, `/password/*` e `/recupero-accesso` restano aperti.
+- **Recupero accesso**: nel `.env` del server aggiungere `RECOVERY_KEY=` con una chiave di almeno 20 caratteri, aprire `/recupero-accesso`,
+  inserire la chiave, scegliere l'account e copiare la password provvisoria (cambio obbligatorio al primo accesso).
+  Se non c'è nessun superadmin attivo la pagina permette di crearne uno. **Poi togliere `RECOVERY_KEY` dal `.env`**: senza chiave la pagina dà 404.
+

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Manager;
 
 use App\Http\Controllers\Controller;
+use App\Mail\CredentialsMail;
 use App\Mail\TemporaryPasswordMail;
 use App\Models\ActivityLog;
 use App\Models\Agent;
@@ -74,6 +75,23 @@ class NetworkController extends Controller
         Mail::to($user->email)->send(new TemporaryPasswordMail($user, $password));
 
         return back()->with('status', 'Nuova password provvisoria inviata a '.$user->email.'.');
+    }
+
+    /** Crea l'accesso a un dealer che non ce l'ha ancora (anche prima dell'attivazione) e gli invia le credenziali. */
+    public function createDealerAccess(Dealer $dealer, AccountProvisioner $provisioner)
+    {
+        abort_if($dealer->user_id !== null, 409, 'Il dealer ha già un accesso: usa "Invia nuova password provvisoria".');
+        if (! $dealer->email) {
+            return back()->withErrors(['access' => $dealer->business_name.' non ha un\'email: completa i dati prima.']);
+        }
+        if (User::query()->where('email', $dealer->email)->exists()) {
+            return back()->withErrors(['access' => 'Esiste già un accesso con l\'email '.$dealer->email.': correggi i dati del dealer.']);
+        }
+        [$user, $password] = $provisioner->createForDealer($dealer);
+        ActivityLog::record('user.dealer_access_created', $user);
+        Mail::to($user->email)->send(new CredentialsMail($user, $password));
+
+        return back()->with('status', 'Credenziali inviate a '.$user->email.' (nome utente: '.$user->username.').');
     }
 
     public function toggleActive(User $user)

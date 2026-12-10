@@ -105,4 +105,7 @@ return [
             'shipping' => 8.00,
         ],
     ],
+
+    // Recupero accesso senza terminale: attivo solo se nel .env c'è RECOVERY_KEY (almeno 20 caratteri). Da togliere a lavoro finito.
+    'recovery_key' => env('RECOVERY_KEY'),
 ];

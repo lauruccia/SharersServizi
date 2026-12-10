@@ -10,6 +10,8 @@ use App\Http\Controllers\Manager\CommissionPlanController;
 use App\Http\Controllers\Manager\ContentController;
 use App\Http\Controllers\Manager\DirectoryController;
 use App\Http\Controllers\Manager\GoogleController;
+use App\Http\Controllers\Manager\MaintenanceController;
+use App\Http\Controllers\RecoveryController;
 use App\Http\Controllers\Manager\NetworkController;
 use App\Http\Controllers\Manager\OrderController as ManagerOrderController;
 use App\Http\Controllers\Manager\ProductionImportController;
@@ -40,6 +42,14 @@ Route::get('/prenota-call', [AppointmentController::class, 'index'])->name('appo
 Route::get('/richiesta-inviata', [RegistrationController::class, 'sent'])->name('registration.sent');
 
 // --- Accesso ---------------------------------------------------------------
+// Recupero accesso del back office: esiste solo se nel .env c'è RECOVERY_KEY (altrimenti 404).
+Route::get('/recupero-accesso', [RecoveryController::class, 'show'])->name('recovery');
+Route::middleware('throttle:5,10')->post('/recupero-accesso', [RecoveryController::class, 'unlock'])->name('recovery.unlock');
+Route::middleware('throttle:10,10')->group(function () {
+    Route::post('/recupero-accesso/utenti/{user}', [RecoveryController::class, 'reset'])->whereNumber('user')->name('recovery.reset');
+    Route::post('/recupero-accesso/superadmin', [RecoveryController::class, 'createSuperadmin'])->name('recovery.superadmin');
+});
+
 Route::middleware('guest')->group(function () {
     Route::get('/accedi', [AuthController::class, 'showLogin'])->name('login');
     Route::post('/accedi', [AuthController::class, 'login'])->middleware('throttle:8,1');
@@ -109,6 +119,11 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/richieste/{registration}/informazioni', [RequestController::class, 'askInfo'])->name('requests.info');
         Route::post('/richieste/{registration}/rifiuta', [RequestController::class, 'reject'])->name('requests.reject');
 
+        Route::middleware('role:superadmin')->group(function () {
+            Route::get('/manutenzione', [MaintenanceController::class, 'index'])->name('maintenance');
+            Route::post('/manutenzione', [MaintenanceController::class, 'update'])->name('maintenance.update');
+        });
+
         Route::get('/google', [GoogleController::class, 'index'])->name('google');
         Route::get('/google/collega', [GoogleController::class, 'connect'])->name('google.connect');
         Route::get('/google/callback', [GoogleController::class, 'callback'])->name('google.callback');
@@ -171,6 +186,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/rete/dealer/{dealer}/agente', [NetworkController::class, 'assign'])->name('network.assign');
         Route::get('/rete/dealer/{dealer}/anagrafica', [RegistryController::class, 'create'])->name('network.registry');
         Route::post('/rete/dealer/{dealer}/anagrafica', [RegistryController::class, 'store'])->name('network.registry.store');
+        Route::post('/rete/dealer/{dealer}/accesso', [NetworkController::class, 'createDealerAccess'])->name('network.dealer-access');
         Route::post('/rete/utenti/{user}/password', [NetworkController::class, 'resendPassword'])->name('network.password');
         Route::post('/rete/utenti/{user}/stato', [NetworkController::class, 'toggleActive'])->name('network.toggle');
     });

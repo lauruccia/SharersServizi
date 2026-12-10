@@ -20,7 +20,7 @@
             <td><strong>{{ $dealer->business_name }}</strong>@if ($dealer->contact_name) <span class="ef-muted">· {{ $dealer->contact_name }}</span>@endif</td>
             <td>{{ collect([$dealer->region, $dealer->municipality])->filter()->implode(' · ') }}</td>
             <td>@include('partials.user-state', ['user' => $dealer->user, 'inline' => true])</td>
-            <td>@if ($dealer->registryState() === 'completa')<span class="ef-badge ef-badge--ok">completa</span>@elseif ($dealer->registryState() === 'in_verifica')<a class="ef-badge" href="{{ route('manager.registries') }}">da verificare</a>@else<span class="ef-badge ef-badge--warn">da completare</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Completa dati</a>@endif</td>
+            <td>@if ($dealer->registryState() === 'completa')<span class="ef-badge ef-badge--ok">completa</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Modifica dati</a>@elseif ($dealer->registryState() === 'in_verifica')<a class="ef-badge" href="{{ route('manager.registries') }}">da verificare</a>@else<span class="ef-badge ef-badge--warn">da completare</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Completa dati</a>@endif</td>
             <td>
                 <form class="ef-actions" method="post" action="{{ route('manager.network.assign', $dealer) }}">@csrf
                     <select class="ef-input" name="agent_id" aria-label="Agente di {{ $dealer->business_name }}" style="width:auto;min-width:170px">
@@ -30,7 +30,14 @@
                     <button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Salva</button>
                 </form>
             </td>
-            <td>@include('partials.user-actions', ['user' => $dealer->user])</td>
+            <td>
+                @include('partials.user-actions', ['user' => $dealer->user])
+                @if (! $dealer->user && $dealer->email)
+                    <form method="post" action="{{ route('manager.network.dealer-access', $dealer) }}">@csrf
+                        <button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Crea accesso e invia credenziali</button>
+                    </form>
+                @endif
+            </td>
         </tr>
     @endforeach
     </tbody>

@@ -32,6 +32,8 @@ class RegistryController extends Controller
         $backOffice = $request->user()->isBackOffice();
         $existing = $dealer?->documents->keyBy('type') ?? collect();
         $maxKb = config('effepi.upload_max_kb');
+        // Il back office può correggere anche un'anagrafica già verificata: il dealer resta attivo.
+        $wasActive = $dealer?->registry_completed_at !== null;
 
         $rules = [
             'business_name' => ['required', 'string', 'max:255'],
@@ -48,7 +50,7 @@ class RegistryController extends Controller
             'expected_energy' => ['required', 'integer', 'min:0', 'max:100000'],
             'expected_fiber' => ['required', 'integer', 'min:0', 'max:100000'],
             'billing_regime' => ['required', Rule::in(array_keys(Dealer::BILLING_REGIMES))],
-            'privacy' => ['accepted'],
+            'privacy' => $wasActive ? ['nullable'] : ['accepted'],
         ];
         foreach (array_keys(DealerDocument::TYPES) as $type) {
             // Un documento già caricato non va ricaricato.
@@ -58,9 +60,9 @@ class RegistryController extends Controller
             'iban.regex' => 'L\'IBAN deve essere italiano, di 27 caratteri, senza spazi.',
         ], collect(DealerDocument::TYPES)->mapWithKeys(fn ($label, $type) => ['documents.'.$type => mb_strtolower($label)])->all());
 
-        $dealer = DB::transaction(function () use ($request, $dealer, $agent, $data) {
+        $dealer = DB::transaction(function () use ($request, $dealer, $agent, $data, $wasActive) {
             $dealer ??= new Dealer(['agent_id' => $agent?->id]);
-            $dealer->fill([
+            $fields = [
                 'business_name' => $data['business_name'],
                 'vat_number' => $data['vat_number'],
                 'sdi_code' => strtoupper($data['sdi_code']),
@@ -74,10 +76,20 @@ class RegistryController extends Controller
                 'expected_energy' => $data['expected_energy'],
                 'expected_fiber' => $data['expected_fiber'],
                 'billing_regime' => $data['billing_regime'],
-                'privacy_confirmed_at' => now(),
-                'registry_submitted_at' => now(),
-                'registry_submitted_by' => $request->user()->id,
-            ])->save();
+            ];
+            if (! $wasActive) {
+                $fields += [
+                    'privacy_confirmed_at' => now(),
+                    'registry_submitted_at' => now(),
+                    'registry_submitted_by' => $request->user()->id,
+                ];
+            }
+            $dealer->fill($fields)->save();
+
+            // L'email dell'anagrafica è quella di accesso: se il dealer ha già un accesso, resta allineata.
+            if ($dealer->user_id) {
+                $dealer->user()->update(['email' => $data['email']]);
+            }
 
             foreach ($request->file('documents', []) as $type => $file) {
                 $old = $dealer->documents()->where('type', $type)->get();
@@ -94,7 +106,10 @@ class RegistryController extends Controller
             return $dealer;
         });
 
-        ActivityLog::record('registry.submitted', $dealer);
+        ActivityLog::record($wasActive ? 'registry.updated' : 'registry.submitted', $dealer);
+        if ($backOffice && $wasActive) {
+            return redirect()->route('manager.network')->with('status', 'Dati di '.$dealer->business_name.' aggiornati.');
+        }
         if ($backOffice) {
             return redirect()->route('manager.network')->with('status', 'Anagrafica di '.$dealer->business_name.' salvata: ora la trovi in Anagrafiche per la verifica e l\'attivazione.');
         }
@@ -104,7 +119,7 @@ class RegistryController extends Controller
         return redirect()->route('agent.area')->with('status', 'Anagrafica di '.$dealer->business_name.' inviata: il back office la verifica e attiva il dealer.');
     }
 
-    /** L'agente lavora solo sui dealer del suo portafoglio; il back office su tutti. Solo finché l'anagrafica non è attiva. */
+    /** L'agente lavora solo sui dealer del suo portafoglio, finché l'anagrafica non è attiva; il back office su tutti, sempre. */
     private function authorizeDealer(Request $request, ?Dealer $dealer): ?Dealer
     {
         if ($dealer === null) {
@@ -114,7 +129,7 @@ class RegistryController extends Controller
             return null;
         }
         abort_unless($request->user()->isBackOffice() || $dealer->agent_id === $request->user()->agent?->id, 403);
-        abort_if($dealer->registry_completed_at !== null, 409, 'Anagrafica già verificata dal back office.');
+        abort_if($dealer->registry_completed_at !== null && ! $request->user()->isBackOffice(), 409, 'Anagrafica già verificata dal back office.');
 
         return $dealer->load('documents');
     }

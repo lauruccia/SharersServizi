@@ -155,10 +155,49 @@ class RegistryTest extends TestCase
         $this->assertCount(4, $dealer->documents);
         Mail::assertNotSent(RegistrySubmittedMail::class);
 
-        // Da qui in poi il dealer si attiva come sempre da Anagrafiche, e il link sparisce dalla rete.
+        // Da qui in poi il dealer si attiva come sempre da Anagrafiche; il back office può comunque correggerla.
         $this->actingAs($manager)->post("/manager/anagrafiche/{$dealer->id}/attiva")->assertRedirect()->assertSessionHasNoErrors();
         $this->assertTrue($dealer->fresh()->canOrder());
-        $this->actingAs($manager)->get(route('manager.network.registry', $dealer))->assertStatus(409);
+        $this->actingAs($manager)->get(route('manager.network.registry', $dealer))->assertOk();
+        // L'agente invece non tocca più un'anagrafica attiva.
+        $dealer->update(['agent_id' => $this->agentUser->agent->id]);
+        $this->actingAs($this->agentUser)->get(route('registry.create', $dealer))->assertStatus(409);
+    }
+
+    public function test_back_office_edits_an_active_dealer_without_deactivating_it(): void
+    {
+        $manager = User::factory()->create(['role' => 'admin']);
+        $dealerUser = User::factory()->create(['role' => 'dealer', 'email' => 'vecchia@example.com']);
+        $dealer = Dealer::query()->create([
+            'business_name' => 'CAF Verdi', 'user_id' => $dealerUser->id, 'agent_id' => $this->agentUser->agent->id,
+            'registry_submitted_at' => now()->subDay(), 'registry_completed_at' => now()->subHour(),
+        ]);
+        $this->actingAs($manager)->post(route('manager.network.registry.store', $dealer), $this->payload(['expected_sim' => 99, 'billing_regime' => 'ritenuta_ridotta', 'privacy' => null]))
+            ->assertRedirect(route('manager.network'))->assertSessionHasNoErrors();
+
+        $dealer->refresh();
+        $this->assertTrue($dealer->canOrder());
+        $this->assertSame(99, (int) $dealer->expected_sim);
+        $this->assertSame('ritenuta_ridotta', $dealer->billing_regime);
+        $this->assertSame('verdi@example.com', $dealerUser->fresh()->email);
+        Mail::assertNotSent(RegistrySubmittedMail::class);
+    }
+
+    public function test_back_office_creates_access_for_a_dealer_without_one_and_sends_credentials(): void
+    {
+        $manager = User::factory()->create(['role' => 'admin']);
+        $dealer = Dealer::query()->create(['business_name' => 'CAF Verdi', 'email' => 'verdi@example.com']);
+
+        $this->actingAs($manager)->post(route('manager.network.dealer-access', $dealer))->assertRedirect()->assertSessionHasNoErrors();
+        $dealer->refresh();
+        $this->assertNotNull($dealer->user_id);
+        $this->assertTrue($dealer->user->must_change_password);
+        Mail::assertSent(CredentialsMail::class, fn ($m) => $m->hasTo('verdi@example.com'));
+
+        // Una seconda volta non crea un altro accesso.
+        $this->actingAs($manager)->post(route('manager.network.dealer-access', $dealer))->assertStatus(409);
+        // Chi non è back office non può.
+        $this->actingAs($this->agentUser)->post(route('manager.network.dealer-access', $dealer))->assertForbidden();
     }
 
     public function test_network_registry_pages_are_for_back_office_only(): void

@@ -11,3 +11,4 @@
 <a href="{{ route('manager.tickets') }}">Segnalazioni</a>
 <a href="{{ route('manager.content') }}">Materiali e FAQ</a>
 <a href="{{ route('manager.google') }}">Google Calendar</a>
+@if (auth()->user()->role === 'superadmin')<a href="{{ route('manager.maintenance') }}">Manutenzione</a>@endif
