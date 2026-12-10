@@ -8,7 +8,7 @@
 @if ($tickets->isEmpty())
     <div class="ef-empty">Non hai ancora aperto segnalazioni.</div>
 @else
-<div class="ef-table-wrap"><table class="ef-table">
+<div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
     <thead><tr><th>Ultimo aggiornamento</th><th>Oggetto</th><th>Tipo</th><th>Dealer</th><th>Stato</th></tr></thead>
     <tbody>
     @foreach ($tickets as $t)

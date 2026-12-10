@@ -77,6 +77,14 @@ Fatto e coperto da test (66 test):
   nel menu «Accesso» della Rete; banner con «Torna al tuo account», avvio e fine nel registro attività, azioni intermedie
   con `impersonator_id`. Nessuna modifica al database.
 
+- **aree riservate** (10/12): la home di dealer, agente e capoarea legge i numeri veri del mese e di oggi da `AreaSummary`
+  (passa da `ProductionReport`, quindi rispetta `visibleTo`): compensi, SIM/luce/gas/fibra, prossimo scaglione SIM del dealer,
+  dealer fermi, anagrafiche da completare, classifica agenti del capoarea. Mobile: menu a tre linee anche nell'area riservata
+  (sotto 1100px), barra in basso per dealer/agente/capoarea (`partials/bottom-nav`), schede che scorrono, tabelle con
+  `ef-table--cards` che diventano schede sotto 640px (le etichette le mette `app.js` dai titoli di colonna).
+  Conferme con `data-confirm` sui form irreversibili; contatori "da fare" nel menu manager; approvazione di un dealer con scelta
+  dell'agente nello stesso passo. Nessuna modifica al database.
+
 Non ancora fatto (i pulsanti portano a una pagina "in preparazione"):
 pagamento con carta (Stripe), invio contratto, segnalazioni, materiali e FAQ,
 assistente, import di target e dati Sharers, compensi propri di agenti e capoarea,

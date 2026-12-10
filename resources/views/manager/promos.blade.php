@@ -41,7 +41,7 @@
             <div class="ef-cols2">
                 @foreach ($active as $promo)
                     @component('partials.promo-card', ['promo' => $promo])
-                        <form method="post" action="{{ route('manager.promos.close', $promo) }}">@csrf
+                        <form method="post" action="{{ route('manager.promos.close', $promo) }}" data-confirm="Chiudere subito la promo? Sparirà dalle aree di dealer e agenti.">@csrf
                             <button class="ef-btn ef-btn--small ef-btn--danger" type="submit">Chiudi ora</button>
                         </form>
                         <div class="ef-muted" style="margin-top:6px">Fino a {{ $promo->ends_at->isoFormat('ddd D MMM, HH:mm') }}</div>

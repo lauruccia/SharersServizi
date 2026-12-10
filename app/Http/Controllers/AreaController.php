@@ -7,6 +7,8 @@ use App\Models\Dealer;
 use App\Models\Order;
 use App\Models\Promo;
 use App\Models\ShowcaseProduct;
+use App\Services\AreaSummary;
+use App\Services\ProductionReport;
 use Illuminate\Http\Request;
 
 /** Aree riservate di dealer e agente: cinque schede ciascuna. */
@@ -20,34 +22,46 @@ class AreaController extends Controller
         'promo' => 'Promo Dedicate',
     ];
 
-    public function dealer(Request $request)
+    public function dealer(Request $request, AreaSummary $summary)
     {
         $dealer = $request->user()->dealer()->with('agent.user')->firstOrFail();
+        $data = $summary->for($request->user());
+        $line = $data['lines']->get($dealer->id);
 
-        return view('area.dealer', $this->shared($request) + ['dealer' => $dealer]);
+        return view('area.dealer', $this->shared($request) + $data + [
+            'dealer' => $dealer,
+            'line' => $line,
+            'todayLine' => $data['today']->get($dealer->id),
+            'nextTier' => AreaSummary::nextSimTier((int) ($line['metrics']['sim'] ?? 0)),
+        ]);
     }
 
-    public function agent(Request $request)
+    public function agent(Request $request, AreaSummary $summary)
     {
         // Solo il proprio portafoglio: i dealer si leggono sempre dalla relazione dell'agente.
         $agent = $request->user()->agent()->firstOrFail();
 
-        return view('area.agent', $this->shared($request) + [
+        return view('area.agent', $this->shared($request) + $summary->for($request->user()) + [
             'agent' => $agent,
-            'dealers' => $agent->dealers()->orderBy('business_name')->get(),
+            'dealers' => $agent->dealers()->with('user')->orderBy('business_name')->get(),
         ]);
     }
 
     /** Capoarea: i suoi agenti, i dealer sotto di loro e gli ordini, in sola lettura. */
-    public function areaHead(Request $request)
+    public function areaHead(Request $request, AreaSummary $summary, ProductionReport $report)
     {
         $user = $request->user();
         $areaHead = $user->areaHead()->firstOrFail();
         $agents = Agent::query()->visibleTo($user)->with('user')->withCount('dealers')->get()->sortBy('user.name');
+        $data = $summary->for($user);
+        // Produzione del mese per agente: si raggruppano le righe già filtrate per visibilità.
+        $byAgent = $data['lines']->groupBy(fn ($l) => $l['dealer']->agent_id)
+            ->map(fn ($lines) => $report->totals($lines));
 
-        return view('area.areahead', [
+        return view('area.areahead', $data + [
             'areaHead' => $areaHead,
-            'agents' => $agents,
+            'agents' => $agents->sortByDesc(fn ($a) => $byAgent->get($a->id)['derived']['activations'] ?? 0)->values(),
+            'byAgent' => $byAgent,
             'dealers' => Dealer::query()->visibleTo($user)->with(['agent.user', 'user'])->orderBy('business_name')->get(),
             'ordersCount' => Order::query()->visibleTo($user)->count(),
         ]);
@@ -69,6 +83,8 @@ class AreaController extends Controller
         return [
             'tab' => $tab,
             'tabs' => self::TABS,
+            'activePromos' => Promo::query()->active()->count(),
+            'runningContests' => \App\Models\Contest::query()->where('active', true)->whereDate('ends_on', '>=', now()->toDateString())->orderBy('ends_on')->get(),
             'promos' => $tab === 'promo' ? Promo::query()->active()->orderBy('ends_at')->get() : collect(),
             'showcase' => $tab === 'promo'
                 ? ShowcaseProduct::query()->whereNotNull('name')->whereNotNull('url')->orderBy('position')->get()

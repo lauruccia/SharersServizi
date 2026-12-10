@@ -36,7 +36,7 @@
 @if ($completed->isNotEmpty())
 <div class="ef-block">
 <h3>Dealer attivi</h3>
-<div class="ef-table-wrap"><table class="ef-table">
+<div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
     <thead><tr><th>Negozio</th><th>Partita IVA</th><th>Agente</th><th>Attivato il</th><th>Documenti</th><th></th></tr></thead>
     <tbody>
     @foreach ($completed as $dealer)

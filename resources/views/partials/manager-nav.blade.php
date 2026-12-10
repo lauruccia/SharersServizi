@@ -1,5 +1,12 @@
 @php
     $isSuper = auth()->user()->role === 'superadmin';
+    // Contatori "da fare" accanto alle voci del menu (solo back office: vede tutto).
+    $badges = [
+        'manager.requests' => \App\Models\RegistrationRequest::query()->where('status', \App\Models\RegistrationRequest::PENDING)->count(),
+        'manager.registries' => \App\Models\Dealer::query()->whereNotNull('registry_submitted_at')->whereNull('registry_completed_at')->count(),
+        'manager.orders' => \App\Models\Order::query()->where('payment_status', '!=', 'pagato')->count(),
+        'manager.tickets' => \App\Models\Ticket::query()->where('status', \App\Models\Ticket::OPEN)->count(),
+    ];
     $groups = [
         ['Rete', [
             ['Richieste', 'manager.requests', 'manager.requests*'],
@@ -28,12 +35,15 @@
 @endphp
 <a href="{{ route('manager.dashboard') }}" @if (request()->routeIs('manager.dashboard')) aria-current="page" @endif>Panoramica</a>
 @foreach ($groups as [$title, $items])
-    @php $on = collect($items)->contains(fn ($i) => request()->routeIs(...explode('|', $i[2]))); @endphp
+    @php
+        $on = collect($items)->contains(fn ($i) => request()->routeIs(...explode('|', $i[2])));
+        $groupBadge = collect($items)->sum(fn ($i) => $badges[$i[1]] ?? 0);
+    @endphp
     <details class="ef-dd @if ($on) ef-dd--on @endif">
-        <summary>{{ $title }}</summary>
+        <summary>{{ $title }}@if ($groupBadge)<span class="ef-count" aria-label="{{ $groupBadge }} da fare">{{ $groupBadge }}</span>@endif</summary>
         <div class="ef-dd__menu">
             @foreach ($items as [$label, $route, $pattern])
-                <a href="{{ route($route) }}" @if (request()->routeIs(...explode('|', $pattern))) aria-current="page" @endif>{{ $label }}</a>
+                <a href="{{ route($route) }}" @if (request()->routeIs(...explode('|', $pattern))) aria-current="page" @endif>{{ $label }}@if ($badges[$route] ?? 0)<span class="ef-count">{{ $badges[$route] }}</span>@endif</a>
             @endforeach
         </div>
     </details>

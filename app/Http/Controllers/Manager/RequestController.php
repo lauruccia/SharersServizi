@@ -24,13 +24,16 @@ class RequestController extends Controller
             'status' => $status,
             'requests' => RegistrationRequest::query()->with(['manager', 'decider', 'messages'])
                 ->where('status', $status)->orderBy('meeting_at')->get(),
+            'agents' => $status === RegistrationRequest::PENDING ? \App\Models\Agent::query()->with('user')->get()->sortBy('user.name') : collect(),
             'counts' => RegistrationRequest::query()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
         ]);
     }
 
-    public function approve(RegistrationRequest $registration, AccountProvisioner $provisioner)
+    public function approve(Request $request, RegistrationRequest $registration, AccountProvisioner $provisioner)
     {
         abort_unless($registration->status === RegistrationRequest::PENDING, 409, 'Richiesta già lavorata.');
+        // Per i dealer si può scegliere subito l'agente di riferimento (facoltativo: si può fare anche dopo dalla Rete).
+        $agentId = $request->validate(['agent_id' => ['nullable', 'integer', 'exists:agents,id']])['agent_id'] ?? null;
         if (User::query()->where('email', $registration->email)->exists()) {
             return back()->withErrors(['approve' => 'Esiste già un accesso con l\'email '.$registration->email.'.']);
         }
@@ -43,6 +46,10 @@ class RequestController extends Controller
             'user_id' => $user->id,
         ]);
         ActivityLog::record('registration.approved', $registration, ['user_id' => $user->id]);
+        if ($agentId && $registration->isDealer() && ($dealer = $user->dealer)) {
+            $dealer->update(['agent_id' => $agentId]);
+            ActivityLog::record('dealer.assigned', $dealer, ['agent_id' => $agentId]);
+        }
         Mail::to($user->email)->send(new CredentialsMail($user, $password));
 
         return back()->with('status', 'Richiesta approvata: credenziali inviate a '.$user->email.' (nome utente: '.$user->username.').');

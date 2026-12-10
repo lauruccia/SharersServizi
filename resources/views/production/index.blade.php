@@ -25,7 +25,7 @@
 @if ($rows->isEmpty())
     <div class="ef-empty ef-block">Nessun contratto con data di stipula in questo periodo.</div>
 @else
-<div class="ef-table-wrap ef-block"><table class="ef-table">
+<div class="ef-table-wrap ef-table-wrap--cards ef-block"><table class="ef-table ef-table--cards">
     <thead><tr>
         <th>{{ $groups[$by] }}</th>@if ($by !== 'dealer')<th>Dealer</th>@endif
         <th>SIM</th><th>di cui MNP</th><th>Luce</th><th>Gas</th><th>Fibra</th><th>Fibra MNP</th>

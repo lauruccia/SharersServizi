@@ -1,8 +1,14 @@
-@if (auth()->user()->isBackOffice())
+@php($u = auth()->user())
+@if ($u->isBackOffice())
     @include('partials.manager-nav')
 @else
-    <a href="{{ route('orders.index') }}">Ordini</a>
-    <a href="{{ route('production.index') }}">Produzione</a>
-    <a href="{{ route('contests.index') }}">Gare</a>
-    <a href="{{ route('appointments.index') }}">Prenota una call</a>
+    @php($home = $u->homeRoute())
+    <a href="{{ route($home) }}" @if (request()->routeIs($home)) aria-current="page" @endif>Home</a>
+    <a href="{{ route('orders.index') }}" @if (request()->routeIs('orders.*')) aria-current="page" @endif>Ordini</a>
+    <a href="{{ route('production.index') }}" @if (request()->routeIs('production.*')) aria-current="page" @endif>Produzione</a>
+    <a href="{{ route('contests.index') }}" @if (request()->routeIs('contests.*')) aria-current="page" @endif>Gare</a>
+    @if (in_array($u->role, ['dealer', 'agent'], true))
+        <a href="{{ route('tickets.index') }}" @if (request()->routeIs('tickets.*')) aria-current="page" @endif>Assistenza</a>
+    @endif
+    <a href="{{ route('appointments.index') }}" @if (request()->routeIs('appointments.*')) aria-current="page" @endif>Prenota una call</a>
 @endif

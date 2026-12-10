@@ -551,3 +551,109 @@ body{overflow-x:clip}
 .ef-cols2--docs { grid-template-columns: 1fr 1fr; gap: 0 20px; }
 @media (max-width: 1100px) { .ef-cols2--docs { grid-template-columns: 1fr; } }
 @media (max-width: 760px) { .ef-grid12 > .ef-span-6, .ef-grid12 > .ef-span-3 { grid-column: span 12; } }
+
+/* ===== Aree riservate (10/12/2026): menu mobile, barra in basso, riquadri, tabelle a schede ===== */
+.ef-header--area .ef-nav--area{margin-left:auto}
+.ef-nav--area a{color:var(--blue-dark)}
+.ef-nav--area a[aria-current="page"]{color:var(--magenta);box-shadow:inset 0 -3px 0 var(--magenta)}
+.ef-nav--area .ef-dd>summary{color:var(--blue-dark)}
+.ef-nav__user{display:inline-flex;align-items:center;gap:12px;text-transform:none}
+.ef-header.ef-header--area{position:sticky;top:0;z-index:60}
+@media (max-width:1100px){
+  .ef-header--area .ef-header__in{gap:10px;padding:10px 16px}
+  .ef-header--area .ef-logo img{height:44px}
+  .ef-header--area .ef-burger{display:block;margin-left:auto}
+  .js .ef-nav--area{display:none;position:absolute;top:100%;left:0;right:0;margin:0;background:#fff;flex-direction:column;align-items:stretch;gap:0;padding:6px 0 12px;box-shadow:0 14px 24px rgba(0,60,100,.14);border-top:1px solid var(--line);max-height:calc(100vh - 70px);overflow-y:auto}
+  .js .ef-nav--area.is-open{display:flex}
+  .js .ef-nav--area>a,.js .ef-nav--area .ef-dd>summary{padding:14px 24px;font-size:.95rem;min-height:50px;display:flex;align-items:center;border-bottom:1px solid var(--soft);box-shadow:none}
+  .js .ef-nav--area>a[aria-current="page"]{background:var(--soft);box-shadow:inset 4px 0 0 var(--magenta)}
+  .js .ef-nav--area .ef-dd{position:static}
+  .js .ef-nav--area .ef-dd>summary{justify-content:space-between}
+  .js .ef-nav--area .ef-dd--on>summary{box-shadow:inset 4px 0 0 var(--magenta)}
+  .js .ef-nav--area .ef-dd__menu{position:static;box-shadow:none;border:0;border-radius:0;padding:0 0 6px;background:var(--soft);min-width:0}
+  .js .ef-nav--area .ef-dd__menu a{padding:12px 36px;min-height:46px;display:flex;align-items:center;border-radius:0;text-transform:none;font-size:.95rem}
+  .js .ef-nav--area .ef-nav__user{justify-content:space-between;padding:14px 24px 4px}
+}
+
+/* Barra in basso (dealer, agente, capoarea) solo su schermi piccoli */
+.ef-bottomnav{display:none}
+@media (max-width:860px){
+  .ef-bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:70;background:rgba(255,255,255,.97);box-shadow:0 -4px 18px rgba(0,60,100,.14);padding:4px 4px calc(4px + env(safe-area-inset-bottom));backdrop-filter:blur(6px)}
+  .ef-bottomnav a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;min-height:56px;justify-content:center;text-decoration:none;color:var(--muted);font-size:.72rem;font-weight:600;border-radius:10px}
+  .ef-bottomnav a[aria-current="page"]{color:var(--blue-dark);background:#e8f7fd}
+  .ef-area--bottomnav{padding-bottom:110px}
+}
+
+/* Saluto e titoli delle aree */
+.ef-hello{margin-bottom:8px}
+.ef-hello h1{margin-bottom:.15em}
+.ef-hello p{margin:0}
+.ef-area h2.ef-h2-small{font-size:1.25rem;font-style:normal;text-transform:none;color:var(--ink);margin-bottom:12px}
+
+/* Schede Optima / Sharers / ...: su mobile una riga che scorre */
+@media (max-width:860px){
+  .ef-area .ef-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:18px -18px;padding:2px 18px;scroll-snap-type:x proximity}
+  .ef-area .ef-tabs::-webkit-scrollbar{display:none}
+  .ef-area .ef-tab{flex:0 0 auto;white-space:nowrap;scroll-snap-align:start;padding:9px 16px;font-size:.9rem}
+}
+
+/* Avviso promo */
+.ef-promostrip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:16px 0 0;padding:12px 16px;border-radius:var(--radius);background:#fde8f2;color:var(--ink);text-decoration:none;border:1px solid #f6b9d6}
+.ef-promostrip__tag{background:var(--magenta);color:#fff;font-weight:700;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;padding:3px 10px;border-radius:4px}
+.ef-promostrip strong{margin-left:auto;color:var(--magenta)}
+
+/* Riquadri dei numeri */
+.ef-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.ef-tile{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px}
+.ef-tile__num{font-size:2rem;font-weight:700;line-height:1.1;color:var(--ink);margin:4px 0}
+.ef-tile__sub{font-size:.85rem;line-height:1.4}
+.ef-up{color:var(--green);font-weight:600}
+@media (max-width:760px){.ef-tiles{grid-template-columns:1fr 1fr;gap:10px}.ef-tile{padding:12px 14px}.ef-tile__num{font-size:1.6rem}}
+.ef-card--hero{border-left:5px solid var(--lime)}
+.ef-progress{height:10px;border-radius:999px;background:var(--soft);overflow:hidden;margin:10px 0 8px}
+.ef-progress span{display:block;height:100%;background:var(--lime);border-radius:999px}
+
+/* Passi di attivazione del dealer */
+.ef-steps{list-style:none;margin:12px 0 0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;counter-reset:st}
+.ef-steps li{counter-increment:st;position:relative;padding:34px 6px 0;text-align:center;font-size:.82rem;color:var(--muted);font-weight:500}
+.ef-steps li::before{content:counter(st);position:absolute;top:0;left:50%;transform:translateX(-50%);width:26px;height:26px;border-radius:50%;background:var(--soft);border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.8rem;color:var(--muted)}
+.ef-steps li.is-done{color:var(--ink)}
+.ef-steps li.is-done::before{content:"✓";background:var(--lime);border-color:var(--lime);color:#fff}
+.ef-steps li.is-now{color:var(--blue-dark);font-weight:700}
+.ef-steps li.is-now::before{border-color:var(--blue);color:var(--blue-dark);background:#e8f7fd}
+@media (max-width:560px){.ef-steps{grid-template-columns:1fr;gap:12px}.ef-steps li{text-align:left;padding:3px 0 0 38px}.ef-steps li::before{left:0;transform:none;top:0}}
+
+/* Tabelle che diventano schede sotto i 640px: ogni cella mostra la sua etichetta (data-label) */
+.ef-td-actions .ef-actions{flex-wrap:nowrap;gap:8px}
+@media (max-width:640px){
+  .ef-table-wrap--cards{border:0;box-shadow:none;overflow:visible;background:none}
+  .ef-table--cards,.ef-table--cards tbody,.ef-table--cards tr,.ef-table--cards td{display:block;width:100%}
+  .ef-table--cards thead{display:none}
+  .ef-table--cards tfoot{display:none}
+  .ef-table--cards tr{background:#fff;border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);margin-bottom:12px;padding:6px 14px}
+  .ef-table--cards td{border:0;border-bottom:1px solid var(--soft);padding:8px 0;text-align:right;overflow:hidden}
+  .ef-table--cards td:last-child{border-bottom:0}
+  .ef-table--cards td[data-label]::before{content:attr(data-label);float:left;max-width:48%;font-weight:600;color:var(--muted);font-size:.8rem;text-align:left;padding-right:12px}
+  .ef-table--cards td:first-child{display:block;text-align:left;font-size:1rem}
+  .ef-table--cards td:first-child::before{display:none}
+  .ef-table--cards .ef-td-actions{display:block}
+  .ef-table--cards .ef-td-actions .ef-actions{flex-wrap:wrap}
+  .ef-table--cards .ef-td-actions .ef-btn{flex:1 1 auto}
+  .ef-table--cards td .ef-actions{justify-content:flex-end}
+}
+/* Riquadri dei numeri su telefono: due per riga, più compatti */
+@media (max-width:560px){
+  .ef-area .ef-cols4{grid-template-columns:1fr 1fr;gap:10px}
+  .ef-area .ef-cols4>.ef-card{padding:14px}
+  .ef-area .ef-cols4 .ef-kpi{font-size:1.5rem}
+  .ef-area .ef-cols4 .ef-muted{font-size:.78rem;line-height:1.35}
+  .ef-area .ef-todo{grid-template-columns:repeat(3,1fr);gap:8px}
+  .ef-area .ef-todo>.ef-card{padding:12px 10px}
+  .ef-area .ef-todo .ef-label{font-size:.74rem;line-height:1.3}
+  .ef-area .ef-todo .ef-kpi{font-size:1.6rem}
+  .ef-area .ef-todo .ef-muted{display:none}
+  .ef-actions--quick .ef-btn{flex:1 1 100%}
+  .ef-actions--quick .ef-btn--ghost{flex:1 1 calc(50% - 6px);padding:10px 8px;font-size:.85rem}
+}
+.ef-input--small{padding:6px 10px;font-size:.88rem;width:auto;max-width:230px}
+.ef-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--magenta);color:#fff;font-size:.7rem;font-weight:700;line-height:1;text-transform:none;font-style:normal}

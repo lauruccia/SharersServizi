@@ -3,7 +3,8 @@
 
 @php
     $first = $dealers->first();
-    $selected = $dealers->firstWhere('id', (int) old('dealer_id', $first->id)) ?? $first;
+    // ?dealer=ID arriva dal pulsante "Ordina" nella tabella dell'agente: vale solo se il dealer è tra quelli ordinabili.
+    $selected = $dealers->firstWhere('id', (int) old('dealer_id', request()->query('dealer', $first->id))) ?? $first;
     $pricing = config('effepi.pricing');
     $euro = fn ($v) => number_format($v, 2, ',', '.').' €';
 @endphp

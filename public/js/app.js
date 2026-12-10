@@ -417,3 +417,28 @@
   });
   dlg.addEventListener('close', function () { body.replaceChildren(); });
 })();
+
+// Tabelle a schede su mobile: ogni cella riceve come etichetta il titolo della sua colonna (se non ce l'ha già).
+(function () {
+  document.querySelectorAll('table.ef-table--cards').forEach(function (table) {
+    var heads = Array.prototype.map.call(table.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); });
+    table.querySelectorAll('tbody tr').forEach(function (tr) {
+      var i = 0;
+      Array.prototype.forEach.call(tr.children, function (td) {
+        if (!td.hasAttribute('data-label') && heads[i]) td.setAttribute('data-label', heads[i]);
+        if (!heads[i] && td.tagName === 'TD') td.classList.add('ef-td-actions');
+        i += td.colSpan || 1;
+      });
+    });
+  });
+})();
+
+// Conferma prima delle azioni che non si possono annullare: <form data-confirm="Testo della domanda">.
+(function () {
+  document.addEventListener('submit', function (e) {
+    var form = e.target.closest('form[data-confirm]');
+    var btn = e.submitter;
+    var msg = (btn && btn.getAttribute('data-confirm')) || (form && form.getAttribute('data-confirm'));
+    if (msg && !window.confirm(msg)) e.preventDefault();
+  });
+})();

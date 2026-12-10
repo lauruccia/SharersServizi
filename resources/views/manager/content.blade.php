@@ -35,7 +35,7 @@
                 @foreach ($items as $r)
                     <li>
                         <a class="ef-link" href="{{ $r->href() }}" target="_blank" rel="noopener">{{ $r->title }}</a>
-                        <form class="ef-inline-form" method="post" action="{{ route('manager.content.resource.destroy', $r) }}">@csrf<button class="ef-btn ef-btn--small ef-btn--danger" type="submit">Rimuovi</button></form>
+                        <form class="ef-inline-form" method="post" action="{{ route('manager.content.resource.destroy', $r) }}" data-confirm="Rimuovere il materiale?">@csrf<button class="ef-btn ef-btn--small ef-btn--danger" type="submit">Rimuovi</button></form>
                     </li>
                 @endforeach
             </ul>
@@ -68,7 +68,7 @@
                 <div class="ef-field"><label><input type="checkbox" name="active" value="1" @checked($faq->active)> Visibile</label></div>
                 <button class="ef-btn ef-btn--small" type="submit">Salva</button>
             </form>
-            <form method="post" action="{{ route('manager.content.faq.destroy', $faq) }}" style="margin-top:8px">@csrf<button class="ef-btn ef-btn--small ef-btn--danger" type="submit">Elimina</button></form>
+            <form method="post" action="{{ route('manager.content.faq.destroy', $faq) }}" style="margin-top:8px" data-confirm="Eliminare la domanda?">@csrf<button class="ef-btn ef-btn--small ef-btn--danger" type="submit">Elimina</button></form>
         </details>
     @endforeach
 </div>

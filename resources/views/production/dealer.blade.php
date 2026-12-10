@@ -26,7 +26,7 @@
 </div>
 
 <h3>Mese per mese</h3>
-<div class="ef-table-wrap"><table class="ef-table">
+<div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
     <thead><tr><th>Mese</th><th>SIM</th><th>MNP</th><th>Luce</th><th>Gas</th><th>Fibra</th><th>Compenso SIM</th><th>Fibra</th><th>Energy</th><th>Rettifiche</th><th>Totale</th></tr></thead>
     <tbody>
     @foreach ($line['months'] as $month => $m)
@@ -43,11 +43,11 @@
     <h3>Rettifiche ai compensi</h3>
     <p class="ef-muted">Aggiungi o togli un importo a mano per correggere un errore. Compare nel mese indicato e si somma ai compensi calcolati.</p>
     @if ($adjustments->isNotEmpty())
-    <div class="ef-table-wrap" style="margin-bottom:14px"><table class="ef-table">
+    <div class="ef-table-wrap ef-table-wrap--cards" style="margin-bottom:14px"><table class="ef-table ef-table--cards">
         <thead><tr><th>Mese</th><th>Importo</th><th>Motivo</th><th>Chi</th><th></th></tr></thead>
         <tbody>@foreach ($adjustments as $a)
             <tr><td>{{ ucfirst($a->month->isoFormat('MMMM YYYY')) }}</td><td><strong>{{ $eur($a->amount_cents) }}</strong></td><td>{{ $a->note }}</td><td>{{ $a->author?->name }}</td>
-                <td><form method="post" action="{{ route('manager.production.adjust.destroy', $a) }}">@csrf<button class="ef-btn ef-btn--small ef-btn--danger" type="submit">Rimuovi</button></form></td></tr>
+                <td><form method="post" action="{{ route('manager.production.adjust.destroy', $a) }}" data-confirm="Rimuovere la rettifica?">@csrf<button class="ef-btn ef-btn--small ef-btn--danger" type="submit">Rimuovi</button></form></td></tr>
         @endforeach</tbody>
     </table></div>
     @endif
@@ -68,7 +68,7 @@
 @if ($rows->isEmpty())
     <div class="ef-empty">Nessun contratto in questo periodo.</div>
 @else
-<div class="ef-table-wrap"><table class="ef-table">
+<div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
     <thead><tr><th>Stipula</th><th>Servizio</th><th>Stato</th><th>Esito</th><th>SIM / MNP</th><th>Offerta</th><th>Pagamento</th><th>Fattura</th><th>Note</th>@if ($admin)<th>Forza</th>@endif</tr></thead>
     <tbody>
     @foreach ($rows as $row)

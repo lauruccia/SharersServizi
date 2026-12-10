@@ -8,7 +8,7 @@
 @if ($orders->isEmpty())
     <div class="ef-empty">Ancora nessun ordine.</div>
 @else
-<div class="ef-table-wrap"><table class="ef-table">
+<div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
     <thead><tr><th>Data</th><th>Ordine</th>@if (auth()->user()->role !== 'dealer')<th>Dealer</th>@endif<th>Tipo</th><th>Totale</th><th>Pagamento</th></tr></thead>
     <tbody>
     @foreach ($orders as $order)

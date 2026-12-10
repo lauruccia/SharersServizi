@@ -8,7 +8,7 @@
 @if ($orders->isEmpty())
     <div class="ef-empty">Ancora nessun ordine.</div>
 @else
-<div class="ef-table-wrap"><table class="ef-table">
+<div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
     <thead><tr><th>Data</th><th>Ordine</th><th>Dealer</th><th>Inserito da</th><th>Tipo</th><th>Totale</th><th>Pagamento</th></tr></thead>
     <tbody>
     @foreach ($orders as $order)
@@ -23,7 +23,7 @@
                 @if ($order->isPaid())
                     <span class="ef-badge ef-badge--ok">pagato il {{ $order->paid_at->format('d/m') }}</span>
                 @else
-                    <form method="post" action="{{ route('manager.orders.paid', $order) }}">@csrf<button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Segna pagato</button></form>
+                    <form method="post" action="{{ route('manager.orders.paid', $order) }}" data-confirm="Segnare pagato l'ordine {{ $order->number }} di {{ number_format($order->total, 2, ',', '.') }} €?">@csrf<button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Segna pagato</button></form>
                 @endif
             </td>
         </tr>

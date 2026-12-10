@@ -16,8 +16,8 @@
 @if ($requests->isEmpty())
     <div class="ef-empty">Nessuna richiesta in questo elenco.</div>
 @else
-<div class="ef-table-wrap">
-<table class="ef-table">
+<div class="ef-table-wrap ef-table-wrap--cards">
+<table class="ef-table ef-table--cards">
     <thead><tr><th>Videocall</th><th>Profilo</th><th>Nome</th><th>Regione e zona</th><th>Contatti</th><th>{{ $status === 'in_attesa' ? 'Azioni' : 'Esito' }}</th></tr></thead>
     <tbody>
     @foreach ($requests as $r)
@@ -39,8 +39,17 @@
             <td style="min-width:240px">
                 @if ($status === 'in_attesa')
                     <div class="ef-actions">
-                        <form method="post" action="{{ route('manager.requests.approve', $r) }}">@csrf<button class="ef-btn ef-btn--small" type="submit">Approva</button></form>
-                        <form method="post" action="{{ route('manager.requests.reject', $r) }}">@csrf<button class="ef-btn ef-btn--small ef-btn--danger" type="submit">Rifiuta</button></form>
+                        <form class="ef-actions" method="post" action="{{ route('manager.requests.approve', $r) }}">@csrf
+                            @if ($r->isDealer() && $agents->isNotEmpty())
+                                @php($sameRegion = $agents->filter(fn ($a) => $a->region && $a->region === $r->region))
+                                <select class="ef-input ef-input--small" name="agent_id" aria-label="Agente di riferimento per {{ $r->displayName() }}">
+                                    <option value="">Agente: scegli dopo</option>
+                                    @foreach ($sameRegion->concat($agents->diff($sameRegion)) as $a)<option value="{{ $a->id }}">{{ $a->user->name }}{{ $a->region ? ' · '.$a->region : '' }}</option>@endforeach
+                                </select>
+                            @endif
+                            <button class="ef-btn ef-btn--small" type="submit">Approva</button>
+                        </form>
+                        <form method="post" action="{{ route('manager.requests.reject', $r) }}" data-confirm="Rifiutare la richiesta di {{ $r->displayName() }}? Non si può annullare.">@csrf<button class="ef-btn ef-btn--small ef-btn--danger" type="submit">Rifiuta</button></form>
                     </div>
                     <details class="ef-details" style="margin-top:10px">
                         <summary>Chiedi informazioni</summary>

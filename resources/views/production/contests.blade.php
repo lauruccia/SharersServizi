@@ -32,13 +32,13 @@
                 <div class="ef-muted">{{ $metrics[$c->metric] }} · dal {{ $c->starts_on->format('d/m/Y') }} al {{ $c->ends_on->format('d/m/Y') }}@if ($c->prize) · Premio: {{ $c->prize }}@endif @if ($c->target) · Obiettivo: {{ $c->target }}@endif</div>
             </div>
             @if (auth()->user()->isBackOffice() && $c->isRunning())
-                <form method="post" action="{{ route('manager.contests.close', $c) }}">@csrf<button class="ef-btn ef-btn--small ef-btn--danger" type="submit">Chiudi la gara</button></form>
+                <form method="post" action="{{ route('manager.contests.close', $c) }}" data-confirm="Chiudere la gara adesso?">@csrf<button class="ef-btn ef-btn--small ef-btn--danger" type="submit">Chiudi la gara</button></form>
             @endif
         </div>
         @if ($item['ranking']->isEmpty())
             <div class="ef-empty" style="margin-top:12px">Ancora nessuna portabilità nel periodo.</div>
         @else
-            <div class="ef-table-wrap" style="margin-top:12px"><table class="ef-table">
+            <div class="ef-table-wrap ef-table-wrap--cards" style="margin-top:12px"><table class="ef-table ef-table--cards">
                 <thead><tr><th>#</th><th>Dealer</th><th>Portabilità</th>@if ($c->target)<th>Obiettivo</th>@endif</tr></thead>
                 <tbody>
                 @foreach ($item['ranking'] as $i => $r)
