@@ -1,14 +1,40 @@
-<a href="{{ route('manager.requests') }}">Richieste</a>
-<a href="{{ route('manager.registries') }}">Anagrafiche</a>
-<a href="{{ route('manager.orders') }}">Ordini</a>
-<a href="{{ route('manager.promos') }}">Promo Dedicate</a>
-<a href="{{ route('manager.network') }}">Rete</a>
-<a href="{{ route('manager.directory') }}">Elenchi</a>
-<a href="{{ route('production.index') }}">Produzione</a>
-<a href="{{ route('manager.production.import') }}">Import</a>
-<a href="{{ route('manager.plan') }}">Compensi</a>
-<a href="{{ route('contests.index') }}">Gare</a>
-<a href="{{ route('manager.tickets') }}">Segnalazioni</a>
-<a href="{{ route('manager.content') }}">Materiali e FAQ</a>
-<a href="{{ route('manager.google') }}">Google Calendar</a>
-@if (auth()->user()->role === 'superadmin')<a href="{{ route('manager.maintenance') }}">Manutenzione</a>@endif
+@php
+    $isSuper = auth()->user()->role === 'superadmin';
+    $groups = [
+        ['Rete', [
+            ['Richieste', 'manager.requests', 'manager.requests*'],
+            ['Anagrafiche', 'manager.registries', 'manager.registries*'],
+            ['Rete', 'manager.network', 'manager.network*'],
+            ['Elenchi', 'manager.directory', 'manager.directory*'],
+        ]],
+        ['Vendite', [
+            ['Ordini', 'manager.orders', 'manager.orders*'],
+            ['Promo Dedicate', 'manager.promos', 'manager.promos*'],
+        ]],
+        ['Produzione e compensi', [
+            ['Produzione', 'production.index', 'production.*'],
+            ['Import', 'manager.production.import', 'manager.production.*'],
+            ['Compensi', 'manager.plan', 'manager.plan*'],
+            ['Gare', 'contests.index', 'contests.*'],
+        ]],
+        ['Supporto', [
+            ['Segnalazioni', 'manager.tickets', 'manager.tickets*|tickets.*'],
+            ['Materiali e FAQ', 'manager.content', 'manager.content*'],
+            ['Google Calendar', 'manager.google', 'manager.google*'],
+        ]],
+    ];
+    if ($isSuper) {
+        $groups[] = ['Sistema', [['Manutenzione', 'manager.maintenance', 'manager.maintenance*']]];
+    }
+@endphp
+@foreach ($groups as [$title, $items])
+    @php $on = collect($items)->contains(fn ($i) => request()->routeIs(...explode('|', $i[2]))); @endphp
+    <details class="ef-dd @if ($on) ef-dd--on @endif">
+        <summary>{{ $title }}</summary>
+        <div class="ef-dd__menu">
+            @foreach ($items as [$label, $route, $pattern])
+                <a href="{{ route($route) }}" @if (request()->routeIs(...explode('|', $pattern))) aria-current="page" @endif>{{ $label }}</a>
+            @endforeach
+        </div>
+    </details>
+@endforeach

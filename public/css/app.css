@@ -474,3 +474,24 @@ body{overflow-x:clip}
 
 /* Pagine a tutta larghezza (tabelle larghe, es. contratti del dealer) */
 .ef-wrap--full { max-width: none; }
+
+/* Area riservata: menu a settori con sottomenu */
+.ef-nav .ef-dd{position:relative}
+.ef-dd>summary{list-style:none;cursor:pointer;color:#00b9e2;padding:6px 2px;user-select:none}
+.ef-dd>summary::-webkit-details-marker{display:none}
+.ef-dd>summary::after{content:"";display:inline-block;width:6px;height:6px;margin-left:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:translateY(-3px) rotate(45deg);transition:transform .15s}
+.ef-dd[open]>summary::after{transform:translateY(0) rotate(225deg)}
+.ef-dd>summary:hover,.ef-dd[open]>summary{color:var(--blue-dark)}
+.ef-dd--on>summary{color:var(--magenta);box-shadow:inset 0 -3px 0 var(--magenta)}
+.ef-dd>summary:focus-visible{outline:3px solid #7a5cff;outline-offset:2px}
+.ef-dd__menu{position:absolute;top:calc(100% + 8px);left:0;min-width:230px;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 28px rgba(0,60,100,.16);padding:6px;z-index:80}
+.ef-nav .ef-dd__menu a{padding:10px 14px;border-radius:8px;white-space:nowrap}
+.ef-nav .ef-dd__menu a:hover{background:var(--soft)}
+.ef-nav .ef-dd__menu a[aria-current="page"]{color:var(--magenta);background:var(--soft);font-weight:700}
+.ef-nav .ef-dd:nth-last-of-type(-n+2) .ef-dd__menu{left:auto;right:0}
+@media (max-width:560px){
+  .ef-nav .ef-dd{position:static}
+  .ef-dd__menu{left:12px;right:12px;min-width:0}
+  .ef-nav .ef-dd:nth-last-of-type(-n+2) .ef-dd__menu{left:12px;right:12px}
+  .ef-header{position:relative}
+}
