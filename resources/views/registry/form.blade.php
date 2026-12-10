@@ -4,7 +4,7 @@
 @php $v = fn (string $name) => old($name, $dealer->{$name}); @endphp
 
 @section('content')
-<div class="ef-form-page">
+<div class="ef-form-page ef-form-page--wide">
 @php $backOffice = auth()->user()->isBackOffice(); @endphp
 <p><a class="ef-link" href="{{ $backOffice ? route('manager.network') : route('agent.area') }}">{{ $backOffice ? '← Torna alla rete' : '← Torna all\'area riservata' }}</a></p>
 <h1>{{ $dealer->exists ? 'Anagrafica di '.$dealer->business_name : 'Nuova anagrafica dealer' }}</h1>
@@ -21,28 +21,30 @@
 
 <form class="ef-card" method="post" action="{{ $backOffice ? route('manager.network.registry.store', $dealer) : route('registry.store', $dealer->exists ? $dealer : null) }}" enctype="multipart/form-data">
     @csrf
-    <div class="ef-field">
+    <div class="ef-field ef-field--agent">
         <label for="agent">{{ $backOffice ? 'Back office che inserisce l\'anagrafica' : 'Agente che inserisce l\'anagrafica' }}</label>
         <input class="ef-input ef-input--readonly" id="agent" type="text" value="{{ auth()->user()->name }}" readonly>
     </div>
 
     <fieldset class="ef-fieldset">
         <legend>Dati della società</legend>
-        <div class="ef-field"><label for="business_name">Ragione sociale</label><input class="ef-input" id="business_name" type="text" name="business_name" value="{{ $v('business_name') }}" required></div>
-        <div class="ef-cols2">
-            <div class="ef-field"><label for="vat_number">Partita IVA</label><input class="ef-input" id="vat_number" type="text" name="vat_number" inputmode="numeric" maxlength="11" value="{{ $v('vat_number') }}" required></div>
-            <div class="ef-field"><label for="sdi_code">Codice SDI</label><input class="ef-input" id="sdi_code" type="text" name="sdi_code" maxlength="7" value="{{ $v('sdi_code') }}" required></div>
-        </div>
-        <div class="ef-field"><label for="iban">IBAN</label><input class="ef-input" id="iban" type="text" name="iban" maxlength="27" value="{{ $v('iban') }}" required><div class="ef-muted">27 caratteri, senza spazi.</div></div>
-        <div class="ef-field"><label for="pec">PEC</label><input class="ef-input" id="pec" type="email" name="pec" value="{{ $v('pec') }}" required></div>
-        <div class="ef-field"><label for="legal_address">Sede legale</label><input class="ef-input" id="legal_address" type="text" name="legal_address" value="{{ $v('legal_address') }}" required></div>
-        <div class="ef-field"><label for="operating_address">Sede operativa</label><input class="ef-input" id="operating_address" type="text" name="operating_address" value="{{ $v('operating_address') }}" required></div>
-        <div class="ef-cols2">
-            <div class="ef-field"><label for="email">Email</label><input class="ef-input" id="email" type="email" name="email" value="{{ $v('email') }}" required><div class="ef-muted">A questo indirizzo il dealer riceve le credenziali.</div></div>
-            <div class="ef-field"><label for="legal_rep_mobile">Cellulare del legale rappresentante</label><input class="ef-input" id="legal_rep_mobile" type="tel" name="legal_rep_mobile" value="{{ $v('legal_rep_mobile') }}" required></div>
+        <div class="ef-grid12">
+        <div class="ef-field ef-span-6"><label for="business_name">Ragione sociale</label><input class="ef-input" id="business_name" type="text" name="business_name" value="{{ $v('business_name') }}" required></div>
+        
+            <div class="ef-field ef-span-3"><label for="vat_number">Partita IVA</label><input class="ef-input" id="vat_number" type="text" name="vat_number" inputmode="numeric" maxlength="11" value="{{ $v('vat_number') }}" required></div>
+            <div class="ef-field ef-span-3"><label for="sdi_code">Codice SDI</label><input class="ef-input" id="sdi_code" type="text" name="sdi_code" maxlength="7" value="{{ $v('sdi_code') }}" required></div>
+        <div class="ef-field ef-span-6"><label for="iban">IBAN</label><input class="ef-input" id="iban" type="text" name="iban" maxlength="27" value="{{ $v('iban') }}" required><div class="ef-muted">27 caratteri, senza spazi.</div></div>
+        <div class="ef-field ef-span-6"><label for="pec">PEC</label><input class="ef-input" id="pec" type="email" name="pec" value="{{ $v('pec') }}" required></div>
+        <div class="ef-field ef-span-6"><label for="legal_address">Sede legale</label><input class="ef-input" id="legal_address" type="text" name="legal_address" value="{{ $v('legal_address') }}" required></div>
+        <div class="ef-field ef-span-6"><label for="operating_address">Sede operativa</label><input class="ef-input" id="operating_address" type="text" name="operating_address" value="{{ $v('operating_address') }}" required></div>
+        
+            <div class="ef-field ef-span-6"><label for="email">Email</label><input class="ef-input" id="email" type="email" name="email" value="{{ $v('email') }}" required><div class="ef-muted">A questo indirizzo il dealer riceve le credenziali.</div></div>
+            <div class="ef-field ef-span-6"><label for="legal_rep_mobile">Cellulare del legale rappresentante</label><input class="ef-input" id="legal_rep_mobile" type="tel" name="legal_rep_mobile" value="{{ $v('legal_rep_mobile') }}" required></div>
         </div>
     </fieldset>
 
+    <div class="ef-cols2 ef-cols2--top">
+    <div>
     <fieldset class="ef-fieldset">
         <legend>Produttività mensile prevista</legend>
         <div class="ef-cols3">
@@ -60,9 +62,11 @@
         @endforeach
     </fieldset>
 
+    </div>
+    <div>
     <fieldset class="ef-fieldset">
         <legend>Documenti obbligatori</legend>
-        <div class="ef-cols2">
+        <div class="ef-cols2 ef-cols2--docs">
             @foreach (\App\Models\DealerDocument::TYPES as $type => $label)
                 <div class="ef-field">
                     <label for="doc-{{ $type }}">{{ $label }} @if ($existing->has($type))<span class="ef-badge ef-badge--ok">già caricato</span>@endif</label>
@@ -72,6 +76,8 @@
         </div>
         <div class="ef-muted">Formati accettati: PDF, JPG, PNG. Al massimo {{ (int) (config('effepi.upload_max_kb') / 1024) }} MB per file.</div>
     </fieldset>
+    </div>
+    </div>
 
     <label class="ef-check"><input type="checkbox" name="privacy" value="1" @required(! $dealer->registry_completed_at) @checked($dealer->privacy_confirmed_at)> <span>Confermo che il dealer ha letto l'<a href="{{ route('privacy') }}" target="_blank" rel="noopener">informativa privacy</a> e acconsente al trattamento dei dati e dei documenti.</span></label>
     <button class="ef-btn" type="submit">Invia l'anagrafica</button>
