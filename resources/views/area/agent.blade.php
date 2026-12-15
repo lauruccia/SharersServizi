@@ -34,7 +34,7 @@
             <div class="ef-muted">provvigioni alla fascia del 100% e bonus del mese</div>
         </div>
     </div>
-    <details class="ef-details ef-block"><summary>Dettaglio del mese</summary>@include('partials.agent-month', ['res' => $myMonth])</details>
+    <details class="ef-details ef-block"><summary>Dettaglio del mese</summary>@include('partials.agent-month', ['res' => $myMonth, 'agent' => $agent])</details>
 
     <div class="ef-cols3 ef-todo ef-block">
         <a class="ef-card ef-card--link" href="#portafoglio">

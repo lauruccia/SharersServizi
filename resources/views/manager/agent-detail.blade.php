@@ -30,7 +30,7 @@
                 <td>{{ $res['done'][$m] }} / {{ $res['target'][$m] ?? '—' }}</td>
             @endforeach
             <td>@if ($prevPieces)<span class="{{ $pieces >= $prevPieces ? 'ef-good' : 'ef-risk' }}">{{ $pieces >= $prevPieces ? '+' : '' }}{{ number_format(($pieces - $prevPieces) / $prevPieces * 100, 0, ',', '.') }}%</span>@else — @endif</td>
-            <td>{{ $eur($res['total']) }}</td>
+            <td>{{ $eur($res['total']) }} <a class="ef-link" href="{{ route('invites.agent', [$agent, $res['month']->format('Y-m')]) }}">invito</a></td>
         </tr>
         @php($prevPieces = $pieces)
     @endforeach
@@ -38,5 +38,5 @@
 </table></div>
 
 <h3 class="ef-block">Dettaglio di {{ $until->translatedFormat('F Y') }}</h3>
-<div class="ef-card">@include('partials.agent-month', ['res' => $current])</div>
+<div class="ef-card">@include('partials.agent-month', ['res' => $current, 'agent' => $agent])</div>
 @endsection

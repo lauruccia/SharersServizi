@@ -77,6 +77,13 @@ return [
         'fibra' => 1000,
     ],
 
+    // Intestazione di Effepi negli inviti a fatturare (da completare nel .env).
+    'company' => [
+        'name' => env('EFFEPI_COMPANY_NAME', 'Effepi Telefonia'),
+        'vat' => env('EFFEPI_COMPANY_VAT'),
+        'address' => env('EFFEPI_COMPANY_ADDRESS'),
+    ],
+
     // Coordinate per il bonifico, mostrate nella conferma e nell'email dell'ordine.
     'bank' => [
         'holder' => env('EFFEPI_BANK_HOLDER'),

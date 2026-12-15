@@ -57,6 +57,30 @@
 @endif
 </div>
 
+<div class="ef-block" id="compensi-agenti">
+<h2 class="ef-h2-small">Compensi dei tuoi agenti</h2>
+@if ($agents->isEmpty())
+    <div class="ef-empty">Nessun agente assegnato.</div>
+@else
+<div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--cards">
+    <thead><tr><th>Agente</th><th>{{ ucfirst(now()->translatedFormat('F')) }} (imponibile)</th><th>Dal 1° gennaio</th><th>Perde se non raggiunge il target</th><th>Regime</th><th></th></tr></thead>
+    <tbody>
+    @foreach ($agents as $a)
+        @php($ae = $agentEarnings[$a->id])
+        <tr>
+            <td><strong>{{ $a->user->name }}</strong></td>
+            <td>{{ $eur($ae['month']['total']) }}</td>
+            <td>{{ $eur($ae['ytd']) }}</td>
+            <td>{{ $ae['month']['missed'] ? $eur($ae['month']['missed']) : '—' }}</td>
+            <td>{{ \App\Models\Agent::BILLING_REGIMES[$a->billing_regime] ?? 'da indicare' }}</td>
+            <td><details class="ef-details"><summary>Dettaglio</summary>@include('partials.agent-month', ['res' => $ae['month'], 'agent' => $a])</details></td>
+        </tr>
+    @endforeach
+    </tbody>
+</table></div>
+@endif
+</div>
+
 <div class="ef-block" id="dealer">
 <h2 class="ef-h2-small">Dealer</h2>
 @if ($dealers->isEmpty())

@@ -53,7 +53,7 @@ class AreaController extends Controller
     }
 
     /** Capoarea: i suoi agenti, i dealer sotto di loro e gli ordini, in sola lettura. */
-    public function areaHead(Request $request, AreaSummary $summary, ProductionReport $report)
+    public function areaHead(Request $request, AreaSummary $summary, ProductionReport $report, AgentEarnings $earnings)
     {
         $user = $request->user();
         $areaHead = $user->areaHead()->firstOrFail();
@@ -67,6 +67,12 @@ class AreaController extends Controller
             'areaHead' => $areaHead,
             'agents' => $agents->sortByDesc(fn ($a) => $byAgent->get($a->id)['derived']['activations'] ?? 0)->values(),
             'byAgent' => $byAgent,
+            // Compensi dei suoi agenti, in sola lettura (la gerarchia: vede chi sta sotto di lui).
+            'agentEarnings' => $agents->mapWithKeys(function (Agent $a) use ($earnings) {
+                $ytd = $earnings->yearToDate($a);
+
+                return [$a->id => ['ytd' => $ytd['total'], 'month' => end($ytd['months'])]];
+            }),
             'dealers' => Dealer::query()->visibleTo($user)->with(['agent.user', 'user'])->orderBy('business_name')->get(),
             'ordersCount' => Order::query()->visibleTo($user)->count(),
         ]);

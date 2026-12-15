@@ -16,6 +16,12 @@
 
 @include('partials.date-filter', ['range' => $range, 'action' => route('production.dealer', $dealer)])
 
+<p class="ef-block"><span class="ef-muted">Inviti a fatturare:</span>
+    @foreach (array_slice(array_reverse($range->months()), 0, 12) as $m)
+        <a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('invites.dealer', [$dealer, $m->format('Y-m')]) }}">{{ $m->translatedFormat('M Y') }}</a>
+    @endforeach
+</p>
+
 @if ($line)
 <div class="ef-cols4 ef-block">
     <div class="ef-card"><div class="ef-label">Attivazioni</div><p class="ef-kpi">{{ $line['derived']['activations'] }}</p><div class="ef-muted">di cui {{ $line['derived']['mnp'] }} MNP</div></div>

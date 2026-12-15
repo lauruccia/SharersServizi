@@ -1,4 +1,4 @@
-{{-- Resoconto del mese di un agente: pezzi, target, fascia, compensi. Riceve $res (AgentEarnings::month). --}}
+{{-- Resoconto del mese di un agente: pezzi, target, fascia, compensi. Riceve $res (AgentEarnings::month), $agent facoltativo (regime e invito). --}}
 @php
     $eur = fn (int $c) => \App\Services\ProductionReport::eur($c);
     $labels = \App\Models\Target::METRICS;
@@ -29,7 +29,11 @@
 <div class="ef-order-line"><span>Premio produzione trimestrale</span><strong>{{ $res['quarterly'] ? $eur($res['quarterly']).' (pagato il mese dopo)' : 'non raggiunto' }}</strong></div>
 @endif
 <div class="ef-order-line"><span>SIM altri operatori (ordini del mese)</span><strong>{{ $eur($res['other_operators'] ?? 0) }}</strong></div>
-<div class="ef-order-line"><span>Totale del mese</span><strong class="ef-kpi--good">{{ $eur($res['total']) }}</strong></div>
+<div class="ef-order-line"><span>Totale del mese (imponibile)</span><strong class="ef-kpi--good">{{ $eur($res['total']) }}</strong></div>
+@isset($agent)
+@include('partials.billing-lines', ['taxable' => $res['total'], 'regime' => $agent->billing_regime])
+<p><a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('invites.agent', [$agent, $res['month']->format('Y-m')]) }}">Invito a fatturare di {{ $res['month']->translatedFormat('F Y') }}</a></p>
+@endisset
 @if ($res['missed'] > 0)
 <div class="ef-order-line"><span>Perdi se non raggiungi il target</span><strong class="ef-kpi--risk">{{ $eur($res['missed']) }}</strong></div>
 @endif
