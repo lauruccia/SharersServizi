@@ -85,9 +85,19 @@ Fatto e coperto da test (66 test):
   Conferme con `data-confirm` sui form irreversibili; contatori "da fare" nel menu manager; approvazione di un dealer con scelta
   dell'agente nello stesso passo. Nessuna modifica al database.
 
+- **richieste del cliente dell'11/12** (cartella Drive "EFFEPI MASTER"): Panoramica a schede (Optima, Sharers, Altri operatori
+  mobile, Promo Dedicate, Punti Fidelity Card) con fatturato del Master dal 1° gennaio, previsto e perso (stime), target del Master
+  e produttività della rete; **Fatture Optima** (`MasterInvoiceImporter`, invito Optima → Effepi, formato "Effepi Telefonia.xlsx");
+  **Target** mensili del Master e degli agenti; **Compensi agenti** (`AgentPlan` in `settings`, `AgentEarnings`: fisso, provvigioni a
+  fasce per prodotto, bonus, premio trimestrale) con vista nell'area agente; regime di fatturazione sull'agente (`BillingCalculator`
+  per gli inviti); listino SIM altri operatori a 5 operatori con minimo 50; il back office può ordinare per un dealer; telefono
+  obbligatorio nel «Nuovo capoarea». SQL per cPanel: `database/sql/2026_12_11_target_fatture_agenti.sql`.
+  Schede Sharers e Fidelity Card in attesa dei dati del cliente.
+
 Non ancora fatto (i pulsanti portano a una pagina "in preparazione"):
 pagamento con carta (Stripe), invio contratto, segnalazioni, materiali e FAQ,
-assistente, import di target e dati Sharers, compensi propri di agenti e capoarea,
+assistente, dati Sharers, Fidelity Card, inviti a fatturare in PDF, compensi del capoarea,
+agente diverso per Optima e per gli altri prodotti,
 supplemento SIM Optima oltre le 40 nel piano compensi.
 Dove mancano i dati le aree mostrano "—".
 

@@ -8,22 +8,53 @@ use App\Models\Dealer;
 use App\Models\Order;
 use App\Models\Promo;
 use App\Models\RegistrationRequest;
+use App\Models\Target;
 use App\Models\Ticket;
+use App\Services\AreaSummary;
 use App\Services\DateRange;
+use App\Services\MasterRevenue;
+use App\Services\OtherOperatorsReport;
 use App\Services\ProductionReport;
 use Illuminate\Http\Request;
 
-/** Prima pagina dei manager: numeri chiave del periodo, ognuno con il link alla pagina di dettaglio. */
+/**
+ * Prima pagina dei manager (mockup "Area amministratore" del cliente, 11/12/2026): schede Optima, Sharers,
+ * Altri operatori mobile, Promo Dedicate, Punti Fidelity Card. Nella scheda Optima il fatturato del Master,
+ * il target del mese e i numeri chiave del periodo, ognuno con il link alla pagina di dettaglio.
+ */
 class DashboardController extends Controller
 {
-    public function index(Request $request, ProductionReport $report)
+    public const TABS = [
+        'optima' => 'Optima',
+        'sharers' => 'Sharers',
+        'altri' => 'Altri operatori mobile',
+        'promo' => 'Promo Dedicate',
+        'fidelity' => 'Punti Fidelity Card',
+    ];
+
+    public function index(Request $request, ProductionReport $report, MasterRevenue $revenue, OtherOperatorsReport $others)
     {
+        $tab = array_key_exists($request->query('scheda'), self::TABS) ? $request->query('scheda') : 'optima';
+        $common = ['tab' => $tab, 'tabs' => self::TABS, 'updatedAt' => AreaSummary::lastImportAt()];
+
+        if ($tab === 'altri') {
+            $from = now()->startOfYear();
+
+            return view('manager.dashboard', $common + ['others' => $others->build($request->user(), $from, now()->endOfDay()), 'from' => $from]);
+        }
+        if ($tab === 'promo') {
+            return view('manager.dashboard', $common + ['promos' => Promo::query()->active()->orderBy('ends_at')->get()]);
+        }
+        if ($tab !== 'optima') {
+            return view('manager.dashboard', $common);
+        }
+
         $range = DateRange::fromRequest($request);
         $lines = $report->build($request->user(), $range);
 
         $orders = Order::query()->whereBetween('order_date', [$range->from->toDateString(), $range->to->toDateString()]);
 
-        return view('manager.dashboard', [
+        return view('manager.dashboard', $common + $this->master($request, $report, $revenue) + [
             'range' => $range,
             'totals' => $report->totals($lines),
             'topDealers' => $lines->sortByDesc(fn ($l) => $l['derived']['activations'])->take(5)->values(),
@@ -39,6 +70,31 @@ class DashboardController extends Controller
             'activePromos' => Promo::query()->active()->count(),
             'upcomingCalls' => $this->upcomingCalls(),
         ]);
+    }
+
+    /** Fatturato del Master, target del mese e stima di fine mese. */
+    private function master(Request $request, ProductionReport $report, MasterRevenue $revenue): array
+    {
+        $now = now();
+        $month = new DateRange('month', $now->copy()->startOfMonth(), $now->copy()->endOfMonth()->startOfDay(), ['month' => $now->format('Y-m')]);
+        $lines = $report->build($request->user(), $month);
+        $t = $report->totals($lines);
+        $done = ['sim' => $t['metrics']['sim'], 'sim_mnp' => $t['metrics']['sim_mnp'], 'luce_gas' => $t['derived']['luce_gas'], 'fibra' => $t['metrics']['fibra']];
+        $target = Target::master($now);
+        $targetValues = [];
+        foreach (Target::MASTER_METRICS as $m) {
+            $targetValues[$m] = $target?->$m;
+        }
+
+        return [
+            'ytd' => $revenue->yearToDate($now),
+            'masterDone' => $done,
+            'masterTarget' => $targetValues,
+            'hasMasterTarget' => $target !== null,
+            'forecast' => $revenue->forecast($done, $targetValues, $now),
+            'monthAgents' => $report->groupBy($lines, 'agent')->sortByDesc(fn ($g) => $g['derived']['activations'])->take(8)->values(),
+            'monthHeads' => $report->groupBy($lines, 'areahead')->sortByDesc(fn ($g) => $g['derived']['activations'])->values(),
+        ];
     }
 
     /** Prossime call: conoscenza con i candidati (richieste in attesa) e allineamento con gli utenti già registrati. */

@@ -20,7 +20,10 @@
         ['Produzione e compensi', [
             ['Produzione', 'production.index', 'production.*'],
             ['Import', 'manager.production.import', 'manager.production.*'],
-            ['Compensi', 'manager.plan', 'manager.plan*'],
+            ['Fatture Optima', 'manager.invoices', 'manager.invoices*'],
+            ['Target', 'manager.targets', 'manager.targets*'],
+            ['Compensi dealer', 'manager.plan', 'manager.plan*'],
+            ['Compensi agenti', 'manager.agent-plan', 'manager.agent-plan*'],
             ['Gare', 'contests.index', 'contests.*'],
         ]],
         ['Supporto', [

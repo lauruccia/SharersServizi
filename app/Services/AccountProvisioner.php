@@ -84,9 +84,10 @@ class AccountProvisioner
      *
      * @return array{0: User, 1: string}
      */
-    public function createStaff(string $role, string $name, string $email): array
+    /** @param  array{phone?: ?string, region?: ?string}  $profile  dati della scheda capoarea */
+    public function createStaff(string $role, string $name, string $email, array $profile = []): array
     {
-        return DB::transaction(function () use ($role, $name, $email) {
+        return DB::transaction(function () use ($role, $name, $email, $profile) {
             $password = $this->temporaryPassword();
             $user = User::query()->create([
                 'name' => $name,
@@ -98,7 +99,11 @@ class AccountProvisioner
                 'active' => true,
             ]);
             if ($role === User::ROLE_AREA_HEAD) {
-                AreaHead::query()->create(['user_id' => $user->id]);
+                AreaHead::query()->create([
+                    'user_id' => $user->id,
+                    'phone' => $profile['phone'] ?? null,
+                    'region' => $profile['region'] ?? null,
+                ]);
             }
 
             return [$user, $password];

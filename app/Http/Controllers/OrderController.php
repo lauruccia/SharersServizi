@@ -48,7 +48,7 @@ class OrderController extends Controller
             'slug' => $slug,
             'title' => ['optima' => 'Nuovo ordine Optima', 'altri_operatori' => 'Ordine SIM altri operatori', 'promo' => 'Ordine Promo Dedicate', 'generico' => 'Nuovo ordine'][$type],
             'dealers' => $dealers,
-            'isAgent' => $request->user()->role === User::ROLE_AGENT,
+            'isAgent' => $request->user()->role !== User::ROLE_DEALER,
             'promos' => $type === 'promo' ? Promo::query()->active()->orderBy('ends_at')->get() : collect(),
         ]);
     }
@@ -132,6 +132,10 @@ class OrderController extends Controller
     {
         if ($user->role === User::ROLE_AGENT) {
             return $user->agent?->dealers()->with('agent.user')->whereNotNull('registry_completed_at')->orderBy('business_name')->get() ?? collect();
+        }
+        if ($user->role !== User::ROLE_DEALER) {
+            // Back office: tutti i dealer con anagrafica completa (scope visibleTo).
+            return Dealer::query()->visibleTo($user)->with('agent.user')->whereNotNull('registry_completed_at')->orderBy('business_name')->get();
         }
         $dealer = $user->dealer()->with('agent.user')->first();
 

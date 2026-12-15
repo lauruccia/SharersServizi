@@ -4,14 +4,92 @@
 
 @php
     $eur = fn (int $c) => \App\Services\ProductionReport::eur($c);
-    $q = $range->query();
+    $hour = now()->hour;
 @endphp
 @section('content')
 <div class="ef-dash__head">
     <div>
-        <h1>Panoramica</h1>
-        <p class="ef-muted">Il punto della situazione per {{ mb_strtolower($range->label()) }}. Ogni riquadro porta alla pagina di dettaglio.</p>
+        <h1>{{ $hour < 13 ? 'Buongiorno' : ($hour < 18 ? 'Buon pomeriggio' : 'Buonasera') }}, {{ \Illuminate\Support\Str::before(auth()->user()->name, ' ') }}</h1>
+        <p class="ef-muted">Dati aggiornati al {{ $updatedAt ? $updatedAt->format('d/m/Y H:i') : '—' }} (ultimo ReportDealer). Vista amministratore: tutta la rete.</p>
     </div>
+    <div class="ef-actions">
+        <a class="ef-btn ef-btn--small" href="{{ route('manager.production.import') }}">Importa report dealer</a>
+        <a class="ef-btn ef-btn--small" href="{{ route('manager.invoices') }}">Importa fatture</a>
+    </div>
+</div>
+
+<nav class="ef-tabs" aria-label="Schede della panoramica">
+    @foreach ($tabs as $key => $label)
+        <a class="ef-tab" href="{{ route('manager.dashboard', $key === 'optima' ? [] : ['scheda' => $key]) }}" @if ($tab === $key) aria-current="page" @endif>{{ $label }}</a>
+    @endforeach
+</nav>
+
+@if ($tab === 'optima')
+@php($q = $range->query())
+<div class="ef-hero-kpi ef-block">
+    <div class="ef-label">Fatturato totale del Master dal 1° gennaio</div>
+    <p class="ef-hero-kpi__value">{{ $eur($ytd['total']) }}</p>
+    <div>@if ($ytd['last_month']) fino all'invito Optima di {{ $ytd['last_month']->translatedFormat('F Y') }}@if ($ytd['previous_year_same_period']) · {{ $ytd['total'] >= $ytd['previous_year_same_period'] ? '+' : '' }}{{ number_format(($ytd['total'] - $ytd['previous_year_same_period']) / $ytd['previous_year_same_period'] * 100, 1, ',', '.') }}% sullo stesso periodo dell'anno prima @endif
+        @else nessun invito Optima caricato: <a href="{{ route('manager.invoices') }}">importa le fatture</a> @endif</div>
+</div>
+<div class="ef-cols2 ef-block">
+    <div class="ef-card ef-card--dark">
+        <div class="ef-label">Fatturato del mese previsto, in base all'avanzamento di oggi</div>
+        <p class="ef-kpi">{{ $forecast['forecast'] === null ? '—' : $eur($forecast['forecast']) }}</p>
+        <div class="ef-muted">Stima: pezzi del ReportDealer proiettati a fine mese × valore medio a pezzo degli ultimi inviti Optima.</div>
+    </div>
+    <div class="ef-card ef-card--risk">
+        <div class="ef-label">Fatturato perso se non raggiungi il target</div>
+        <p class="ef-kpi ef-kpi--risk">{{ $forecast['lost'] === null ? '—' : $eur($forecast['lost']) }}</p>
+        <div class="ef-muted">@if (! $hasMasterTarget) Assegna il target del mese da <a class="ef-link" href="{{ route('manager.targets') }}">Target</a>. @else Stima: pezzi che mancano al target × valore medio a pezzo. @endif</div>
+    </div>
+</div>
+
+<h2 class="ef-dash__title">Target totale del Master · {{ now()->translatedFormat('F Y') }}</h2>
+<div class="ef-cols4 ef-block">
+    @foreach (\App\Models\Target::MASTER_METRICS as $m)
+        @php($tg = $masterTarget[$m])
+        <a class="ef-card ef-card--link" href="{{ route('manager.targets') }}">
+            <div class="ef-label">{{ \App\Models\Target::METRICS[$m] }}</div>
+            <p class="ef-kpi">{{ $masterDone[$m] }} / {{ $tg ?? '—' }}</p>
+            <div class="ef-progress" aria-hidden="true"><span style="width:{{ $tg ? min(100, round($masterDone[$m] / $tg * 100)) : 0 }}%"></span></div>
+            <div class="ef-muted">@if ($tg) {{ round($masterDone[$m] / $tg * 100) }}% · a fine mese ~{{ $forecast['projected'][$m] }} @else target da assegnare @endif</div>
+        </a>
+    @endforeach
+</div>
+
+<h2 class="ef-dash__title">Produttività della rete · {{ now()->translatedFormat('F Y') }}</h2>
+<div class="ef-cols2 ef-block">
+    <div class="ef-card">
+        <h3>Agenti</h3>
+        @if ($monthAgents->isEmpty())
+            <p class="ef-muted">Nessun contratto nel mese.</p>
+        @else
+            <table class="ef-table"><thead><tr><th>Agente</th><th>Dealer</th><th>Attivazioni</th><th>Compensi dealer</th></tr></thead><tbody>
+            @foreach ($monthAgents as $g)
+                <tr><td>{{ $g['label'] }}</td><td>{{ $g['dealers'] }}</td><td>{{ $g['derived']['activations'] }}</td><td>{{ $eur($g['earnings']['total']) }}</td></tr>
+            @endforeach
+            </tbody></table>
+        @endif
+        <p style="margin:14px 0 0"><a class="ef-link" href="{{ route('manager.agent-plan') }}">Target e compensi agenti →</a></p>
+    </div>
+    <div class="ef-card">
+        <h3>Capoarea</h3>
+        @if ($monthHeads->isEmpty())
+            <p class="ef-muted">Nessun contratto nel mese.</p>
+        @else
+            <table class="ef-table"><thead><tr><th>Capoarea</th><th>Dealer</th><th>Attivazioni</th><th>di cui MNP</th></tr></thead><tbody>
+            @foreach ($monthHeads as $g)
+                <tr><td>{{ $g['label'] }}</td><td>{{ $g['dealers'] }}</td><td>{{ $g['derived']['activations'] }}</td><td>{{ $g['derived']['mnp'] }}</td></tr>
+            @endforeach
+            </tbody></table>
+        @endif
+        <p style="margin:14px 0 0"><a class="ef-link" href="{{ route('production.index', ['group' => 'areahead']) }}">Produzione per capoarea →</a></p>
+    </div>
+</div>
+
+<div class="ef-dash__head">
+    <h2 class="ef-dash__title">Il periodo: {{ mb_strtolower($range->label()) }}</h2>
     @include('partials.date-filter', ['range' => $range, 'action' => route('manager.dashboard'), 'bare' => true])
 </div>
 
@@ -157,4 +235,7 @@
         <p style="margin:14px 0 0"><a class="ef-link" href="{{ route('manager.google') }}">Google Calendar →</a></p>
     </div>
 </div>
+@else
+    @include('manager.partials.dashboard-'.$tab)
+@endif
 @endsection

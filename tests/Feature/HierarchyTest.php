@@ -143,12 +143,18 @@ class HierarchyTest extends TestCase
             ->assertSessionHasErrors('role');
         $this->assertDatabaseMissing('users', ['email' => 'na@example.com']);
 
+        // Il telefono del capoarea è obbligatorio già alla creazione.
         $this->actingAs($this->admin)->post('/manager/rete/staff', ['role' => 'capoarea', 'name' => 'Marco Verdi', 'email' => 'mv@example.com'])
+            ->assertSessionHasErrors('phone');
+
+        $this->actingAs($this->admin)->post('/manager/rete/staff', ['role' => 'capoarea', 'name' => 'Marco Verdi', 'email' => 'mv@example.com', 'phone' => '333 1234567', 'region' => 'Lazio'])
             ->assertRedirect();
         $created = User::query()->where('email', 'mv@example.com')->firstOrFail();
         $this->assertSame('capoarea', $created->role);
         $this->assertTrue($created->must_change_password);
         $this->assertNotNull($created->areaHead);
+        $this->assertSame('333 1234567', $created->areaHead->phone);
+        $this->assertSame('Lazio', $created->areaHead->region);
         Mail::assertSent(TemporaryPasswordMail::class, fn ($m) => $m->hasTo('mv@example.com'));
 
         $this->actingAs($this->superadmin)->post('/manager/rete/staff', ['role' => 'admin', 'name' => 'Nuovo Admin', 'email' => 'na@example.com'])
@@ -156,7 +162,7 @@ class HierarchyTest extends TestCase
         $this->assertSame('admin', User::query()->where('email', 'na@example.com')->value('role'));
 
         // Chi sta sotto l'admin non crea accessi.
-        $this->actingAs($this->headUser)->post('/manager/rete/staff', ['role' => 'capoarea', 'name' => 'Y', 'email' => 'y@example.com'])->assertForbidden();
+        $this->actingAs($this->headUser)->post('/manager/rete/staff', ['role' => 'capoarea', 'name' => 'Y', 'email' => 'y@example.com', 'phone' => '1'])->assertForbidden();
     }
 
     public function test_back_office_assigns_an_agent_to_an_area_head(): void

@@ -1,0 +1,37 @@
+{{-- Resoconto del mese di un agente: pezzi, target, fascia, compensi. Riceve $res (AgentEarnings::month). --}}
+@php
+    $eur = fn (int $c) => \App\Services\ProductionReport::eur($c);
+    $labels = \App\Models\Target::METRICS;
+@endphp
+<div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--cards">
+    <thead><tr><th>Voce</th><th>Fatti</th><th>Target</th><th>Avanzamento</th><th>Fascia</th><th>Provvigioni</th></tr></thead>
+    <tbody>
+    @foreach (\App\Models\Target::AGENT_METRICS as $m)
+        <tr>
+            <td>{{ $labels[$m] }}</td>
+            <td><strong>{{ $res['done'][$m] }}</strong></td>
+            <td>{{ $res['target'][$m] ?? '—' }}</td>
+            <td>
+                @if ($res['percent'][$m] !== null)
+                    <div class="ef-progress" aria-hidden="true"><span style="width:{{ min(100, $res['percent'][$m]) }}%"></span></div>
+                    {{ number_format($res['percent'][$m], 0, ',', '.') }}%
+                @else — @endif
+            </td>
+            <td>@if (isset($res['bands'][$m])) {{ $res['bands'][$m]['from'] > 0 ? 'da '.rtrim(rtrim(number_format($res['bands'][$m]['from'], 1, ',', ''), '0'), ',').'%' : 'base' }} · {{ number_format($res['bands'][$m][$m], 2, ',', '.') }} € a pezzo @else — @endif</td>
+            <td>{{ isset($res['commissions'][$m]) ? $eur($res['commissions'][$m]) : '—' }}</td>
+        </tr>
+    @endforeach
+    </tbody>
+</table></div>
+<div class="ef-order-line"><span>Fisso</span><strong>{{ $eur($res['fixed']) }}</strong></div>
+<div class="ef-order-line"><span>Bonus target del mese</span><strong>{{ $res['bonus'] ? $eur($res['bonus']) : 'non raggiunto' }}</strong></div>
+@if ($res['month']->month % 3 === 0)
+<div class="ef-order-line"><span>Premio produzione trimestrale</span><strong>{{ $res['quarterly'] ? $eur($res['quarterly']).' (pagato il mese dopo)' : 'non raggiunto' }}</strong></div>
+@endif
+<div class="ef-order-line"><span>Totale del mese</span><strong class="ef-kpi--good">{{ $eur($res['total']) }}</strong></div>
+@if ($res['missed'] > 0)
+<div class="ef-order-line"><span>Perdi se non raggiungi il target</span><strong class="ef-kpi--risk">{{ $eur($res['missed']) }}</strong></div>
+@endif
+@unless ($res['has_target'])
+<p class="ef-muted">Target del mese non ancora assegnato: le provvigioni sono calcolate sulla fascia più bassa.</p>
+@endunless

@@ -162,7 +162,8 @@
       } else if (type === 'altri_operatori') {
         var any = false;
         order.querySelectorAll('[data-package]').forEach(function (sel) {
-          var pieces = parseInt(sel.value, 10) || 0, i = sel.dataset.package, price = P.sim_altri.packages[pieces];
+          var pieces = parseInt(sel.value, 10) || 0, i = sel.dataset.package, tiers = P.sim_altri.prices[sel.dataset.operator];
+          var price = tiers && P.sim_altri.quantities.indexOf(pieces) !== -1 ? (pieces > P.sim_altri.min_quantity ? tiers[1] : tiers[0]) : 0;
           if (pieces && price) { any = true; out('package-unit-' + i, euro(price)); out('package-cost-' + i, euro(pieces * price)); total += pieces * price; }
           else { out('package-unit-' + i, '–'); out('package-cost-' + i, euro(0)); }
         });

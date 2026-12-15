@@ -81,6 +81,7 @@
                 <div class="ef-field"><label for="phone">Telefono</label><input class="ef-input" id="phone" name="phone"></div>
                 <div class="ef-field"><label for="region">Regione</label><input class="ef-input" id="region" name="region"></div>
                 <div class="ef-field"><label for="area_head_id">Capoarea</label><select class="ef-input" id="area_head_id" name="area_head_id"><option value="">—</option>@foreach ($areaHeads as $h)<option value="{{ $h->id }}">{{ $h->user->name }}</option>@endforeach</select></div>
+                <div class="ef-field"><label for="billing_regime">Regime di fatturazione</label><select class="ef-input" id="billing_regime" name="billing_regime"><option value="">Da indicare</option>@foreach (\App\Models\Agent::BILLING_REGIMES as $k => $label)<option value="{{ $k }}">{{ $label }}</option>@endforeach</select></div>
             </div>
             <button class="ef-btn" type="submit">Crea agente e invia credenziali</button>
         </form>
@@ -96,7 +97,7 @@
         @foreach ($items as $agent)
             <tr>
                 <td><strong>{{ $agent->user->name }}</strong> <span class="ef-muted">· {{ $agent->user->email }}</span></td>
-                <td>{{ collect([$agent->region, $agent->zones])->filter()->implode(' · ') }}</td>
+                <td>{{ collect([$agent->region, $agent->zones])->filter()->implode(' · ') }}<br><span class="ef-muted">{{ \App\Models\Agent::BILLING_REGIMES[$agent->billing_regime] ?? 'Regime da indicare' }}</span></td>
                 <td>@include('partials.user-state', ['user' => $agent->user, 'inline' => true])</td>
                 <td>{{ $agent->dealers_count }}</td>
                 <td>
@@ -118,6 +119,7 @@
                             <div class="ef-field"><label>Email</label><input class="ef-input" type="email" name="email" value="{{ $agent->user->email }}" required></div>
                             <div class="ef-field"><label>Telefono</label><input class="ef-input" name="phone" value="{{ $agent->phone }}"></div>
                             <div class="ef-field"><label>Regione</label><input class="ef-input" name="region" value="{{ $agent->region }}"></div>
+                            <div class="ef-field"><label>Regime di fatturazione</label><select class="ef-input" name="billing_regime"><option value="">Da indicare</option>@foreach (\App\Models\Agent::BILLING_REGIMES as $k => $label)<option value="{{ $k }}" @selected($agent->billing_regime === $k)>{{ $label }}</option>@endforeach</select></div>
                             <button class="ef-btn ef-btn--small" type="submit">Salva</button>
                         </form>
                         </template>
@@ -138,6 +140,8 @@
             <div class="ef-cols2">
                 <div class="ef-field"><label for="name">Nome e cognome</label><input class="ef-input" id="name" name="name" required></div>
                 <div class="ef-field"><label for="email">Email</label><input class="ef-input" id="email" type="email" name="email" required></div>
+                <div class="ef-field"><label for="phone">Telefono</label><input class="ef-input" id="phone" type="tel" name="phone" required></div>
+                <div class="ef-field"><label for="region">Regione</label><input class="ef-input" id="region" name="region"></div>
             </div>
             <button class="ef-btn" type="submit">Crea capoarea e invia credenziali</button>
         </form>

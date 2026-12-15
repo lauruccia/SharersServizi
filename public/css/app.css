@@ -657,3 +657,17 @@ body{overflow-x:clip}
 }
 .ef-input--small{padding:6px 10px;font-size:.88rem;width:auto;max-width:230px}
 .ef-count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--magenta);color:#fff;font-size:.7rem;font-weight:700;line-height:1;text-transform:none;font-style:normal}
+
+/* Panoramica admin (mockup "Area amministratore", 11/12/2026) */
+.ef-hero-kpi{background:var(--green);color:#fff;border-radius:var(--radius);padding:24px 28px;box-shadow:var(--shadow)}
+.ef-hero-kpi .ef-label{color:#fff;opacity:.9}
+.ef-hero-kpi a{color:#fff;text-decoration:underline}
+.ef-hero-kpi__value{font-size:clamp(2rem,5vw,3.2rem);font-weight:800;line-height:1.1;margin:6px 0}
+.ef-card--dark{background:#1c202d;color:#fff;border-color:#1c202d}
+.ef-card--dark .ef-label,.ef-card--dark .ef-muted{color:#d6d9e0}
+.ef-card--risk{border:2px solid var(--red)}
+.ef-good{color:var(--green);font-weight:600}
+.ef-risk{color:var(--red);font-weight:600}
+.ef-input--num{max-width:110px;min-width:70px}
+.ef-hero-kpi .ef-hero-kpi__value,.ef-card--dark .ef-kpi{color:#fff}
+.ef-cols2>.ef-card{min-width:0}

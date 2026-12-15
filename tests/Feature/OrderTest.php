@@ -95,14 +95,21 @@ class OrderTest extends TestCase
         Mail::assertNothingSent();
     }
 
+    public function test_other_operators_form_lists_five_operators_without_effepi_costs(): void
+    {
+        $this->actingAs($this->dealerUser)->get('/ordini/nuovo/sim')->assertOk()
+            ->assertSee('Iliad')->assertSee('1mobile')->assertSee('NS74')
+            ->assertDontSee('margins')->assertDontSee('agent_margin');
+    }
+
     public function test_other_operators_order(): void
     {
         $this->actingAs($this->dealerUser)
-            ->post('/ordini/nuovo/sim', $this->payload(['packages' => [0 => 30, 1 => 0, 2 => 200]]))->assertRedirect();
+            ->post('/ordini/nuovo/sim', $this->payload(['packages' => [0 => 50, 1 => 0, 2 => 200, 3 => 0, 4 => 0]]))->assertRedirect();
         $order = Order::query()->with('items')->sole();
         $this->assertCount(2, $order->items);
         $this->assertSame('8.00', $order->shipping_cost);
-        $this->assertSame('1878.00', $order->total); // 270 + 1600 + 8
+        $this->assertSame('2158.00', $order->total); // 50 × 9,00 + 200 × 8,50 + 8
     }
 
     public function test_promo_order_uses_the_promo_price_and_refuses_expired_promos(): void

@@ -99,10 +99,35 @@ return [
             'amounts' => [100, 200, 300, 400, 500, 600, 700, 800, 900, 1000, 1200, 1500],
         ],
         'sim_optima' => ['max_quantity' => 400, 'multiple' => 20, 'threshold' => 40, 'price_low_qty' => 3.50, 'price_high_qty' => 2.50, 'shipping' => 6.00],
+        // Listino del cliente (Panoramica.docx, 11/12/2026): minimo 50 pezzi per operatore,
+        // prezzo "50 pz" per l'ordine minimo e prezzo "oltre 50" per i pacchetti più grandi.
+        // Da confermare: la fascia si conta sui pezzi del singolo operatore; 1mobile oltre 50 = 4,50 € ("4.5.00" nel documento).
         'sim_altri' => [
-            'operators' => ['Daily Telecom', 'Italia Power', 'E-mobile'],
-            'packages' => [30 => 9.00, 50 => 8.50, 75 => 8.50, 100 => 8.50, 150 => 8.00, 200 => 8.00],
+            'operators' => ['Daily Telecom', 'Italia Power', 'E-mobile', 'Iliad', '1mobile'],
+            'min_quantity' => 50,
+            'quantities' => [50, 75, 100, 150, 200],
+            // operatore => [prezzo al dealer per 50 pz, prezzo al dealer oltre 50 pz]
+            'prices' => [
+                'Daily Telecom' => [9.00, 8.50],
+                'Italia Power' => [9.00, 8.50],
+                'E-mobile' => [9.00, 8.50],
+                'Iliad' => [12.50, 12.00],
+                '1mobile' => [5.00, 4.50],
+            ],
             'shipping' => 8.00,
+            'shipping_code' => 'NS74',
+        ],
+    ],
+
+    // Dati riservati al back office (mai nel browser del dealer): costo d'acquisto Effepi e margine dell'agente
+    // per SIM, con la stessa fascia del prezzo (50 pz / oltre 50).
+    'margins' => [
+        'sim_altri' => [
+            'Daily Telecom' => ['cost' => 6.50, 'agent' => [1.00, 1.00]],
+            'Italia Power' => ['cost' => 6.00, 'agent' => [1.00, 1.00]],
+            'E-mobile' => ['cost' => 6.50, 'agent' => [1.00, 1.00]],
+            'Iliad' => ['cost' => 8.00, 'agent' => [2.00, 2.00]],
+            '1mobile' => ['cost' => 3.50, 'agent' => [1.00, 0.50]],
         ],
     ],
 

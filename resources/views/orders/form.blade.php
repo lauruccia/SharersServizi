@@ -28,7 +28,7 @@
                             data-name="{{ $d->business_name }}" data-address="{{ $d->operating_address }}" data-email="{{ $d->email }}">{{ $d->business_name }}</option>
                 @endforeach
             </select>
-            <div class="ef-muted">Solo i dealer del tuo portafoglio con anagrafica completa.</div>
+            <div class="ef-muted">{{ auth()->user()->role === 'agent' ? 'Solo i dealer del tuo portafoglio' : 'Solo i dealer della tua rete' }} con anagrafica completa.</div>
         </div>
     @else
         <input type="hidden" name="dealer_id" value="{{ $selected->id }}">
@@ -50,7 +50,7 @@
     <div class="ef-cols2">
         <div class="ef-field">
             <label for="agent_name">Agente</label>
-            <input class="ef-input ef-input--readonly" id="agent_name" type="text" value="{{ $isAgent ? auth()->user()->name : ($selected->agent?->user?->name ?? '—') }}" readonly>
+            <input class="ef-input ef-input--readonly" id="agent_name" type="text" value="{{ auth()->user()->role === 'agent' ? auth()->user()->name : ($selected->agent?->user?->name ?? '—') }}" readonly>
         </div>
         <div class="ef-field">
             <label for="order_date">Data ordine</label>
@@ -90,9 +90,9 @@
         <p class="ef-muted" style="text-align:right">{{ $euro($pricing['sim_optima']['shipping']) }} con le SIM, non soggetto a IVA ai sensi dell'art. 74 DPR 633/72. Nessuna spedizione per il solo plafond.</p>
 
     @elseif ($type === 'altri_operatori')
-        <p class="ef-muted">Pacchetti disponibili (prezzi per SIM):
-            @foreach (collect($pricing['sim_altri']['packages'])->groupBy(fn ($price) => (string) $price, true) as $price => $group)
-                {{ $group->keys()->join(', ', ' o ') }} pz a {{ $euro((float) $price) }}@if (! $loop->last) · @endif
+        <p class="ef-muted">Ordine minimo {{ $pricing['sim_altri']['min_quantity'] }} SIM per operatore. Prezzi per SIM:
+            @foreach ($pricing['sim_altri']['operators'] as $operator)
+                {{ $operator }} {{ $euro($pricing['sim_altri']['prices'][$operator][0]) }} ({{ $pricing['sim_altri']['min_quantity'] }} pz), {{ $euro($pricing['sim_altri']['prices'][$operator][1]) }} (oltre)@if (! $loop->last) · @endif
             @endforeach.
             {{ config('effepi.vat_note_art74') }}</p>
         @foreach ($pricing['sim_altri']['operators'] as $i => $operator)
@@ -101,9 +101,9 @@
                 <div class="ef-order-row">
                     <div class="ef-field">
                         <label for="package-{{ $i }}">Pacchetto</label>
-                        <select class="ef-input" id="package-{{ $i }}" name="packages[{{ $i }}]" data-calc data-package="{{ $i }}">
+                        <select class="ef-input" id="package-{{ $i }}" name="packages[{{ $i }}]" data-calc data-package="{{ $i }}" data-operator="{{ $operator }}">
                             <option value="0">Nessuno</option>
-                            @foreach (array_keys($pricing['sim_altri']['packages']) as $pieces)<option value="{{ $pieces }}" @selected((int) old("packages.$i") === $pieces)>{{ $pieces }} pezzi</option>@endforeach
+                            @foreach ($pricing['sim_altri']['quantities'] as $pieces)<option value="{{ $pieces }}" @selected((int) old("packages.$i") === $pieces)>{{ $pieces }} pezzi</option>@endforeach
                         </select>
                     </div>
                     <div><div class="ef-label">Prezzo per SIM</div><div class="ef-order-val" data-out="package-unit-{{ $i }}">–</div></div>
@@ -112,7 +112,7 @@
             </fieldset>
         @endforeach
         <div class="ef-order-line"><span>Spese di trasporto</span><strong data-out="shipping">0,00 €</strong></div>
-        <p class="ef-muted" style="text-align:right">{{ $euro($pricing['sim_altri']['shipping']) }} per ordine, non soggetto a IVA ai sensi dell'art. 74 DPR 633/72.</p>
+        <p class="ef-muted" style="text-align:right">{{ $euro($pricing['sim_altri']['shipping']) }} per ordine (articolo {{ $pricing['sim_altri']['shipping_code'] }}), non soggetto a IVA ai sensi dell'art. 74 DPR 633/72.</p>
 
     @elseif ($type === 'promo')
         <p class="ef-muted">Prodotto e prezzo arrivano dalla promo dedicata: inserisci solo i pezzi.</p>

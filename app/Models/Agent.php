@@ -11,6 +11,13 @@ class Agent extends Model
 {
     protected $guarded = [];
 
+    /** Regime di fatturazione (stesse chiavi del dealer): decide come si calcola l'invito a fatturare. */
+    public const BILLING_REGIMES = [
+        'standard' => 'Ordinario (imponibile + IVA)',
+        'ritenuta_ridotta' => 'Ritenuta d\'acconto 23% sul 20%',
+        'forfettario' => 'Forfettario (solo imponibile)',
+    ];
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -41,5 +48,10 @@ class Agent extends Model
     public function orders(): HasMany
     {
         return $this->hasMany(Order::class);
+    }
+
+    public function targets(): HasMany
+    {
+        return $this->hasMany(Target::class);
     }
 }

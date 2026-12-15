@@ -3,10 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Agent;
+use App\Models\Contest;
 use App\Models\Dealer;
 use App\Models\Order;
 use App\Models\Promo;
 use App\Models\ShowcaseProduct;
+use App\Services\AgentEarnings;
 use App\Services\AreaSummary;
 use App\Services\ProductionReport;
 use Illuminate\Http\Request;
@@ -36,13 +38,16 @@ class AreaController extends Controller
         ]);
     }
 
-    public function agent(Request $request, AreaSummary $summary)
+    public function agent(Request $request, AreaSummary $summary, AgentEarnings $earnings)
     {
         // Solo il proprio portafoglio: i dealer si leggono sempre dalla relazione dell'agente.
         $agent = $request->user()->agent()->firstOrFail();
+        $ytd = $earnings->yearToDate($agent);
 
         return view('area.agent', $this->shared($request) + $summary->for($request->user()) + [
             'agent' => $agent,
+            'myYtd' => $ytd['total'],
+            'myMonth' => end($ytd['months']),
             'dealers' => $agent->dealers()->with('user')->orderBy('business_name')->get(),
         ]);
     }
@@ -84,7 +89,7 @@ class AreaController extends Controller
             'tab' => $tab,
             'tabs' => self::TABS,
             'activePromos' => Promo::query()->active()->count(),
-            'runningContests' => \App\Models\Contest::query()->where('active', true)->whereDate('ends_on', '>=', now()->toDateString())->orderBy('ends_on')->get(),
+            'runningContests' => Contest::query()->where('active', true)->whereDate('ends_on', '>=', now()->toDateString())->orderBy('ends_on')->get(),
             'promos' => $tab === 'promo' ? Promo::query()->active()->orderBy('ends_at')->get() : collect(),
             'showcase' => $tab === 'promo'
                 ? ShowcaseProduct::query()->whereNotNull('name')->whereNotNull('url')->orderBy('position')->get()

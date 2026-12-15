@@ -6,6 +6,7 @@ use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ContestController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\Manager\AgentPlanController;
 use App\Http\Controllers\Manager\CommissionPlanController;
 use App\Http\Controllers\Manager\ContentController;
 use App\Http\Controllers\Manager\DashboardController;
@@ -13,7 +14,7 @@ use App\Http\Controllers\Manager\DirectoryController;
 use App\Http\Controllers\Manager\GoogleController;
 use App\Http\Controllers\Manager\ImpersonationController;
 use App\Http\Controllers\Manager\MaintenanceController;
-use App\Http\Controllers\RecoveryController;
+use App\Http\Controllers\Manager\MasterInvoiceController;
 use App\Http\Controllers\Manager\NetworkController;
 use App\Http\Controllers\Manager\OrderController as ManagerOrderController;
 use App\Http\Controllers\Manager\ProductionImportController;
@@ -21,9 +22,11 @@ use App\Http\Controllers\Manager\ProductionRowController;
 use App\Http\Controllers\Manager\PromoController;
 use App\Http\Controllers\Manager\RegistryController as ManagerRegistryController;
 use App\Http\Controllers\Manager\RequestController;
+use App\Http\Controllers\Manager\TargetController;
 use App\Http\Controllers\Manager\TicketController as ManagerTicketController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductionController;
+use App\Http\Controllers\RecoveryController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\RegistryController;
 use App\Http\Controllers\TicketController;
@@ -77,7 +80,9 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     // Ordini: dealer per sé, agente per conto di un dealer del suo portafoglio.
     // L'elenco ordini lo vede anche il capoarea (in sola lettura, solo i suoi agenti).
     Route::get('/ordini', [OrderController::class, 'index'])->middleware('role:dealer,agent,capoarea')->name('orders.index');
-    Route::middleware('role:dealer,agent')->group(function () {
+    // "Acquista adesso" (richiesta del cliente 11/12/2026): anche il back office ordina per un dealer.
+    // Il capoarea resta in sola lettura (decisione del 26/11/2026).
+    Route::middleware('role:dealer,agent,admin,superadmin')->group(function () {
         Route::get('/ordini/nuovo/{slug}', [OrderController::class, 'create'])->whereIn('slug', array_keys(OrderController::SLUGS))->name('orders.create');
         Route::post('/ordini/nuovo/{slug}', [OrderController::class, 'store'])->whereIn('slug', array_keys(OrderController::SLUGS))->middleware('throttle:20,10')->name('orders.store');
     });
@@ -166,6 +171,15 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/produzione/righe/{row}/elimina', [ProductionRowController::class, 'destroy'])->whereNumber('row')->name('production.row.destroy');
         Route::post('/produzione/rettifiche', [ProductionRowController::class, 'storeAdjustment'])->name('production.adjust.store');
         Route::post('/produzione/rettifiche/{adjustment}/elimina', [ProductionRowController::class, 'destroyAdjustment'])->whereNumber('adjustment')->name('production.adjust.destroy');
+        Route::get('/fatture', [MasterInvoiceController::class, 'index'])->name('invoices');
+        Route::post('/fatture', [MasterInvoiceController::class, 'store'])->middleware('throttle:10,10')->name('invoices.store');
+        Route::post('/fatture/{import}/elimina', [MasterInvoiceController::class, 'destroy'])->whereNumber('import')->name('invoices.destroy');
+        Route::get('/target', [TargetController::class, 'index'])->name('targets');
+        Route::post('/target', [TargetController::class, 'update'])->name('targets.update');
+        Route::post('/target/copia', [TargetController::class, 'copyPrevious'])->name('targets.copy');
+        Route::get('/compensi-agenti', [AgentPlanController::class, 'index'])->name('agent-plan');
+        Route::post('/compensi-agenti', [AgentPlanController::class, 'update'])->name('agent-plan.update');
+        Route::get('/compensi-agenti/{agent}', [AgentPlanController::class, 'show'])->whereNumber('agent')->name('agent-plan.show');
         Route::get('/compensi', [CommissionPlanController::class, 'index'])->name('plan');
         Route::post('/compensi', [CommissionPlanController::class, 'update'])->name('plan.update');
         Route::post('/gare', [ContestController::class, 'store'])->name('contests.store');

@@ -31,17 +31,22 @@ solo plafond.
 
 ## 2. Ordine SIM altri operatori (p. 18)
 
-Operatori: **Daily Telecom**, **Italia Power**, **E-mobile**. Per ciascuno un pacchetto:
+Listino aggiornato dal cliente l'11/12/2026 (Panoramica.docx). Cinque operatori, **ordine minimo 50 SIM** per operatore,
+pacchetti da 50, 75, 100, 150, 200 pezzi:
 
-| Pacchetto | Prezzo per SIM |
-|---|---|
-| 30 pz | 9,00 € |
-| 50, 75, 100 pz | 8,50 € |
-| 150, 200 pz | 8,00 € |
+| Operatore | 50 pz | oltre 50 | Costo Effepi | Margine agente (50 / oltre) |
+|---|---|---|---|---|
+| Daily Telecom | 9,00 € | 8,50 € | 6,50 € | 1,00 / 1,00 € |
+| Italia Power | 9,00 € | 8,50 € | 6,00 € | 1,00 / 1,00 € |
+| E-mobile | 9,00 € | 8,50 € | 6,50 € | 1,00 / 1,00 € |
+| Iliad | 12,50 € | 12,00 € | 8,00 € | 2,00 / 2,00 € |
+| 1mobile | 5,00 € | 4,50 € | 3,50 € | 1,00 / 0,50 € |
 
-(Tagli riletti dalla bozza ad alta risoluzione: 30 · 50, 75, 100 · 150, 200.)
-Trasporto: **8,00 € per ordine**. Non soggetto a IVA (art. 74).
-⚠️ Da confermare: lo scaglione si applica per singolo operatore o sul totale dei pezzi?
+Trasporto: **8,00 € per ordine** (articolo NS74). Non soggetto a IVA (art. 74).
+Costo Effepi e margine agente stanno in `config('effepi.margins')`, mai nel browser del dealer: servono ai report del back office
+(Panoramica → Altri operatori mobile).
+⚠️ Da confermare: la fascia "oltre 50" si conta sui pezzi del singolo operatore (così è implementato); 1mobile oltre 50 = 4,50 €
+(nel documento "4.5.00").
 
 ## 3. Ordine Promo Dedicate (p. 19)
 

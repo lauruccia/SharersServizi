@@ -128,11 +128,13 @@ class DirectoryController extends Controller
             'phone' => ['nullable', 'string', 'max:40'],
             'region' => ['nullable', 'string', 'max:60'],
             'area_head_id' => ['nullable', 'exists:area_heads,id'],
+            'billing_regime' => ['nullable', Rule::in(array_keys(Agent::BILLING_REGIMES))],
         ]);
 
         [$user, $password] = DB::transaction(function () use ($provisioner, $data) {
             [$user, $password] = $provisioner->createStaff(User::ROLE_AGENT, $data['name'], $data['email']);
-            Agent::query()->create(['user_id' => $user->id, 'phone' => $data['phone'] ?? null, 'region' => $data['region'] ?? null, 'area_head_id' => $data['area_head_id'] ?? null]);
+            Agent::query()->create(['user_id' => $user->id, 'phone' => $data['phone'] ?? null, 'region' => $data['region'] ?? null,
+                'area_head_id' => $data['area_head_id'] ?? null, 'billing_regime' => $data['billing_regime'] ?? null]);
 
             return [$user, $password];
         });
@@ -150,10 +152,12 @@ class DirectoryController extends Controller
             'phone' => ['nullable', 'string', 'max:40'],
             'region' => ['nullable', 'string', 'max:60'],
             'area_head_id' => ['nullable', 'exists:area_heads,id'],
+            'billing_regime' => ['nullable', Rule::in(array_keys(Agent::BILLING_REGIMES))],
         ]);
         DB::transaction(function () use ($agent, $data) {
             $agent->user->update(['name' => $data['name'], 'email' => $data['email']]);
-            $agent->update(['phone' => $data['phone'] ?? null, 'region' => $data['region'] ?? null, 'area_head_id' => $data['area_head_id'] ?? null]);
+            $agent->update(['phone' => $data['phone'] ?? null, 'region' => $data['region'] ?? null,
+                'area_head_id' => $data['area_head_id'] ?? null, 'billing_regime' => $data['billing_regime'] ?? null]);
         });
         ActivityLog::record('agent.updated', $agent);
 

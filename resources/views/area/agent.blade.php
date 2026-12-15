@@ -16,6 +16,26 @@
 @include('partials.area-tabs', ['route' => 'agent.area'])
 
 @if ($tab === 'optima')
+    <h2 class="ef-dash__title">I tuoi compensi</h2>
+    <div class="ef-cols3 ef-block">
+        <div class="ef-card">
+            <div class="ef-label">Guadagnato dal 1° gennaio</div>
+            <p class="ef-kpi ef-kpi--good">{{ $eur($myYtd) }}</p>
+            <div class="ef-muted">fisso, provvigioni, bonus e premi</div>
+        </div>
+        <div class="ef-card ef-card--dark">
+            <div class="ef-label">{{ ucfirst(now()->translatedFormat('F')) }}, finora</div>
+            <p class="ef-kpi">{{ $eur($myMonth['total']) }}</p>
+            <div class="ef-muted">@if ($myMonth['has_target']) target: @foreach (\App\Models\Target::AGENT_METRICS as $m){{ \App\Models\Target::METRICS[$m] }} {{ $myMonth['done'][$m] }}/{{ $myMonth['target'][$m] ?? '—' }}@if (! $loop->last) · @endif @endforeach @else target del mese non ancora assegnato @endif</div>
+        </div>
+        <div class="ef-card ef-card--risk">
+            <div class="ef-label">Perdi se non raggiungi l'obiettivo</div>
+            <p class="ef-kpi ef-kpi--risk">{{ $eur($myMonth['missed']) }}</p>
+            <div class="ef-muted">provvigioni alla fascia del 100% e bonus del mese</div>
+        </div>
+    </div>
+    <details class="ef-details ef-block"><summary>Dettaglio del mese</summary>@include('partials.agent-month', ['res' => $myMonth])</details>
+
     <div class="ef-cols3 ef-todo ef-block">
         <a class="ef-card ef-card--link" href="#portafoglio">
             <div class="ef-label">Anagrafiche da completare</div>
