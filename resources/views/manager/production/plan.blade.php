@@ -3,7 +3,9 @@
 @section('nav')@include('partials.manager-nav')@endsection
 
 @section('content')
-<h1>Piano compensi dealer</h1>
+@include('manager.partials.plans-tabs')
+<h1>Piano compensi dealer Optima</h1>
+<p class="ef-muted">SIM, fibra ed energia (consumer e business) dal ReportDealer. Il listino degli altri operatori e i compensi degli agenti sono nelle schede qui sopra.</p>
 <p>Importi per pratica. Lo scaglione è <strong>mensile e retroattivo</strong>: raggiunta la soglia, la tariffa vale per tutte le pratiche del mese. Ogni piano vale dal mese indicato in poi: per cambiare solo i mesi futuri scegli un mese di validità successivo, i mesi passati restano con il piano che avevano.</p>
 
 <form class="ef-card" method="get" action="{{ route('manager.plan') }}">

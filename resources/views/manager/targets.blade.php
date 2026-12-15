@@ -8,6 +8,7 @@
     $labels = \App\Models\Target::METRICS;
 @endphp
 @section('content')
+@include('manager.partials.plans-tabs')
 <div class="ef-dash__head">
     <div>
         <h1>Target di {{ $month->translatedFormat('F Y') }}</h1>

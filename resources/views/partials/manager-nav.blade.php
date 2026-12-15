@@ -16,16 +16,19 @@
         ['Vendite', [
             ['Ordini', 'manager.orders', 'manager.orders*'],
             ['Promo Dedicate', 'manager.promos', 'manager.promos*'],
-            ['Listino altri operatori', 'manager.other-operators', 'manager.other-operators*'],
         ]],
-        ['Produzione e compensi', [
+        ['Produzione', [
             ['Produzione', 'production.index', 'production.*'],
-            ['Import', 'manager.production.import', 'manager.production.*'],
+            ['Import ReportDealer', 'manager.production.import', 'manager.production.*'],
             ['Fatture Optima', 'manager.invoices', 'manager.invoices*'],
-            ['Target', 'manager.targets', 'manager.targets*'],
-            ['Compensi dealer Optima', 'manager.plan', 'manager.plan*'],
-            ['Compensi agenti', 'manager.agent-plan', 'manager.agent-plan*'],
             ['Gare', 'contests.index', 'contests.*'],
+        ]],
+        // Tutti i piani compensi e i listini in un solo posto (richiesta di Laura del 15/12/2026).
+        ['Piani compensi e listini', [
+            ['Dealer Optima (SIM, fibra, energia)', 'manager.plan', 'manager.plan*'],
+            ['Listino altri operatori', 'manager.other-operators', 'manager.other-operators*'],
+            ['Agenti', 'manager.agent-plan', 'manager.agent-plan*'],
+            ['Target', 'manager.targets', 'manager.targets*'],
         ]],
         ['Supporto', [
             ['Segnalazioni', 'manager.tickets', 'manager.tickets*|tickets.*'],

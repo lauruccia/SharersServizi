@@ -6,6 +6,7 @@
     $euro = fn ($v) => number_format((float) $v, 2, ',', '.').' €';
 @endphp
 @section('content')
+@include('manager.partials.plans-tabs')
 <div class="ef-dash__head">
     <div>
         <h1>Listino SIM altri operatori</h1>

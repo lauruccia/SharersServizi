@@ -32,7 +32,8 @@ class OtherOperatorsTest extends TestCase
     public function test_admin_adds_an_operator_with_many_tiers(): void
     {
         $admin = $this->admin();
-        $this->actingAs($admin)->get(route('manager.other-operators'))->assertOk()->assertSee('Iliad')->assertSee('Listino SIM altri operatori');
+        $this->actingAs($admin)->get(route('manager.other-operators'))->assertOk()->assertSee('Iliad')->assertSee('Listino SIM altri operatori')
+            ->assertSee('Piani compensi e listini')->assertSee('Dealer Optima (SIM, fibra, energia)');
 
         $this->actingAs($admin)->post(route('manager.other-operators.store'), [
             'name' => 'Very Mobile', 'quantities' => '20, 50; 100', 'active' => 1,

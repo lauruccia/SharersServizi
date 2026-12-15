@@ -10,6 +10,7 @@
     while (count($bands) < 5) { $bands[] = ['from' => '', 'sim' => '', 'luce_gas' => '', 'fibra' => '']; }
 @endphp
 @section('content')
+@include('manager.partials.plans-tabs')
 <div class="ef-dash__head">
     <div>
         <h1>Compensi agenti · {{ $month->translatedFormat('F Y') }}</h1>
