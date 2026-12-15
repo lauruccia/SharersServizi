@@ -29,7 +29,7 @@
 <div class="ef-hero-kpi ef-block">
     <div class="ef-label">Fatturato totale del Master dal 1° gennaio</div>
     <p class="ef-hero-kpi__value">{{ $eur($ytd['total']) }}</p>
-    <div>@if ($ytd['last_month']) fino all'invito Optima di {{ $ytd['last_month']->translatedFormat('F Y') }}@if ($ytd['previous_year_same_period']) · {{ $ytd['total'] >= $ytd['previous_year_same_period'] ? '+' : '' }}{{ number_format(($ytd['total'] - $ytd['previous_year_same_period']) / $ytd['previous_year_same_period'] * 100, 1, ',', '.') }}% sullo stesso periodo dell'anno prima @endif
+    <div>@if ($ytd['last_month']) contratti stipulati fino a {{ $ytd['last_month']->translatedFormat('F Y') }}@if ($ytd['previous_year_same_period']) · {{ $ytd['total'] >= $ytd['previous_year_same_period'] ? '+' : '' }}{{ number_format(($ytd['total'] - $ytd['previous_year_same_period']) / $ytd['previous_year_same_period'] * 100, 1, ',', '.') }}% sullo stesso periodo dell'anno prima @endif
         @else nessun invito Optima caricato: <a href="{{ route('manager.invoices') }}">importa le fatture</a> @endif</div>
 </div>
 <div class="ef-cols2 ef-block">

@@ -86,7 +86,7 @@ class ClientRequestsTest extends TestCase
         return $path;
     }
 
-    public function test_optima_invoices_build_the_master_revenue_and_replace_the_same_month(): void
+    public function test_optima_invoices_build_the_master_revenue_by_signing_month(): void
     {
         $path = $this->invoiceFile([
             ['Negozio Uno', 1993538, 4031195, '01/05/2026', 541625, 'CLIENTE A', 'CONSUMER', 'MOBILE_C', 2, '20.00 €', null],
@@ -94,30 +94,53 @@ class ClientRequestsTest extends TestCase
             ['Altro Negozio', 1976074, 4002534, '12/04/2026', 1315026, 'CLIENTE C', 'CONSUMER', 'GAS_C', 0, '-15.00 €', 'Disdetta Cliente'],
         ]);
 
+        // Nessun mese da scegliere: le righe vanno nel mese della DataStipula.
         $this->actingAs($this->admin)->post(route('manager.invoices.store'), [
-            'file' => new UploadedFile($path, 'Effepi Telefonia.xlsx', null, null, true), 'month' => '2026-05', 'replace' => 1,
-        ])->assertRedirect(route('manager.invoices'));
+            'file' => new UploadedFile($path, 'Effepi Telefonia.xlsx', null, null, true),
+        ])->assertRedirect(route('manager.invoices'))->assertSessionHas('status');
 
         $import = MasterInvoiceImport::query()->sole();
         $this->assertSame(3, $import->rows_count);
         $this->assertSame(2500, $import->total_cents);
+        $this->assertSame('2026-05-01', $import->month->toDateString());
         $this->assertSame($this->dealer->id, $import->rows()->where('contract_id', '4031195')->value('dealer_id'));
         $this->assertSame('gas', $import->rows()->where('contract_id', '4002534')->value('service_type'));
+        $this->assertSame(['2026-04' => -1500, '2026-05' => 4000], app(MasterRevenue::class)->byMonth(2026));
 
-        // Ricaricare lo stesso mese sostituisce l'invito.
-        $this->actingAs($this->admin)->post(route('manager.invoices.store'), [
-            'file' => new UploadedFile($this->invoiceFile([['Negozio Uno', 1, 9, '03/05/2026', 1, 'X', 'CONSUMER', 'MOBILE_C', 1, 10, null]]), 'bis.xlsx', null, null, true),
-            'month' => '2026-05', 'replace' => 1,
-        ])->assertRedirect();
-        $this->assertSame(1, MasterInvoiceImport::query()->count());
-        $this->assertSame(1000, app(MasterRevenue::class)->yearToDate()['total']);
-
-        $this->actingAs($this->admin)->get(route('manager.invoices'))->assertOk()->assertSee('10,00 €');
+        $this->actingAs($this->admin)->get(route('manager.invoices'))->assertOk()->assertSee('25,00 €')->assertSee('Mesi di stipula');
         $this->actingAs($this->admin)->get(route('manager.dashboard'))->assertOk()
-            ->assertSee('Fatturato totale del Master dal 1° gennaio')->assertSee('10,00 €')->assertSee('maggio 2026');
+            ->assertSee('Fatturato totale del Master dal 1° gennaio')->assertSee('25,00 €')->assertSee('maggio 2026');
 
-        $this->actingAs($this->admin)->post(route('manager.invoices.destroy', MasterInvoiceImport::query()->sole()))->assertRedirect();
+        $this->actingAs($this->admin)->post(route('manager.invoices.destroy', $import))->assertRedirect();
         $this->assertSame(0, app(MasterRevenue::class)->yearToDate()['total']);
+    }
+
+    public function test_reimporting_an_invoice_skips_the_rows_already_loaded(): void
+    {
+        $rows = [
+            ['Negozio Uno', 1, 9001, '28/09/2026', 1, 'X', 'CONSUMER', 'MOBILE_C', 1, 10, null],
+            ['Negozio Uno', 1, 9002, '03/10/2026', 2, 'Y', 'CONSUMER', 'ENERGIA_C', 0, 30, null],
+        ];
+        $upload = fn (array $r, string $name) => $this->actingAs($this->admin)->post(route('manager.invoices.store'), [
+            'file' => new UploadedFile($this->invoiceFile($r), $name, null, null, true),
+        ]);
+
+        $upload($rows, 'ottobre.xlsx')->assertRedirect(route('manager.invoices'));
+        $this->assertSame(['2026-09' => 1000, '2026-10' => 3000], app(MasterRevenue::class)->byMonth(2026));
+
+        // Stesso file di nuovo: nessuna riga nuova, nessun raddoppio.
+        $upload($rows, 'ottobre.xlsx')->assertSessionHasErrors('file');
+        $this->assertSame(1, MasterInvoiceImport::query()->count());
+
+        // Invito successivo con una riga già vista, una nuova e lo storno del contratto 9001.
+        $upload([
+            $rows[1],
+            ['Negozio Uno', 1, 9003, '05/11/2026', 3, 'Z', 'CONSUMER', 'ADSL_C', 0, 40, null],
+            ['Negozio Uno', 1, 9001, '28/09/2026', 1, 'X', 'CONSUMER', 'MOBILE_C', 1, -10, 'Disdetta Cliente'],
+        ], 'novembre.xlsx')->assertRedirect()->assertSessionHas('status', fn ($s) => str_contains($s, '1 righe erano già caricate'));
+
+        $this->assertSame(['2026-09' => 0, '2026-10' => 3000, '2026-11' => 4000], app(MasterRevenue::class)->byMonth(2026));
+        $this->assertSame(2, MasterInvoiceImport::query()->latest('id')->first()->rows_count);
     }
 
     public function test_a_file_that_is_not_an_invoice_is_refused(): void

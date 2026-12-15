@@ -9,13 +9,13 @@
 @endphp
 @section('content')
 <h1>Fatture Optima (fatturato del Master)</h1>
-<p>Carica l'invito a fatturare che Optima manda a Effepi ogni mese (lo stesso formato di "Effepi Telefonia.xlsx": DEALER, IdCtr, TipoCtr, # SIM, Totale a Ctr, Note). La somma degli inviti dal 1° gennaio è il fatturato del Master che vedi in Panoramica. Gli storni (righe negative) restano in negativo.</p>
+<p>Carica l'invito a fatturare che Optima manda a Effepi ogni mese (lo stesso formato di "Effepi Telefonia.xlsx": DEALER, IdCtr, TipoCtr, # SIM, Totale a Ctr, Note). Ogni riga finisce da sola nel mese della sua DataStipula, anche se l'invito contiene contratti di mesi diversi; le righe già caricate con un invito precedente vengono saltate, quindi puoi ricaricare un file senza raddoppiare gli importi. La somma dal 1° gennaio è il fatturato del Master che vedi in Panoramica. Gli storni (righe negative) restano in negativo, nel mese di stipula del contratto stornato.</p>
 
 <div class="ef-cols3 ef-block">
     <div class="ef-card">
         <div class="ef-label">Fatturato dal 1° gennaio {{ $year }}</div>
         <p class="ef-kpi ef-kpi--good">{{ $eur($ytd['total']) }}</p>
-        <div class="ef-muted">@if ($ytd['last_month']) fino all'invito di {{ $ytd['last_month']->translatedFormat('F Y') }} @else nessun invito caricato per il {{ $year }} @endif</div>
+        <div class="ef-muted">@if ($ytd['last_month']) contratti stipulati fino a {{ $ytd['last_month']->translatedFormat('F Y') }} @else nessun invito caricato per il {{ $year }} @endif</div>
     </div>
     <div class="ef-card">
         <div class="ef-label">Stesso periodo {{ $year - 1 }}</div>
@@ -38,13 +38,10 @@
             @error('file')<div class="ef-muted" style="color:var(--red)">{{ $message }}</div>@enderror
         </div>
         <div class="ef-field">
-            <label for="month">Mese dell'invito</label>
-            <input class="ef-input" id="month" type="month" name="month" value="{{ old('month', now()->subMonth()->format('Y-m')) }}" required>
+            <label for="month">Mese dell'invito (facoltativo)</label>
+            <input class="ef-input" id="month" type="month" name="month" value="{{ old('month') }}">
+            <div class="ef-muted">Serve solo come promemoria nell'elenco e per le righe senza DataStipula. Se lo lasci vuoto si usa il mese di stipula più recente del file.</div>
             @error('month')<div class="ef-muted" style="color:var(--red)">{{ $message }}</div>@enderror
-        </div>
-        <div class="ef-field">
-            <label><input type="checkbox" name="replace" value="1" checked> Sostituisci gli inviti già caricati per questo mese</label>
-            <div class="ef-muted">Toglila solo se Optima manda più inviti nello stesso mese (per esempio i bonus).</div>
         </div>
     </div>
     <button class="ef-btn" type="submit">Importa</button>
@@ -71,12 +68,13 @@
             <div class="ef-empty">Nessun invito caricato.</div>
         @else
         <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--cards">
-            <thead><tr><th>Mese</th><th>File</th><th>Righe</th><th>Totale</th><th>Caricato</th><th></th></tr></thead>
+            <thead><tr><th>Invito</th><th>File</th><th>Righe</th><th>Totale</th><th>Mesi di stipula</th><th>Caricato</th><th></th></tr></thead>
             <tbody>
             @foreach ($imports as $i)
                 <tr><td>{{ ucfirst($i->month->translatedFormat('F Y')) }}</td><td>{{ $i->filename }}</td><td>{{ $i->rows_count }}</td><td>{{ $eur($i->total_cents) }}</td>
+                    <td>{{ ($split[$i->id] ?? collect())->map(fn ($r) => \Illuminate\Support\Carbon::parse($r->month)->translatedFormat('M Y').' '.$eur((int) $r->total))->implode(' · ') }}</td>
                     <td>{{ $i->created_at?->format('d/m/Y') }} · {{ $i->user?->name }}</td>
-                    <td><form method="post" action="{{ route('manager.invoices.destroy', $i) }}" data-confirm="Eliminare l'invito di {{ $i->month->translatedFormat('F Y') }}? Il fatturato del mese verrà ricalcolato.">@csrf<button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Elimina</button></form></td></tr>
+                    <td><form method="post" action="{{ route('manager.invoices.destroy', $i) }}" data-confirm="Eliminare l'invito {{ $i->filename }}? Le sue righe escono da tutti i mesi in cui erano state messe.">@csrf<button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Elimina</button></form></td></tr>
             @endforeach
             </tbody>
         </table></div>

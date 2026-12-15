@@ -21,21 +21,31 @@ class MasterInvoiceImporter
 {
     public const REQUIRED = ['DEALER', 'IdCtr', 'TipoCtr', 'Totale a Ctr'];
 
-    public function import(string $path, string $filename, Carbon $month, User $user, bool $replace = true): MasterInvoiceImport
+    /**
+     * Ogni riga va nel mese della sua DataStipula (la data che fa fede, come nel ReportDealer):
+     * un invito con contratti di settembre e ottobre li distribuisce da solo nei due mesi.
+     * Le righe già caricate con un invito precedente (stesso contratto, tipo, importo e nota) si saltano,
+     * così ricaricare lo stesso file o un invito che si sovrappone non raddoppia il fatturato.
+     * Il mese dell'import è solo informativo: il più recente tra le DataStipula, se non indicato.
+     */
+    public function import(string $path, string $filename, ?Carbon $month, User $user): MasterInvoiceImport
     {
         $rows = $this->read($path);
         if (! $rows) {
             throw new RuntimeException('Il file non contiene righe.');
         }
-        $month = $month->copy()->startOfMonth();
+        $latest = collect($rows)->pluck('signed_at')->filter()->max();
+        $month = ($month ?? ($latest ? Carbon::parse($latest) : now()->subMonth()))->copy()->startOfMonth();
 
-        return DB::transaction(function () use ($rows, $filename, $month, $user, $replace) {
-            if ($replace) {
-                MasterInvoiceImport::query()->where('month', $month->toDateString())->get()->each->delete();
-            }
-            $import = MasterInvoiceImport::query()->create([
-                'month' => $month->toDateString(), 'filename' => $filename, 'user_id' => $user->id,
-            ]);
+        return DB::transaction(function () use ($rows, $filename, $month, $user) {
+            // Righe già presenti, contate per chiave: una riga uguale nel file nuovo consuma un'occorrenza.
+            $existing = [];
+            DB::table('master_invoice_rows')
+                ->whereIn('contract_id', array_values(array_unique(array_filter(array_column($rows, 'contract_id')))))
+                ->get()->each(function ($r) use (&$existing) {
+                    $key = self::key((array) $r);
+                    $existing[$key] = ($existing[$key] ?? 0) + 1;
+                });
 
             // Dealer: prima dal contratto già importato col ReportDealer, poi dal nome.
             $byContract = ProductionRow::query()->whereIn('contract_id', array_filter(array_column($rows, 'contract_id')))
@@ -44,25 +54,53 @@ class MasterInvoiceImporter
                 ->mapWithKeys(fn ($d) => [Str::lower(trim($d->business_name)) => $d->id]);
 
             $total = 0;
+            $skipped = 0;
+            $undated = 0;
             $insert = [];
             foreach ($rows as $r) {
+                $key = self::key($r);
+                if (($existing[$key] ?? 0) > 0) {
+                    $existing[$key]--;
+                    $skipped++;
+
+                    continue;
+                }
+                $undated += $r['signed_at'] ? 0 : 1;
                 [$type, $consumer] = ProductionImporter::classifyService($r['contract_type']);
                 $insert[] = $r + [
-                    'master_invoice_import_id' => $import->id,
-                    'month' => $month->toDateString(),
+                    'month' => $r['signed_at'] ? Carbon::parse($r['signed_at'])->startOfMonth()->toDateString() : $month->toDateString(),
                     'dealer_id' => $byContract[$r['contract_id']] ?? $byName[Str::lower($r['dealer_name'])] ?? null,
                     'service_type' => in_array($type, ['sim', 'luce', 'gas', 'fibra'], true) ? $type : 'altro',
                     'is_consumer' => $r['is_consumer'] ?? $consumer,
                 ];
                 $total += $r['amount_cents'];
             }
-            foreach (array_chunk($insert, 500) as $chunk) {
-                DB::table('master_invoice_rows')->insert($chunk);
+            if (! $insert) {
+                throw new RuntimeException('Tutte le '.$skipped.' righe del file erano già state caricate: nessuna modifica.');
             }
-            $import->update(['rows_count' => count($insert), 'total_cents' => $total]);
+
+            $import = MasterInvoiceImport::query()->create([
+                'month' => $month->toDateString(), 'filename' => $filename, 'user_id' => $user->id,
+                'rows_count' => count($insert), 'total_cents' => $total,
+            ]);
+            foreach (array_chunk($insert, 500) as $chunk) {
+                DB::table('master_invoice_rows')->insert(array_map(fn ($row) => $row + ['master_invoice_import_id' => $import->id], $chunk));
+            }
+            $import->skipped = $skipped;
+            $import->undated = $undated;
 
             return $import;
         });
+    }
+
+    /** Chiave per riconoscere una riga già caricata: contratto, tipo, data, importo e nota (gli storni hanno nota e segno diversi). */
+    public static function key(array $row): string
+    {
+        return implode('|', [
+            $row['contract_id'] ?? '', Str::upper((string) ($row['contract_type'] ?? '')),
+            substr((string) ($row['signed_at'] ?? ''), 0, 10), (int) ($row['amount_cents'] ?? 0),
+            Str::lower(trim((string) ($row['note'] ?? ''))),
+        ]);
     }
 
     /**
