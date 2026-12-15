@@ -10,6 +10,6 @@ class OrderItem extends Model
 
     protected function casts(): array
     {
-        return ['unit_price' => 'decimal:2', 'amount' => 'decimal:2'];
+        return ['unit_price' => 'decimal:2', 'amount' => 'decimal:2', 'cost' => 'decimal:2', 'agent_margin' => 'decimal:2'];
     }
 }

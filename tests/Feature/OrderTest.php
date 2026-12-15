@@ -6,6 +6,7 @@ use App\Mail\OrderPlacedMail;
 use App\Models\Agent;
 use App\Models\Dealer;
 use App\Models\Order;
+use App\Models\OtherOperator;
 use App\Models\Promo;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -105,11 +106,18 @@ class OrderTest extends TestCase
     public function test_other_operators_order(): void
     {
         $this->actingAs($this->dealerUser)
-            ->post('/ordini/nuovo/sim', $this->payload(['packages' => [0 => 50, 1 => 0, 2 => 200, 3 => 0, 4 => 0]]))->assertRedirect();
+            ->post('/ordini/nuovo/sim', $this->payload(['packages' => [
+                OtherOperator::query()->where('name', 'Daily Telecom')->value('id') => 50,
+                OtherOperator::query()->where('name', 'E-mobile')->value('id') => 200,
+                OtherOperator::query()->where('name', 'Iliad')->value('id') => 0,
+            ]]))->assertRedirect();
         $order = Order::query()->with('items')->sole();
         $this->assertCount(2, $order->items);
         $this->assertSame('8.00', $order->shipping_cost);
         $this->assertSame('2158.00', $order->total); // 50 × 9,00 + 200 × 8,50 + 8
+        // Costo Effepi e margine agente restano sulla riga per i conteggi.
+        $this->assertSame('325.00', $order->items[0]->cost);
+        $this->assertSame('200.00', $order->items[1]->agent_margin);
     }
 
     public function test_promo_order_uses_the_promo_price_and_refuses_expired_promos(): void

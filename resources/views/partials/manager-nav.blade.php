@@ -16,13 +16,14 @@
         ['Vendite', [
             ['Ordini', 'manager.orders', 'manager.orders*'],
             ['Promo Dedicate', 'manager.promos', 'manager.promos*'],
+            ['Listino altri operatori', 'manager.other-operators', 'manager.other-operators*'],
         ]],
         ['Produzione e compensi', [
             ['Produzione', 'production.index', 'production.*'],
             ['Import', 'manager.production.import', 'manager.production.*'],
             ['Fatture Optima', 'manager.invoices', 'manager.invoices*'],
             ['Target', 'manager.targets', 'manager.targets*'],
-            ['Compensi dealer', 'manager.plan', 'manager.plan*'],
+            ['Compensi dealer Optima', 'manager.plan', 'manager.plan*'],
             ['Compensi agenti', 'manager.agent-plan', 'manager.agent-plan*'],
             ['Gare', 'contests.index', 'contests.*'],
         ]],

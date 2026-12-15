@@ -28,6 +28,7 @@
 @if ($res['month']->month % 3 === 0)
 <div class="ef-order-line"><span>Premio produzione trimestrale</span><strong>{{ $res['quarterly'] ? $eur($res['quarterly']).' (pagato il mese dopo)' : 'non raggiunto' }}</strong></div>
 @endif
+<div class="ef-order-line"><span>SIM altri operatori (ordini del mese)</span><strong>{{ $eur($res['other_operators'] ?? 0) }}</strong></div>
 <div class="ef-order-line"><span>Totale del mese</span><strong class="ef-kpi--good">{{ $eur($res['total']) }}</strong></div>
 @if ($res['missed'] > 0)
 <div class="ef-order-line"><span>Perdi se non raggiungi il target</span><strong class="ef-kpi--risk">{{ $eur($res['missed']) }}</strong></div>

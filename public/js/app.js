@@ -162,8 +162,12 @@
       } else if (type === 'altri_operatori') {
         var any = false;
         order.querySelectorAll('[data-package]').forEach(function (sel) {
-          var pieces = parseInt(sel.value, 10) || 0, i = sel.dataset.package, tiers = P.sim_altri.prices[sel.dataset.operator];
-          var price = tiers && P.sim_altri.quantities.indexOf(pieces) !== -1 ? (pieces > P.sim_altri.min_quantity ? tiers[1] : tiers[0]) : 0;
+          var pieces = parseInt(sel.value, 10) || 0, i = sel.dataset.package, price = 0;
+          var op = (P.sim_altri.operators || []).filter(function (o) { return String(o.id) === String(i); })[0];
+          // Scaglione: il più alto con "da" <= pezzi; il suo prezzo vale per tutte le SIM del pacchetto.
+          if (op && op.quantities.indexOf(pieces) !== -1) {
+            op.tiers.forEach(function (t, k) { if (k === 0 || t.min <= pieces) price = t.price; });
+          }
           if (pieces && price) { any = true; out('package-unit-' + i, euro(price)); out('package-cost-' + i, euro(pieces * price)); total += pieces * price; }
           else { out('package-unit-' + i, '–'); out('package-cost-' + i, euro(0)); }
         });

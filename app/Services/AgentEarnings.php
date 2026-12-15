@@ -3,6 +3,8 @@
 namespace App\Services;
 
 use App\Models\Agent;
+use App\Models\Order;
+use App\Models\OtherOperator;
 use App\Models\Target;
 use Illuminate\Support\Carbon;
 
@@ -11,10 +13,11 @@ use Illuminate\Support\Carbon;
  * fisso + provvigioni a pezzo (fascia per prodotto in base al target del mese, applicata a tutti i pezzi)
  * + bonus se tutti i target sono al 100% + premio trimestrale se il 100% è raggiunto nei 3 mesi del trimestre.
  * I pezzi sono le attivazioni dei dealer del suo portafoglio (ReportDealer, data di stipula). Importi in centesimi.
+ * In più il margine sulle SIM altri operatori ordinate dai suoi dealer (o da lui per loro) nel mese dell'ordine.
  */
 class AgentEarnings
 {
-    public function __construct(private readonly ProductionReport $report) {}
+    public function __construct(private readonly ProductionReport $report, private readonly OrderPricing $pricing) {}
 
     /**
      * @return array{month: Carbon, done: array<string,int>, target: array<string,?int>, percent: array<string,?float>,
@@ -52,6 +55,7 @@ class AgentEarnings
         $bonus = $allMet ? (int) round($plan['bonus'] * 100) : 0;
         $quarterly = $this->quarterly($agent, $month, $plan, $allMet);
         $sum = array_sum($commissions);
+        $others = $this->otherOperators($agent, $month);
 
         return [
             'month' => $month,
@@ -63,7 +67,8 @@ class AgentEarnings
             'fixed' => $fixed,
             'bonus' => $bonus,
             'quarterly' => $quarterly,
-            'total' => $fixed + $sum + $bonus + $quarterly,
+            'other_operators' => $others,
+            'total' => $fixed + $sum + $bonus + $quarterly + $others,
             'all_targets_met' => $allMet,
             'has_target' => $target !== null,
             // "Quanto perdi se non raggiungi l'obiettivo": provvigioni alla fascia del 100% e bonus mancanti.
@@ -87,6 +92,28 @@ class AgentEarnings
         }
 
         return ['total' => array_sum(array_column($months, 'total')), 'months' => $months];
+    }
+
+    /** Margine agente sulle SIM altri operatori degli ordini del mese (valore salvato sulla riga, o listino attuale per gli ordini vecchi). */
+    private function otherOperators(Agent $agent, Carbon $month): int
+    {
+        $orders = Order::query()->where('agent_id', $agent->id)->where('type', 'altri_operatori')
+            ->whereDate('order_date', '>=', $month->toDateString())->whereDate('order_date', '<=', $month->copy()->endOfMonth()->toDateString())
+            ->with('items')->get();
+        if ($orders->isEmpty()) {
+            return 0;
+        }
+        $operators = OtherOperator::query()->with('tiers')->get();
+        $sum = 0.0;
+        foreach ($orders->flatMap->items as $item) {
+            if ($item->agent_margin !== null) {
+                $sum += (float) $item->agent_margin;
+            } elseif ($op = $operators->first(fn ($o) => $o->id === $item->other_operator_id || str_starts_with($item->description, 'SIM '.$o->name.' '))) {
+                $sum += $this->pricing->otherOperatorMargins($op, (int) $item->quantity)['agent_margin'];
+            }
+        }
+
+        return (int) round($sum * 100);
     }
 
     /** Pezzi del mese: SIM, luce + gas, fibra attive e dealer produttivi del portafoglio. */

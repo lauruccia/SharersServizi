@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Order;
+use App\Models\OtherOperator;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 
@@ -19,7 +20,7 @@ class OtherOperatorsReport
      */
     public function build(User $user, Carbon $from, Carbon $to): array
     {
-        $operators = config('effepi.pricing.sim_altri.operators');
+        $operators = OtherOperator::query()->with('tiers')->get();
         $empty = ['pieces' => 0, 'amount' => 0, 'cost' => 0, 'agent_margin' => 0, 'orders' => 0];
         $out = ['totals' => $empty, 'brands' => [], 'dealers' => [], 'agents' => []];
 
@@ -32,11 +33,16 @@ class OtherOperatorsReport
             $agent = $order->agent?->user?->name ?? ($order->agent_name ?: 'Senza agente');
             $out['totals']['orders']++;
             foreach ($order->items as $item) {
-                $operator = collect($operators)->first(fn ($op) => str_starts_with($item->description, 'SIM '.$op.' '));
+                $op = $item->other_operator_id ? $operators->firstWhere('id', $item->other_operator_id)
+                    : $operators->first(fn ($o) => str_starts_with($item->description, 'SIM '.$o->name.' '));
+                $operator = $op?->name ?? self::nameFromDescription($item->description);
                 if (! $operator) {
                     continue;
                 }
-                $m = $this->pricing->otherOperatorMargins($operator, (int) $item->quantity);
+                // Costo e margine salvati sulla riga al momento dell'ordine; per gli ordini più vecchi, il listino attuale.
+                $m = $item->cost !== null
+                    ? ['cost' => (float) $item->cost, 'agent_margin' => (float) $item->agent_margin]
+                    : ($op ? $this->pricing->otherOperatorMargins($op, (int) $item->quantity) : ['cost' => 0, 'agent_margin' => 0]);
                 $add = ['pieces' => (int) $item->quantity, 'amount' => (int) round($item->amount * 100),
                     'cost' => (int) round($m['cost'] * 100), 'agent_margin' => (int) round($m['agent_margin'] * 100)];
                 foreach ([['totals', null], ['brands', $operator], ['dealers', $dealer], ['agents', $agent]] as [$bucket, $key]) {
@@ -57,5 +63,11 @@ class OtherOperatorsReport
         }
 
         return $out;
+    }
+
+    /** "SIM Iliad (pacchetto da 50 pezzi)" → "Iliad", per le righe di un operatore poi eliminato dal listino. */
+    private static function nameFromDescription(string $description): ?string
+    {
+        return preg_match('/^SIM (.+) \(pacchetto da/', $description, $m) ? $m[1] : null;
     }
 }

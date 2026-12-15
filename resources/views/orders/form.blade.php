@@ -6,7 +6,10 @@
     // ?dealer=ID arriva dal pulsante "Ordina" nella tabella dell'agente: vale solo se il dealer è tra quelli ordinabili.
     $selected = $dealers->firstWhere('id', (int) old('dealer_id', request()->query('dealer', $first->id))) ?? $first;
     $pricing = config('effepi.pricing');
+    // Listino altri operatori dal back office: nel browser vanno solo i prezzi al dealer.
+    $pricing['sim_altri']['operators'] = $type === 'altri_operatori' ? \App\Models\OtherOperator::forBrowser() : [];
     $euro = fn ($v) => number_format($v, 2, ',', '.').' €';
+    $tierText = fn (array $op) => collect($op['tiers'])->map(fn ($t, $i) => ($i === 0 ? '' : 'da '.$t['min'].' pz ').$euro($t['price']))->implode(', ');
 @endphp
 
 @section('content')
@@ -90,27 +93,30 @@
         <p class="ef-muted" style="text-align:right">{{ $euro($pricing['sim_optima']['shipping']) }} con le SIM, non soggetto a IVA ai sensi dell'art. 74 DPR 633/72. Nessuna spedizione per il solo plafond.</p>
 
     @elseif ($type === 'altri_operatori')
-        <p class="ef-muted">Ordine minimo {{ $pricing['sim_altri']['min_quantity'] }} SIM per operatore. Prezzi per SIM:
-            @foreach ($pricing['sim_altri']['operators'] as $operator)
-                {{ $operator }} {{ $euro($pricing['sim_altri']['prices'][$operator][0]) }} ({{ $pricing['sim_altri']['min_quantity'] }} pz), {{ $euro($pricing['sim_altri']['prices'][$operator][1]) }} (oltre)@if (! $loop->last) · @endif
+        <p class="ef-muted">Scegli il pacchetto per ogni operatore che ti serve. Prezzi per SIM:
+            @foreach ($pricing['sim_altri']['operators'] as $op)
+                {{ $op['name'] }} {{ $tierText($op) }}@if (! $loop->last) · @endif
             @endforeach.
-            {{ config('effepi.vat_note_art74') }}</p>
-        @foreach ($pricing['sim_altri']['operators'] as $i => $operator)
+            Il prezzo dello scaglione vale per tutte le SIM del pacchetto. {{ config('effepi.vat_note_art74') }}</p>
+        @forelse ($pricing['sim_altri']['operators'] as $op)
+            @php($i = $op['id'])
             <fieldset class="ef-fieldset">
-                <legend>{{ $operator }}</legend>
+                <legend>{{ $op['name'] }}</legend>
                 <div class="ef-order-row">
                     <div class="ef-field">
                         <label for="package-{{ $i }}">Pacchetto</label>
-                        <select class="ef-input" id="package-{{ $i }}" name="packages[{{ $i }}]" data-calc data-package="{{ $i }}" data-operator="{{ $operator }}">
+                        <select class="ef-input" id="package-{{ $i }}" name="packages[{{ $i }}]" data-calc data-package="{{ $i }}">
                             <option value="0">Nessuno</option>
-                            @foreach ($pricing['sim_altri']['quantities'] as $pieces)<option value="{{ $pieces }}" @selected((int) old("packages.$i") === $pieces)>{{ $pieces }} pezzi</option>@endforeach
+                            @foreach ($op['quantities'] as $pieces)<option value="{{ $pieces }}" @selected((int) old("packages.$i") === $pieces)>{{ $pieces }} pezzi</option>@endforeach
                         </select>
                     </div>
                     <div><div class="ef-label">Prezzo per SIM</div><div class="ef-order-val" data-out="package-unit-{{ $i }}">–</div></div>
                     <div><div class="ef-label">Costo</div><div class="ef-order-val" data-out="package-cost-{{ $i }}">0,00 €</div></div>
                 </div>
             </fieldset>
-        @endforeach
+        @empty
+            <div class="ef-alert ef-alert--warn">In questo momento non ci sono operatori ordinabili.</div>
+        @endforelse
         <div class="ef-order-line"><span>Spese di trasporto</span><strong data-out="shipping">0,00 €</strong></div>
         <p class="ef-muted" style="text-align:right">{{ $euro($pricing['sim_altri']['shipping']) }} per ordine (articolo {{ $pricing['sim_altri']['shipping_code'] }}), non soggetto a IVA ai sensi dell'art. 74 DPR 633/72.</p>
 

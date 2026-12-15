@@ -2,12 +2,16 @@
 
 namespace Tests\Unit;
 
+use App\Models\OtherOperator;
 use App\Services\OrderPricing;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use InvalidArgumentException;
 use Tests\TestCase;
 
 class OrderPricingTest extends TestCase
 {
+    use RefreshDatabase;
+
     private OrderPricing $pricing;
 
     protected function setUp(): void
@@ -51,31 +55,45 @@ class OrderPricingTest extends TestCase
         $this->assertSame(96.0 + 150.0 + 6.0, $this->pricing->optimaOrder(100, 60)['total']);
     }
 
+    private function op(string $name): int
+    {
+        return (int) OtherOperator::query()->where('name', $name)->value('id');
+    }
+
     public function test_other_operators_packages_and_fixed_shipping(): void
     {
-        // 50 pz al prezzo minimo, oltre 50 al prezzo ridotto, Iliad e 1mobile con il loro listino.
-        $order = $this->pricing->otherOperatorsOrder(['Daily Telecom' => 50, 'Italia Power' => 100, 'E-mobile' => 0, 'Iliad' => 75, '1mobile' => 50]);
+        // Listino di partenza: da 1 pz il prezzo pieno, da 51 il prezzo ridotto, su tutte le SIM del pacchetto.
+        $order = $this->pricing->otherOperatorsOrder([
+            $this->op('Daily Telecom') => 50, $this->op('Italia Power') => 100, $this->op('E-mobile') => 0, $this->op('Iliad') => 75, $this->op('1mobile') => 50,
+        ]);
         $this->assertSame(450.0 + 850.0 + 900.0 + 250.0 + 8.0, $order['total']);
         $this->assertCount(4, $order['lines']);
         $this->assertSame(12.0, $order['lines'][2]['unit_price']);
-        $this->assertSame(4.5, $this->pricing->otherOperatorUnitPrice('1mobile', 150));
+        $this->assertSame(['cost' => 325.0, 'agent_margin' => 50.0], $this->pricing->otherOperatorMargins(OtherOperator::query()->find($this->op('Daily Telecom')), 50));
+        $this->assertSame(['cost' => 350.0, 'agent_margin' => 50.0], $this->pricing->otherOperatorMargins(OtherOperator::query()->find($this->op('1mobile')), 100));
     }
 
-    public function test_other_operators_refuse_orders_under_the_minimum(): void
+    public function test_other_operators_refuse_packages_not_in_the_list(): void
     {
         $this->expectException(InvalidArgumentException::class);
-        $this->pricing->otherOperatorsOrder(['Daily Telecom' => 30]);
+        $this->pricing->otherOperatorsOrder([$this->op('Daily Telecom') => 60]);
     }
 
-    public function test_other_operators_refuse_unknown_packages(): void
+    public function test_other_operators_refuse_disabled_operators(): void
     {
+        OtherOperator::query()->where('name', 'Iliad')->update(['active' => false]);
         $this->expectException(InvalidArgumentException::class);
-        $this->pricing->otherOperatorsOrder(['Daily Telecom' => 60]);
+        $this->pricing->otherOperatorsOrder([$this->op('Iliad') => 50]);
     }
 
-    public function test_other_operators_margins_for_back_office(): void
+    public function test_any_number_of_tiers(): void
     {
-        $this->assertSame(['cost' => 325.0, 'agent_margin' => 50.0], $this->pricing->otherOperatorMargins('Daily Telecom', 50));
-        $this->assertSame(['cost' => 350.0, 'agent_margin' => 50.0], $this->pricing->otherOperatorMargins('1mobile', 100));
+        $op = OtherOperator::query()->create(['name' => 'Nuovo', 'quantities' => '10, 20, 30']);
+        $op->tiers()->createMany([
+            ['min_qty' => 1, 'price' => 5], ['min_qty' => 20, 'price' => 4], ['min_qty' => 30, 'price' => 3.5],
+        ]);
+        foreach ([10 => 5.0, 20 => 4.0, 30 => 3.5] as $pieces => $price) {
+            $this->assertSame($price, $this->pricing->otherOperatorsOrder([$op->id => $pieces])['lines'][0]['unit_price']);
+        }
     }
 }

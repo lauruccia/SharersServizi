@@ -17,6 +17,7 @@ use App\Http\Controllers\Manager\MaintenanceController;
 use App\Http\Controllers\Manager\MasterInvoiceController;
 use App\Http\Controllers\Manager\NetworkController;
 use App\Http\Controllers\Manager\OrderController as ManagerOrderController;
+use App\Http\Controllers\Manager\OtherOperatorController;
 use App\Http\Controllers\Manager\ProductionImportController;
 use App\Http\Controllers\Manager\ProductionRowController;
 use App\Http\Controllers\Manager\PromoController;
@@ -180,6 +181,10 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/compensi-agenti', [AgentPlanController::class, 'index'])->name('agent-plan');
         Route::post('/compensi-agenti', [AgentPlanController::class, 'update'])->name('agent-plan.update');
         Route::get('/compensi-agenti/{agent}', [AgentPlanController::class, 'show'])->whereNumber('agent')->name('agent-plan.show');
+        Route::get('/altri-operatori', [OtherOperatorController::class, 'index'])->name('other-operators');
+        Route::post('/altri-operatori', [OtherOperatorController::class, 'store'])->name('other-operators.store');
+        Route::post('/altri-operatori/{operator}', [OtherOperatorController::class, 'update'])->whereNumber('operator')->name('other-operators.update');
+        Route::post('/altri-operatori/{operator}/elimina', [OtherOperatorController::class, 'destroy'])->whereNumber('operator')->name('other-operators.destroy');
         Route::get('/compensi', [CommissionPlanController::class, 'index'])->name('plan');
         Route::post('/compensi', [CommissionPlanController::class, 'update'])->name('plan.update');
         Route::post('/gare', [ContestController::class, 'store'])->name('contests.store');

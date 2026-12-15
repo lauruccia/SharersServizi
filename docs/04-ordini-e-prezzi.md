@@ -31,8 +31,14 @@ solo plafond.
 
 ## 2. Ordine SIM altri operatori (p. 18)
 
-Listino aggiornato dal cliente l'11/12/2026 (Panoramica.docx). Cinque operatori, **ordine minimo 50 SIM** per operatore,
-pacchetti da 50, 75, 100, 150, 200 pezzi:
+Dal 15/12/2026 il listino si gestisce dal back office (menu Vendite → **Listino altri operatori**, tabelle
+`other_operators` e `other_operator_tiers`): quanti operatori e quanti scaglioni si vuole. Per ogni operatore: pacchetti
+ordinabili e scaglioni "da N pezzi" con prezzo al dealer, costo Effepi e margine agente; vale lo scaglione più alto con
+"da" ≤ pezzi dell'operatore nell'ordine, su tutte le SIM del pacchetto. Sulla riga d'ordine restano `other_operator_id`,
+`cost` e `agent_margin` del momento: il margine entra nei compensi dell'agente del dealer (mese dell'ordine).
+Un operatore con ordini non si elimina, si disattiva.
+
+Listino di partenza (cliente, 11/12/2026, Panoramica.docx), pacchetti da 50, 75, 100, 150, 200 pezzi:
 
 | Operatore | 50 pz | oltre 50 | Costo Effepi | Margine agente (50 / oltre) |
 |---|---|---|---|---|
@@ -43,8 +49,8 @@ pacchetti da 50, 75, 100, 150, 200 pezzi:
 | 1mobile | 5,00 € | 4,50 € | 3,50 € | 1,00 / 0,50 € |
 
 Trasporto: **8,00 € per ordine** (articolo NS74). Non soggetto a IVA (art. 74).
-Costo Effepi e margine agente stanno in `config('effepi.margins')`, mai nel browser del dealer: servono ai report del back office
-(Panoramica → Altri operatori mobile).
+Costo Effepi e margine agente non vanno mai nel browser del dealer (`OtherOperator::forBrowser()` manda solo i prezzi):
+servono ai report del back office (Panoramica → Altri operatori mobile) e ai compensi agenti.
 ⚠️ Da confermare: la fascia "oltre 50" si conta sui pezzi del singolo operatore (così è implementato); 1mobile oltre 50 = 4,50 €
 (nel documento "4.5.00").
 

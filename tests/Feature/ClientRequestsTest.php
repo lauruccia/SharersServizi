@@ -6,6 +6,7 @@ use App\Models\Agent;
 use App\Models\Dealer;
 use App\Models\MasterInvoiceImport;
 use App\Models\Order;
+use App\Models\OtherOperator;
 use App\Models\ProductionRow;
 use App\Models\Target;
 use App\Models\User;
@@ -290,7 +291,7 @@ class ClientRequestsTest extends TestCase
         $this->actingAs($this->admin)->post('/ordini/nuovo/sim', [
             'dealer_id' => $this->dealer->id, 'business_name' => 'Negozio Uno', 'delivery_address' => 'Via Roma 1',
             'customer_email' => 'negozio@example.com', 'order_date' => now()->toDateString(), 'payment_method' => 'bonifico',
-            'packages' => [0 => 0, 1 => 0, 2 => 0, 3 => 50, 4 => 0],
+            'packages' => [OtherOperator::query()->where('name', 'Iliad')->value('id') => 50],
         ])->assertRedirect();
         $order = Order::query()->sole();
         $this->assertSame($this->agent->id, $order->agent_id);

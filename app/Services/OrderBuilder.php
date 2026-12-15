@@ -51,15 +51,13 @@ class OrderBuilder
 
     private function otherOperators(array $input): array
     {
-        $operators = config('effepi.pricing.sim_altri.operators');
-        $packages = [];
-        foreach ($operators as $i => $operator) {
-            $packages[$operator] = (int) ($input['packages'][$i] ?? 0);
-        }
+        $packages = array_map('intval', (array) ($input['packages'] ?? []));
         $calc = $this->pricing->otherOperatorsOrder($packages);
+        // Costo Effepi e margine agente restano sulla riga: i conteggi non cambiano se poi cambia il listino.
         $items = array_map(fn (array $l) => [
             'description' => 'SIM '.$l['operator'].' (pacchetto da '.$l['quantity'].' pezzi)',
             'quantity' => $l['quantity'], 'unit_price' => $l['unit_price'], 'amount' => $l['cost'],
+            'other_operator_id' => $l['operator_id'], 'cost' => $l['effepi_cost'], 'agent_margin' => $l['agent_margin'],
         ], $calc['lines']);
 
         return ['items' => $items, 'shipping' => $calc['shipping'], 'total' => $calc['total'], 'vat_note' => config('effepi.vat_note_art74'), 'goods_type' => null];

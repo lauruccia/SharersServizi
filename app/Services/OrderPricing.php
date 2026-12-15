@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\OtherOperator;
 use InvalidArgumentException;
 
 /**
@@ -56,55 +57,59 @@ class OrderPricing
     }
 
     /**
-     * SIM altri operatori: per ogni operatore almeno 50 pezzi; prezzo "50 pz" per l'ordine minimo,
-     * prezzo "oltre 50" per i pacchetti più grandi. Trasporto fisso per ordine (articolo NS74).
+     * SIM altri operatori: listino gestito dal back office (pagina "Altri operatori").
+     * Per ogni operatore si sceglie uno dei pacchetti previsti; lo scaglione si conta sui pezzi
+     * di quell'operatore e il suo prezzo vale per tutte le SIM della riga. Trasporto fisso per ordine (articolo NS74).
      *
-     * @param  array<string, int>  $packages  operatore => pezzi
+     * @param  array<int|string, int>  $packages  id operatore => pezzi
      */
     public function otherOperatorsOrder(array $packages): array
     {
-        $cfg = config('effepi.pricing.sim_altri');
+        $operators = OtherOperator::query()->active()->ordered()->with('tiers')->get()->keyBy('id');
         $lines = [];
-        foreach ($packages as $operator => $pieces) {
+        foreach ($packages as $id => $pieces) {
+            $pieces = (int) $pieces;
             if (! $pieces) {
                 continue;
             }
-            if (! in_array($operator, $cfg['operators'], true) || ! in_array($pieces, $cfg['quantities'], true)) {
-                throw new InvalidArgumentException("Pacchetto non valido: l'ordine minimo è di {$cfg['min_quantity']} SIM per operatore.");
+            $operator = $operators->get((int) $id);
+            if (! $operator) {
+                throw new InvalidArgumentException('Operatore non più disponibile: ricarica la pagina e riprova.');
             }
-            $unit = $this->otherOperatorUnitPrice($operator, $pieces);
-            $lines[] = ['operator' => $operator, 'quantity' => $pieces, 'unit_price' => $unit, 'cost' => round($pieces * $unit, 2)];
+            if (! in_array($pieces, $operator->quantityList(), true)) {
+                throw new InvalidArgumentException("Pacchetto non valido per {$operator->name}: scegli tra ".implode(', ', $operator->quantityList()).' SIM.');
+            }
+            $tier = $operator->tierFor($pieces);
+            if (! $tier) {
+                throw new InvalidArgumentException("Per {$operator->name} manca il listino: avvisa il back office.");
+            }
+            $lines[] = [
+                'operator_id' => $operator->id, 'operator' => $operator->name, 'quantity' => $pieces,
+                'unit_price' => (float) $tier->price, 'cost' => round($pieces * $tier->price, 2),
+                'effepi_cost' => round($pieces * $tier->cost, 2), 'agent_margin' => round($pieces * $tier->agent_margin, 2),
+            ];
         }
         if (! $lines) {
             throw new InvalidArgumentException('Scegli almeno un pacchetto.');
         }
-        $shipping = (float) $cfg['shipping'];
+        $shipping = (float) config('effepi.pricing.sim_altri.shipping');
 
         return ['lines' => $lines, 'shipping' => $shipping, 'total' => round(array_sum(array_column($lines, 'cost')) + $shipping, 2)];
     }
 
-    /** Prezzo al dealer per SIM: fascia "50 pz" fino al minimo, "oltre 50" sopra. */
-    public function otherOperatorUnitPrice(string $operator, int $pieces): float
-    {
-        $cfg = config('effepi.pricing.sim_altri');
-        [$atMinimum, $over] = $cfg['prices'][$operator];
-
-        return (float) ($pieces > $cfg['min_quantity'] ? $over : $atMinimum);
-    }
-
     /**
-     * Costo d'acquisto Effepi e margine dell'agente per una riga (solo back office).
+     * Costo d'acquisto Effepi e margine dell'agente per una riga (solo back office), col listino attuale.
+     * Serve per gli ordini fatti prima che le righe salvassero questi valori.
      *
      * @return array{cost: float, agent_margin: float}
      */
-    public function otherOperatorMargins(string $operator, int $pieces): array
+    public function otherOperatorMargins(OtherOperator $operator, int $pieces): array
     {
-        $m = config("effepi.margins.sim_altri.$operator");
-        $over = $pieces > config('effepi.pricing.sim_altri.min_quantity');
+        $tier = $operator->tierFor($pieces);
 
         return [
-            'cost' => round($pieces * $m['cost'], 2),
-            'agent_margin' => round($pieces * $m['agent'][$over ? 1 : 0], 2),
+            'cost' => round($pieces * ($tier->cost ?? 0), 2),
+            'agent_margin' => round($pieces * ($tier->agent_margin ?? 0), 2),
         ];
     }
 }
