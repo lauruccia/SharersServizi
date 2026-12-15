@@ -32,10 +32,17 @@ class DashboardController extends Controller
         'fidelity' => 'Punti Fidelity Card',
     ];
 
+    /** Schede visibili: quelle in effepi.hidden_dashboard_tabs restano nel codice ma non si vedono. */
+    public static function tabs(): array
+    {
+        return array_diff_key(self::TABS, array_flip((array) config('effepi.hidden_dashboard_tabs', [])));
+    }
+
     public function index(Request $request, ProductionReport $report, MasterRevenue $revenue, OtherOperatorsReport $others)
     {
-        $tab = array_key_exists($request->query('scheda'), self::TABS) ? $request->query('scheda') : 'optima';
-        $common = ['tab' => $tab, 'tabs' => self::TABS, 'updatedAt' => AreaSummary::lastImportAt()];
+        $tabs = self::tabs();
+        $tab = array_key_exists($request->query('scheda'), $tabs) ? $request->query('scheda') : 'optima';
+        $common = ['tab' => $tab, 'tabs' => $tabs, 'updatedAt' => AreaSummary::lastImportAt()];
 
         if ($tab === 'altri') {
             $from = now()->startOfYear();

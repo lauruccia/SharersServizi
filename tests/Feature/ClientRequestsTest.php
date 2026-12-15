@@ -259,8 +259,16 @@ class ClientRequestsTest extends TestCase
             ->assertSee('Importa fatture')->assertSee('Produttività della rete');
         $this->actingAs($this->admin)->get(route('manager.dashboard', ['scheda' => 'altri']))->assertOk()
             ->assertSee('Iliad')->assertSee('625,00 €')->assertSee('400,00 €')->assertSee('100,00 €'); // costo 50 × 8, margine 50 × 2
-        foreach (['sharers', 'promo', 'fidelity'] as $tab) {
-            $this->actingAs($this->admin)->get(route('manager.dashboard', ['scheda' => $tab]))->assertOk();
+        $this->actingAs($this->admin)->get(route('manager.dashboard', ['scheda' => 'promo']))->assertOk();
+
+        // Sharers e Punti Fidelity Card nascoste: niente scheda, e l'indirizzo diretto torna su Optima.
+        $this->actingAs($this->admin)->get(route('manager.dashboard'))->assertDontSee('Punti Fidelity Card')->assertDontSee('scheda=sharers', false);
+        $this->actingAs($this->admin)->get(route('manager.dashboard', ['scheda' => 'sharers']))->assertOk()->assertDontSee('Sharers: in preparazione');
+
+        // Riattivarle è solo una riga di configurazione.
+        config(['effepi.hidden_dashboard_tabs' => []]);
+        foreach (['sharers', 'fidelity'] as $tab) {
+            $this->actingAs($this->admin)->get(route('manager.dashboard', ['scheda' => $tab]))->assertOk()->assertSee('Punti Fidelity Card');
         }
     }
 

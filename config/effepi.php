@@ -91,6 +91,10 @@ return [
     // Caricamenti dell'anagrafica dealer (kilobyte).
     'upload_max_kb' => 8192,
 
+    // Schede della Panoramica admin nascoste finché mancano i dati (decisione di Laura, 15/12/2026).
+    // Per riattivarle basta togliere la chiave da qui: il codice delle schede è rimasto.
+    'hidden_dashboard_tabs' => ['sharers', 'fidelity'],
+
     // Regole di prezzo degli ordini (docs/04-ordini-e-prezzi.md).
     'pricing' => [
         'plafond' => [
