@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Agent;
+use App\Models\CompensationOperator;
 use App\Models\Dealer;
 use App\Models\Target;
 use App\Models\User;
@@ -14,7 +15,7 @@ use Illuminate\Support\Carbon;
  */
 class BillingInvite
 {
-    public function __construct(private readonly AgentEarnings $earnings, private readonly ProductionReport $report) {}
+    public function __construct(private readonly AgentEarnings $earnings, private readonly ProductionReport $report, private readonly OperatorCompensation $operators) {}
 
     /**
      * @return array{lines: array<int, array{label: string, detail: ?string, cents: int}>, regime: ?string, billing: array}
@@ -48,12 +49,20 @@ class BillingInvite
         $m = $line['metrics'] ?? [];
         $e = $line['earnings'] ?? array_fill_keys(EarningsCalculator::EARNINGS, 0);
         $lines = [
-            ['label' => 'SIM', 'detail' => ($m['sim'] ?? 0).' SIM, di cui '.($m['sim_mnp'] ?? 0).' in portabilità', 'cents' => $e['sim']],
-            ['label' => 'Fibra', 'detail' => ($m['fibra'] ?? 0).' contratti', 'cents' => $e['fibra']],
-            ['label' => 'Energia (luce e gas)', 'detail' => (($m['luce'] ?? 0) + ($m['gas'] ?? 0)).' contratti', 'cents' => $e['energy']],
+            ['label' => 'Optima · SIM', 'detail' => ($m['sim'] ?? 0).' SIM, di cui '.($m['sim_mnp'] ?? 0).' in portabilità', 'cents' => $e['sim']],
+            ['label' => 'Optima · Fibra', 'detail' => ($m['fibra'] ?? 0).' contratti', 'cents' => $e['fibra']],
+            ['label' => 'Optima · Energia (luce e gas)', 'detail' => (($m['luce'] ?? 0) + ($m['gas'] ?? 0)).' contratti', 'cents' => $e['energy']],
         ];
         if ($e['adjust']) {
             $lines[] = ['label' => 'Rettifiche e storni', 'detail' => null, 'cents' => $e['adjust']];
+        }
+        // Altri operatori: piano compensi per operatore e contratti importati dai loro file.
+        foreach ($this->operators->month($from, [$dealer->id]) as $l) {
+            if (! $l['operator']->active) {
+                continue;
+            }
+            $lines[] = ['label' => $l['operator']->name.' · '.(CompensationOperator::PRODUCTS[$l['product']] ?? $l['product']),
+                'detail' => $l['qty'].' × '.number_format($l['unit'], 2, ',', '.').' €', 'cents' => $l['cents']];
         }
 
         return $this->finish($lines, $dealer->billing_regime);

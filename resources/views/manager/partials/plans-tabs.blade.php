@@ -2,6 +2,7 @@
 @php
     $planTabs = [
         ['Dealer Optima (SIM, fibra, energia)', 'manager.plan'],
+        ['Dealer altri operatori', 'manager.compensation-operators'],
         ['Listino altri operatori', 'manager.other-operators'],
         ['Agenti', 'manager.agent-plan'],
         ['Target', 'manager.targets'],

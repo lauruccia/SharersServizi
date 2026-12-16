@@ -26,6 +26,7 @@
         // Tutti i piani compensi e i listini in un solo posto (richiesta di Laura del 15/12/2026).
         ['Piani compensi e listini', [
             ['Dealer Optima (SIM, fibra, energia)', 'manager.plan', 'manager.plan*'],
+            ['Dealer altri operatori', 'manager.compensation-operators', 'manager.compensation-operators*'],
             ['Listino altri operatori', 'manager.other-operators', 'manager.other-operators*'],
             ['Agenti', 'manager.agent-plan', 'manager.agent-plan*'],
             ['Target', 'manager.targets', 'manager.targets*'],
