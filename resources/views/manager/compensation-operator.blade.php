@@ -5,36 +5,32 @@
 @php
     $eur = fn (int $c) => \App\Services\ProductionReport::eur($c);
     $products = \App\Models\CompensationOperator::PRODUCTS;
-    $rows = old('tiers') ?? $operator->tiers->map(fn ($t) => ['product' => $t->product, 'min_qty' => $t->min_qty, 'amount' => $t->amount])->all();
-    $rows = array_merge(array_values($rows), array_fill(0, 5, ['product' => null, 'min_qty' => null, 'amount' => null]));
 @endphp
 @section('content')
 @include('manager.partials.plans-tabs')
-<p><a class="ef-link" href="{{ route('manager.compensation-operators') }}">← Compensi dealer per operatore</a></p>
+<p><a class="ef-link" href="{{ route('manager.compensation-operators') }}">← Contratti altri operatori</a></p>
 <h1>{{ $operator->name }}</h1>
 
 <form class="ef-card ef-block" method="post" action="{{ route('manager.compensation-operators.update', $operator) }}">@csrf
-    <h3>Piano compensi dealer</h3>
     <div class="ef-cols3">
         <div class="ef-field"><label for="name">Nome</label><input class="ef-input" id="name" name="name" value="{{ old('name', $operator->name) }}" required></div>
     </div>
     <label><input type="checkbox" name="active" value="1" @checked(old('active', $operator->active))> Attivo (entra nei compensi e negli inviti)</label>
-    @error('tiers')<div class="ef-alert ef-alert--warn">{{ $message }}</div>@enderror
-    <div class="ef-table-wrap"><table class="ef-table ef-table--compact">
-        <thead><tr><th>Prodotto</th><th>Da contratti nel mese</th><th>Compenso al dealer per contratto (€)</th></tr></thead>
-        <tbody>
-        @foreach ($rows as $i => $r)
-            <tr>
-                <td><select class="ef-input" name="tiers[{{ $i }}][product]" aria-label="Prodotto"><option value="">—</option>@foreach ($products as $k => $label)<option value="{{ $k }}" @selected(($r['product'] ?? null) === $k)>{{ $label }}</option>@endforeach</select></td>
-                <td><input class="ef-input ef-input--num" type="number" min="1" name="tiers[{{ $i }}][min_qty]" value="{{ $r['min_qty'] }}" aria-label="Da contratti"></td>
-                <td><input class="ef-input ef-input--num" type="number" min="0" step="0.01" name="tiers[{{ $i }}][amount]" value="{{ $r['amount'] }}" aria-label="Compenso"></td>
-            </tr>
-        @endforeach
-        </tbody>
-    </table></div>
-    <p class="ef-muted">Esempio luce: "da 1" 40 €, "da 5" 65 €: con 6 contratti nel mese il dealer prende 65 € su tutti e 6. Ogni prodotto parte da 1. Per altri scaglioni salva e riapri: compaiono altre righe vuote.</p>
-    <button class="ef-btn" type="submit">Salva il piano</button>
+    <button class="ef-btn" type="submit">Salva</button>
 </form>
+
+<div class="ef-card ef-block">
+    <div class="ef-dash__head">
+        <h3>Piani compensi di {{ $operator->name }}</h3>
+        <a class="ef-btn ef-btn--small" href="{{ route('manager.pay-plans.create', ['operatore' => $operator->id]) }}">+ Nuovo piano</a>
+    </div>
+    @forelse ($plans as $pp)
+        <div class="ef-order-line"><span><strong>{{ $pp->name }}</strong> · {{ $pp->periodLabel() }} · {{ $pp->assignments->map->label()->join(', ') }}@unless ($pp->active) · disabilitato @endunless</span>
+            <a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('manager.pay-plans.edit', $pp) }}">Modifica</a></div>
+    @empty
+        <div class="ef-empty">Nessun piano: i contratti importati non danno compensi finché non ne crei uno.</div>
+    @endforelse
+</div>
 
 <form class="ef-card ef-block" method="post" action="{{ route('manager.compensation-operators.upload', $operator) }}" enctype="multipart/form-data">@csrf
     <h3>Importa i contratti di {{ $operator->name }}</h3>
@@ -53,11 +49,11 @@
         <div class="ef-empty">Nessun contratto in questo mese.</div>
     @else
     <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--cards">
-        <thead><tr><th>Dealer</th><th>Prodotto</th><th>Contratti</th><th>Per contratto</th><th>Compenso</th><th>Importo nel file</th></tr></thead>
+        <thead><tr><th>Dealer</th><th>Voce</th><th>Pezzi</th><th>Medio a pezzo</th><th>Compenso</th><th>Importo nel file</th></tr></thead>
         <tbody>
         @foreach ($lines as $l)
             <tr><td>{{ $l['dealer_name'] }}@unless ($l['dealer_id'])<br><span class="ef-badge ef-badge--warn">non abbinato</span>@endunless</td>
-                <td>{{ $products[$l['product']] ?? $l['product'] }}</td><td>{{ $l['qty'] }}</td>
+                <td>{{ $products[$l['product']] ?? $l['product'] }}<br><span class="ef-muted">{{ $l['plan'] }}</span></td><td>{{ $l['qty'] }}</td>
                 <td>{{ number_format($l['unit'], 2, ',', '.') }} €</td><td><strong>{{ $eur($l['cents']) }}</strong></td>
                 <td>@if ($l['reported'] === null) — @else {{ $eur($l['reported']) }}@if ($l['reported'] !== $l['cents']) <span class="ef-risk">≠</span>@endif @endif</td></tr>
         @endforeach

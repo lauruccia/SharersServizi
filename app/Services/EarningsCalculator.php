@@ -2,13 +2,13 @@
 
 namespace App\Services;
 
-use App\Models\CommissionPlan;
+use App\Models\PayPlan;
 use App\Models\ProductionRow;
 use Illuminate\Support\Collection;
 
 /**
  * Conteggi e compensi di UN dealer in UN mese (docs/03, "Calcolo dei guadagni").
- * Gli scaglioni sono retroattivi: raggiunto lo scaglione, la tariffa vale per tutte le pratiche del mese.
+ * I compensi li calcola PlanEngine con il piano (o i piani) del dealer: voci, scaglioni e regole di conteggio del piano.
  * Importi in centesimi (interi).
  */
 class EarningsCalculator
@@ -18,41 +18,33 @@ class EarningsCalculator
         'pending_sim', 'pending_luce', 'pending_gas', 'pending_fibra',
     ];
 
-    public const EARNINGS = ['sim', 'fibra', 'energy', 'adjust', 'total'];
+    public const EARNINGS = ['sim', 'fibra', 'energy', 'other', 'adjust', 'total'];
+
+    public function __construct(private readonly PlanEngine $engine = new PlanEngine) {}
 
     /**
      * @param  Collection<int, ProductionRow>  $rows  righe di un solo dealer e di un solo mese
-     * @return array{metrics: array<string,int>, earnings: array<string,int>}
+     * @param  PayPlan|array<int, PayPlan>|null  $plans  piano principale e aggiuntivi (PlanResolver)
+     * @return array{metrics: array<string,int>, earnings: array<string,int>, items: array<int, array{label: string, plan: string, qty: int, cents: int}>}
      */
-    public function month(Collection $rows, CommissionPlan $plan): array
+    public function month(Collection $rows, PayPlan|array|null $plans): array
     {
+        $plans = $plans instanceof PayPlan ? [$plans] : array_values(array_filter((array) $plans));
+        $base = $plans[0] ?? new PayPlan(['params' => []]);
         $m = array_fill_keys(self::METRICS, 0);
-        $tiers = ['sim_495' => ['qty' => 0, 'mnp' => 0], 'sim_695' => ['qty' => 0, 'mnp' => 0]];
-        $fibra = ['qty' => 0, 'mnp' => 0];
-        $energy = [];
-        $codes = array_map('strtoupper', (array) $plan->param('sim_695_codes'));
-        $payPending = (bool) $plan->param('count_pending');
 
         foreach ($rows as $row) {
             $outcome = $row->effectiveOutcome();
             $active = $outcome === ProductionRow::OUTCOME_ACTIVE;
             $pending = $outcome === ProductionRow::OUTCOME_PENDING;
-            $pays = $active || ($pending && $payPending);
 
             switch ($row->service_type) {
                 case 'sim':
-                    $qty = (int) $row->sims_sold;
-                    $mnp = min((int) $row->sims_portability, $qty);
                     if ($active) {
-                        $m['sim'] += $qty;
-                        $m['sim_mnp'] += $mnp;
+                        $m['sim'] += (int) $row->sims_sold;
+                        $m['sim_mnp'] += min((int) $row->sims_portability, (int) $row->sims_sold);
                     } elseif ($pending) {
-                        $m['pending_sim'] += $qty;
-                    }
-                    if ($pays) {
-                        $tier = in_array(strtoupper((string) $row->offer_code), $codes, true) ? 'sim_695' : 'sim_495';
-                        $tiers[$tier]['qty'] += $qty;
-                        $tiers[$tier]['mnp'] += $mnp;
+                        $m['pending_sim'] += (int) $row->sims_sold;
                     }
                     break;
                 case 'luce':
@@ -62,25 +54,15 @@ class EarningsCalculator
                     } elseif ($pending) {
                         $m['pending_'.$row->service_type]++;
                     }
-                    if ($pays) {
-                        $energy[] = $row;
-                    }
                     break;
                 case 'fibra':
-                    $isMnp = $this->fibraIsMnp($row, (string) $plan->param('fibra_mnp'));
                     if ($active) {
                         $m['fibra']++;
-                        if ($isMnp) {
+                        if ($this->fibraIsMnp($row, (string) $base->param('fibra_mnp'))) {
                             $m['fibra_mnp']++;
                         }
                     } elseif ($pending) {
                         $m['pending_fibra']++;
-                    }
-                    if ($pays) {
-                        $fibra['qty']++;
-                        if ($isMnp) {
-                            $fibra['mnp']++;
-                        }
                     }
                     break;
                 case 'voip': // opzione dell'ADSL: non si conteggia
@@ -93,36 +75,46 @@ class EarningsCalculator
         }
 
         $e = array_fill_keys(self::EARNINGS, 0);
-
-        // SIM: scaglione sul totale SIM del dealer (o per offerta, se così è impostato).
-        $simTotal = $tiers['sim_495']['qty'] + $tiers['sim_695']['qty'];
-        foreach ($tiers as $product => $t) {
-            $n = $plan->param('sim_scaglione') === 'per_offerta' ? $t['qty'] : $simTotal;
-            if ($t['qty'] > 0 && ($rule = $plan->rule($product, $n))) {
-                $e['sim'] += $t['qty'] * $this->cents($rule->base_amount) + $t['mnp'] * $this->cents($rule->mnp_amount);
+        $items = [];
+        foreach ($plans as $plan) {
+            $res = $this->engine->compute($plan, $this->pieces($rows, $plan));
+            foreach ($res['by_category'] as $cat => $cents) {
+                $e[array_key_exists($cat, $e) && ! in_array($cat, ['adjust', 'total'], true) ? $cat : 'other'] += $cents;
+            }
+            foreach ($res['items'] as $line) {
+                if ($line['qty'] > 0) {
+                    $items[] = ['label' => $line['item']->label, 'plan' => $plan->name, 'qty' => $line['qty'], 'cents' => $line['cents']];
+                }
             }
         }
+        $e['total'] = $e['sim'] + $e['fibra'] + $e['energy'] + $e['other'];
 
-        // Fibra: attivazione per ogni pratica, più la maggiorazione per quelle con portabilità.
-        if ($fibra['qty'] > 0 && ($rule = $plan->rule('fibra', $fibra['qty']))) {
-            $e['fibra'] += $fibra['qty'] * $this->cents($rule->base_amount) + $fibra['mnp'] * $this->cents($rule->mnp_amount);
-        }
+        return ['metrics' => $m, 'earnings' => $e, 'items' => $items];
+    }
 
-        // Energy: scaglione sul totale pratiche luce+gas; base per consumer/business più bonus SDD ed email.
-        $n = count($energy);
-        foreach ($energy as $row) {
-            $rule = $plan->rule($row->is_consumer ? 'energy_consumer' : 'energy_business', $n);
-            if (! $rule) {
+    /** Righe del mese che il piano paga (attive, più quelle in lavorazione se il piano lo prevede), come pezzi per PlanEngine. */
+    public function pieces(Collection $rows, PayPlan $plan): array
+    {
+        $payPending = (bool) $plan->param('count_pending');
+        $pieces = [];
+        foreach ($rows as $row) {
+            $outcome = $row->effectiveOutcome();
+            if (! ($outcome === ProductionRow::OUTCOME_ACTIVE || ($outcome === ProductionRow::OUTCOME_PENDING && $payPending)) || $row->service_type === 'voip') {
                 continue;
             }
-            $e['energy'] += $this->cents($rule->base_amount)
-                + (strcasecmp((string) $row->payment_method, 'SDD') === 0 ? $this->cents($plan->param('sdd_bonus')) : 0)
-                + (strcasecmp((string) $row->invoice_delivery, 'Email') === 0 ? $this->cents($plan->param('email_bonus')) : 0);
+            $sim = $row->service_type === 'sim';
+            $pieces[] = [
+                'service' => $row->service_type,
+                'qty' => $sim ? (int) $row->sims_sold : 1,
+                'mnp' => $sim ? (int) $row->sims_portability : ($row->service_type === 'fibra' && $this->fibraIsMnp($row, (string) $plan->param('fibra_mnp')) ? 1 : 0),
+                'consumer' => (bool) $row->is_consumer,
+                'offer_code' => $row->offer_code, 'payment_method' => $row->payment_method,
+                'invoice_delivery' => $row->invoice_delivery, 'activation_type' => $row->activation_type,
+                'ref' => $row->id,
+            ];
         }
 
-        $e['total'] = $e['sim'] + $e['fibra'] + $e['energy'];
-
-        return ['metrics' => $m, 'earnings' => $e];
+        return $pieces;
     }
 
     private function fibraIsMnp(ProductionRow $row, string $source): bool

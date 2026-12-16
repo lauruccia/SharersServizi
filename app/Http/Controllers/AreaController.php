@@ -34,7 +34,7 @@ class AreaController extends Controller
             'dealer' => $dealer,
             'line' => $line,
             'todayLine' => $data['today']->get($dealer->id),
-            'nextTier' => AreaSummary::nextSimTier((int) ($line['metrics']['sim'] ?? 0)),
+            'nextTier' => AreaSummary::nextSimTier((int) ($line['metrics']['sim'] ?? 0), $dealer),
         ]);
     }
 

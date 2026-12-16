@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Models\Agent;
 use App\Models\Order;
 use App\Models\OtherOperator;
+use App\Models\PayPlanItem;
 use App\Models\Target;
 use Illuminate\Support\Carbon;
 
@@ -17,7 +18,7 @@ use Illuminate\Support\Carbon;
  */
 class AgentEarnings
 {
-    public function __construct(private readonly ProductionReport $report, private readonly OrderPricing $pricing) {}
+    public function __construct(private readonly ProductionReport $report, private readonly OrderPricing $pricing, private readonly PlanResolver $plans = new PlanResolver) {}
 
     /**
      * @return array{month: Carbon, done: array<string,int>, target: array<string,?int>, percent: array<string,?float>,
@@ -26,39 +27,46 @@ class AgentEarnings
      */
     public function month(Agent $agent, Carbon $month, ?array $plan = null): array
     {
-        $plan ??= AgentPlan::get();
         $month = $month->copy()->startOfMonth();
+        $extraPlans = [];
+        if ($plan === null) {
+            $picked = $this->plans->forAgent($agent, $month);
+            $plan = AgentPlan::fromPlan($picked['main']);
+            $extraPlans = array_map(fn ($p) => AgentPlan::fromPlan($p), $picked['additive']);
+        }
         $done = $this->done($agent, $month, $plan);
         $target = Target::forAgent($agent->id, $month);
         $metrics = Target::AGENT_METRICS;
 
         $targets = [];
         $percent = [];
-        foreach ($metrics as $m) {
-            $targets[$m] = $target?->$m;
+        foreach (array_keys(PayPlanItem::AGENT_METRICS) as $m) {
+            $targets[$m] = in_array($m, $metrics, true) ? $target?->$m : null;
             $percent[$m] = $targets[$m] ? round($done[$m] / $targets[$m] * 100, 1) : null;
         }
         $allMet = $target !== null && collect($metrics)->every(fn ($m) => $targets[$m] !== null && ($targets[$m] === 0 || $done[$m] >= $targets[$m]));
 
-        $bands = [];
-        $commissions = [];
-        $atTarget = 0;
-        $targetBand = AgentPlan::targetBand($plan);
-        foreach (array_keys(AgentPlan::PRODUCTS) as $p) {
-            $bands[$p] = AgentPlan::band($plan, $percent[$p]);
-            $commissions[$p] = (int) round($done[$p] * $bands[$p][$p] * 100);
-            // Quanto renderebbero gli stessi pezzi alla fascia del 100% (se la fascia attuale è più bassa).
-            $atTarget += (int) round($done[$p] * max($bands[$p][$p], $targetBand[$p]) * 100);
-        }
+        [$bands, $commissions, $atTarget] = $this->commissions($plan, $done, $percent);
+        $sum = array_sum($commissions);
 
         $fixed = (int) round($plan['fixed'] * 100);
         $bonus = $allMet ? (int) round($plan['bonus'] * 100) : 0;
         $quarterly = $this->quarterly($agent, $month, $plan, $allMet);
-        $sum = array_sum($commissions);
         $others = $this->otherOperators($agent, $month);
+
+        // Piani aggiuntivi: le loro provvigioni, il loro fisso e il loro bonus si sommano.
+        $extra = [];
+        foreach ($extraPlans as $xp) {
+            $c = array_sum($this->commissions($xp, $done, $percent)[1]) + (int) round($xp['fixed'] * 100) + ($allMet ? (int) round($xp['bonus'] * 100) : 0);
+            if ($c) {
+                $extra[] = ['name' => $xp['name'], 'cents' => $c];
+            }
+        }
+        $extraSum = array_sum(array_column($extra, 'cents'));
 
         return [
             'month' => $month,
+            'plan_name' => $plan['name'] ?? '',
             'done' => $done,
             'target' => $targets,
             'percent' => $percent,
@@ -68,13 +76,39 @@ class AgentEarnings
             'bonus' => $bonus,
             'quarterly' => $quarterly,
             'other_operators' => $others,
-            'total' => $fixed + $sum + $bonus + $quarterly + $others,
+            'extra_plans' => $extra,
+            'total' => $fixed + $sum + $bonus + $quarterly + $others + $extraSum,
             'all_targets_met' => $allMet,
             'has_target' => $target !== null,
             // "Quanto perdi se non raggiungi l'obiettivo": provvigioni alla fascia del 100% e bonus mancanti.
             'missed' => $allMet ? 0 : ($atTarget - $sum) + (int) round($plan['bonus'] * 100),
             'at_target' => $atTarget,
         ];
+    }
+
+    /**
+     * Provvigioni a pezzo per voce: scaglione sul % del target (o sulla quantità), applicato a tutti i pezzi del mese.
+     *
+     * @return array{0: array<string, array>, 1: array<string, int>, 2: int}
+     */
+    private function commissions(array $plan, array $done, array $percent): array
+    {
+        $bands = [];
+        $commissions = [];
+        $atTarget = 0;
+        foreach ($plan['items'] as $item) {
+            $k = $item['key'];
+            $pieces = (int) ($done[$k] ?? 0);
+            $tier = AgentPlan::tier($item, $item['basis'] === 'target' ? ($percent[$k] ?? null) : (float) $pieces);
+            $amount = $tier['amount'] ?? 0.0;
+            $bands[$k] = ['from' => $tier['from'] ?? 0, $k => $amount, 'basis' => $item['basis']];
+            $commissions[$k] = ($commissions[$k] ?? 0) + (int) round($pieces * $amount * 100);
+            // Quanto renderebbero gli stessi pezzi alla fascia del 100% (se la fascia attuale è più bassa).
+            $full = $item['basis'] === 'target' ? (AgentPlan::tier($item, 100.0)['amount'] ?? 0) : $amount;
+            $atTarget += (int) round($pieces * max($amount, $full) * 100);
+        }
+
+        return [$bands, $commissions, $atTarget];
     }
 
     /**
@@ -85,10 +119,9 @@ class AgentEarnings
     public function yearToDate(Agent $agent, ?Carbon $until = null): array
     {
         $until = ($until ?? now())->copy()->startOfMonth();
-        $plan = AgentPlan::get();
         $months = [];
         for ($m = $until->copy()->startOfYear(); $m->lte($until); $m->addMonth()) {
-            $months[$m->format('Y-m')] = $this->month($agent, $m, $plan);
+            $months[$m->format('Y-m')] = $this->month($agent, $m); // il piano può cambiare da un mese all'altro
         }
 
         return ['total' => array_sum(array_column($months, 'total')), 'months' => $months];
@@ -116,7 +149,7 @@ class AgentEarnings
         return (int) round($sum * 100);
     }
 
-    /** Pezzi del mese: SIM, luce + gas, fibra attive e dealer produttivi del portafoglio. */
+    /** Pezzi del mese dei dealer del portafoglio: SIM (e MNP), luce, gas, fibra (e con portabilità), dealer produttivi. */
     private function done(Agent $agent, Carbon $month, array $plan): array
     {
         $range = new DateRange('month', $month->copy(), $month->copy()->endOfMonth()->startOfDay(), ['month' => $month->format('Y-m')]);
@@ -126,8 +159,12 @@ class AgentEarnings
         return [
             'productive_dealers' => $lines->filter(fn ($l) => $l['derived']['activations'] >= max(1, (int) $plan['productive_min']))->count(),
             'sim' => $t['metrics']['sim'],
+            'sim_mnp' => $t['metrics']['sim_mnp'],
+            'luce' => $t['metrics']['luce'],
+            'gas' => $t['metrics']['gas'],
             'luce_gas' => $t['derived']['luce_gas'],
             'fibra' => $t['metrics']['fibra'],
+            'fibra_mnp' => $t['metrics']['fibra_mnp'],
         ];
     }
 

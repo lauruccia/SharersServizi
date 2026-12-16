@@ -1,0 +1,87 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
+
+/**
+ * Piano compensi componibile (16/12/2026): dealer Optima, dealer di un altro operatore o agenti.
+ * Si compone di voci con i loro scaglioni e si assegna a tutti o a parte della rete (vedi PlanResolver per le priorità).
+ */
+class PayPlan extends Model
+{
+    public const KINDS = ['dealer' => 'Dealer', 'agent' => 'Agenti'];
+
+    /** Parametri del piano con il loro valore predefinito. */
+    public const DEFAULT_PARAMS = [
+        // dealer Optima
+        'fibra_mnp' => 'tipo_attivazione', // come si riconosce la fibra con portabilità: tipo_attivazione (MIGRASOLODATI) | portabilita
+        'count_pending' => false,          // paga anche i contratti "in lavorazione"
+        // agenti
+        'fixed' => 0,
+        'bonus' => 0,          // se nel mese raggiunge il 100% di tutti i target
+        'quarterly' => 0,      // se raggiunge il 100% nei 3 mesi del trimestre
+        'productive_min' => 1, // attivazioni perché un dealer conti come produttivo
+    ];
+
+    protected $guarded = [];
+
+    protected function casts(): array
+    {
+        return ['valid_from' => 'date:Y-m-d', 'valid_to' => 'date:Y-m-d', 'params' => 'array', 'active' => 'boolean', 'additive' => 'boolean'];
+    }
+
+    public function items(): HasMany
+    {
+        return $this->hasMany(PayPlanItem::class)->orderBy('position')->orderBy('id');
+    }
+
+    public function assignments(): HasMany
+    {
+        return $this->hasMany(PayPlanAssignment::class);
+    }
+
+    public function operator(): BelongsTo
+    {
+        return $this->belongsTo(CompensationOperator::class, 'compensation_operator_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function param(string $key): mixed
+    {
+        return ($this->params ?? [])[$key] ?? (self::DEFAULT_PARAMS[$key] ?? null);
+    }
+
+    public function isAgent(): bool
+    {
+        return $this->kind === 'agent';
+    }
+
+    public function operatorName(): string
+    {
+        return $this->isAgent() ? 'Agenti (ReportDealer)' : ($this->compensation_operator_id ? ($this->operator->name ?? 'Operatore') : 'Optima');
+    }
+
+    /** Vale nel mese dato (attivo e nel periodo di validità)? */
+    public function coversMonth(Carbon $month): bool
+    {
+        $m = $month->copy()->startOfMonth();
+
+        return $this->active && $this->valid_from->lte($m->copy()->endOfMonth())
+            && ($this->valid_to === null || $this->valid_to->gte($m));
+    }
+
+    public function periodLabel(): string
+    {
+        $from = ucfirst($this->valid_from->translatedFormat('F Y'));
+
+        return $this->valid_to ? $from.' – '.ucfirst($this->valid_to->translatedFormat('F Y')) : 'dal '.$from;
+    }
+}

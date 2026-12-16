@@ -2,10 +2,11 @@
 
 namespace App\Services;
 
-use App\Models\Setting;
+use App\Models\PayPlan;
 
 /**
- * Piano compensi degli agenti (immagine "compensi agenti.png" del cliente, 11/12/2026), modificabile dall'admin.
+ * Piano compensi degli agenti. Dal 16/12/2026 si compone in "Piani compensi" (PayPlan di tipo agenti):
+ * DEFAULTS e SETTING restano solo per convertire il piano di prima (LegacyPlanImporter).
  * Importi in euro nel piano, in centesimi nei calcoli.
  */
 class AgentPlan
@@ -29,41 +30,45 @@ class AgentPlan
         ],
     ];
 
-    public static function get(): array
+    /**
+     * Piano agenti in forma di array per AgentEarnings, dal piano componibile (PayPlan di tipo "agent").
+     * Null = nessun piano: niente fisso, niente provvigioni.
+     *
+     * @return array{name: string, fixed: float, bonus: float, quarterly: float, productive_min: int, items: array<int, array{key: string, label: string, basis: string, tiers: array<int, array{from: float, amount: float}>}>}
+     */
+    public static function fromPlan(?PayPlan $plan): array
     {
-        $saved = json_decode((string) Setting::get(self::SETTING, ''), true);
-        $plan = is_array($saved) ? array_replace(self::DEFAULTS, $saved) : self::DEFAULTS;
-        foreach (['fixed', 'bonus', 'quarterly'] as $k) {
-            $plan[$k] = (float) $plan[$k];
+        if (! $plan) {
+            return ['name' => '', 'fixed' => 0.0, 'bonus' => 0.0, 'quarterly' => 0.0, 'productive_min' => 1, 'items' => []];
         }
-        $plan['productive_min'] = (int) $plan['productive_min'];
-        usort($plan['bands'], fn ($a, $b) => $a['from'] <=> $b['from']);
 
-        return $plan;
+        return [
+            'name' => $plan->name,
+            'fixed' => (float) $plan->param('fixed'),
+            'bonus' => (float) $plan->param('bonus'),
+            'quarterly' => (float) $plan->param('quarterly'),
+            'productive_min' => max(1, (int) $plan->param('productive_min')),
+            'items' => $plan->items->map(fn ($i) => [
+                'key' => $i->category, 'label' => $i->label, 'basis' => $i->tier_basis,
+                'tiers' => $i->tiers->sortBy('min_qty')->map(fn ($t) => ['from' => (float) $t->min_qty, 'amount' => (float) $t->amount])->values()->all(),
+            ])->values()->all(),
+        ];
     }
 
-    public static function save(array $plan): void
+    /** Scaglione di una voce: l'ultimo con "da" <= valore. Sul target senza target assegnato (o sotto il primo) si paga il primo. */
+    public static function tier(array $item, ?float $value): ?array
     {
-        usort($plan['bands'], fn ($a, $b) => $a['from'] <=> $b['from']);
-        Setting::put(self::SETTING, json_encode($plan));
-    }
-
-    /** Fascia per una percentuale di raggiungimento (null = target non assegnato: si paga la fascia più bassa). */
-    public static function band(array $plan, ?float $percent): array
-    {
-        $band = $plan['bands'][0];
-        foreach ($plan['bands'] as $b) {
-            if ($percent !== null && $percent >= $b['from']) {
-                $band = $b;
+        $tiers = $item['tiers'];
+        if ($tiers === []) {
+            return null;
+        }
+        $hit = null;
+        foreach ($tiers as $t) {
+            if ($value !== null && $value + 1e-9 >= $t['from']) {
+                $hit = $t;
             }
         }
 
-        return $band;
-    }
-
-    /** La fascia del 100% (quella che si raggiunge centrando il target). */
-    public static function targetBand(array $plan): array
-    {
-        return self::band($plan, 100.0);
+        return $hit ?? ($item['basis'] === 'target' ? $tiers[0] : null);
     }
 }

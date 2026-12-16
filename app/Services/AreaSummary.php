@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\CommissionPlan;
+use App\Models\Dealer;
 use App\Models\Order;
 use App\Models\ProductionImport;
 use App\Models\User;
@@ -50,30 +50,31 @@ class AreaSummary
     }
 
     /**
-     * Prossimo scaglione SIM del dealer nel mese: quante SIM mancano e la nuova tariffa di attivazione (offerta 4,95).
-     * Null se il dealer è già nell'ultimo scaglione o se il piano non ha scaglioni SIM.
+     * Prossimo scaglione SIM del dealer nel mese: quante SIM mancano e la nuova tariffa della prima voce SIM del suo piano.
+     * Null se il dealer è già nell'ultimo scaglione o se il piano non ha voci SIM a scaglioni.
      *
      * @return array{missing: int, from: float, to: float, range: string, current: int}|null
      */
-    public static function nextSimTier(int $simThisMonth): ?array
+    public static function nextSimTier(int $simThisMonth, ?Dealer $dealer = null): ?array
     {
-        $plan = CommissionPlan::query()->exists() ? CommissionPlan::forMonth(now()) : null;
-        if (! $plan) {
+        $plan = (new PlanResolver)->forDealer($dealer, now())['main'];
+        $item = $plan?->items->first(fn ($i) => in_array('sim', (array) $i->services, true) && $i->tier_basis === 'qty' && $i->tiers->isNotEmpty());
+        if (! $item) {
             return null;
         }
-        $rules = $plan->rules->where('product', 'sim_495')->sortBy('min_qty')->values();
+        $tiers = $item->tiers->sortBy('min_qty')->values();
         // Senza SIM nel mese il primo scaglione è scontato: si punta a quello dopo.
-        $floor = max($simThisMonth, (int) ($rules->first()?->min_qty ?? 0));
-        $next = $rules->first(fn ($r) => $r->min_qty > $floor);
+        $floor = max($simThisMonth, (int) ($tiers->first()?->min_qty ?? 0));
+        $next = $tiers->first(fn ($t) => $t->min_qty > $floor);
         if (! $next) {
             return null;
         }
-        $current = $simThisMonth > 0 ? $plan->rule('sim_495', $simThisMonth) : null;
+        $current = $simThisMonth > 0 ? $item->tierFor($simThisMonth) : null;
 
         return [
-            'missing' => $next->min_qty - $simThisMonth,
-            'from' => (float) ($current?->base_amount ?? 0),
-            'to' => (float) $next->base_amount,
+            'missing' => (int) $next->min_qty - $simThisMonth,
+            'from' => (float) ($current?->amount ?? 0),
+            'to' => (float) $next->amount,
             'range' => $next->rangeLabel(),
             'current' => $simThisMonth,
         ];

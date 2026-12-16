@@ -94,6 +94,16 @@ Fatto e coperto da test (66 test):
   obbligatorio nel «Nuovo capoarea». SQL per cPanel: `database/sql/2026_12_11_target_fatture_agenti.sql`.
   Schede Sharers e Fidelity Card in attesa dei dati del cliente.
 
+- **piani compensi componibili** (16/12): un solo modello per dealer Optima, dealer altri operatori e agenti
+  (`PayPlan` → `PayPlanItem` voci con servizi, clienti, codici offerta, portabilità, unità, gruppo di conteggio, scaglione
+  retroattivo o progressivo, maggiorazioni a pezzo → `PayPlanTier` da/a, € a pezzo, + MNP, premio una tantum;
+  `PayPlanAssignment` tutti/regione/area/capoarea/agente/dealer). Calcolo in `PlanEngine`, scelta del piano in `PlanResolver`:
+  vince il piano principale più mirato (dealer > agente > capoarea > area > regione > tutti; a parità il mese di inizio più recente),
+  i piani "aggiuntivi" si sommano (regola scelta da Laura il 16/12). Costruttore in *Area manager → Piani compensi*
+  (`/manager/piani-compensi`). I vecchi piani (`commission_plans`, `compensation_tiers`, setting `agent_plan`) li converte
+  `LegacyPlanImporter` una volta sola (migrazione o primo uso dopo lo SQL); le vecchie tabelle restano solo come storico.
+  SQL per cPanel: `database/sql/2026_12_16_piani_compensi.sql`.
+
 Non ancora fatto (i pulsanti portano a una pagina "in preparazione"):
 pagamento con carta (Stripe), invio contratto, segnalazioni, materiali e FAQ,
 assistente, dati Sharers, Fidelity Card, inviti a fatturare in PDF, compensi del capoarea,

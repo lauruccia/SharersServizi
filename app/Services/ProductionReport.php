@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Models\CommissionAdjustment;
-use App\Models\CommissionPlan;
 use App\Models\Dealer;
 use App\Models\ProductionRow;
 use App\Models\User;
@@ -11,7 +10,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Conteggi e compensi per dealer in un periodo, solo per i dealer che l'utente può vedere (scope visibleTo).
- * I compensi si calcolano mese per mese con il piano in vigore in quel mese e poi si sommano.
+ * I compensi si calcolano mese per mese con i piani del dealer in quel mese (PlanResolver) e poi si sommano.
  */
 class ProductionReport
 {
@@ -23,7 +22,7 @@ class ProductionReport
         'area' => 'Area',
     ];
 
-    public function __construct(private readonly EarningsCalculator $calculator) {}
+    public function __construct(private readonly EarningsCalculator $calculator, private readonly PlanResolver $plans = new PlanResolver) {}
 
     /**
      * @return Collection<int, array{dealer: Dealer, metrics: array, earnings: array, months: array}>
@@ -53,8 +52,8 @@ class ProductionReport
                 'earnings' => array_fill_keys(EarningsCalculator::EARNINGS, 0), 'months' => []];
 
             foreach ($dealerRows->groupBy(fn ($r) => $r->signed_month->format('Y-m')) as $month => $monthRows) {
-                $plan = CommissionPlan::forMonth($monthRows->first()->signed_month);
-                $res = $this->calculator->month($monthRows, $plan);
+                $plans = PlanResolver::flat($this->plans->forDealer($dealers[$dealerId], $monthRows->first()->signed_month));
+                $res = $this->calculator->month($monthRows, $plans);
                 $line['months'][$month] = $res;
                 foreach ($res['metrics'] as $k => $v) {
                     $line['metrics'][$k] += $v;

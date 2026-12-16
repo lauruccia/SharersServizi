@@ -8,7 +8,6 @@ use App\Http\Controllers\BillingInviteController;
 use App\Http\Controllers\ContestController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Manager\AgentPlanController;
-use App\Http\Controllers\Manager\CommissionPlanController;
 use App\Http\Controllers\Manager\CompensationOperatorController;
 use App\Http\Controllers\Manager\ContentController;
 use App\Http\Controllers\Manager\DashboardController;
@@ -21,6 +20,7 @@ use App\Http\Controllers\Manager\NetworkController;
 use App\Http\Controllers\Manager\OptimaInviteController;
 use App\Http\Controllers\Manager\OrderController as ManagerOrderController;
 use App\Http\Controllers\Manager\OtherOperatorController;
+use App\Http\Controllers\Manager\PayPlanController;
 use App\Http\Controllers\Manager\ProductionImportController;
 use App\Http\Controllers\Manager\ProductionRowController;
 use App\Http\Controllers\Manager\PromoController;
@@ -189,7 +189,6 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/target', [TargetController::class, 'update'])->name('targets.update');
         Route::post('/target/copia', [TargetController::class, 'copyPrevious'])->name('targets.copy');
         Route::get('/compensi-agenti', [AgentPlanController::class, 'index'])->name('agent-plan');
-        Route::post('/compensi-agenti', [AgentPlanController::class, 'update'])->name('agent-plan.update');
         Route::get('/compensi-agenti/{agent}', [AgentPlanController::class, 'show'])->whereNumber('agent')->name('agent-plan.show');
         Route::get('/altri-operatori', [OtherOperatorController::class, 'index'])->name('other-operators');
         Route::post('/altri-operatori', [OtherOperatorController::class, 'store'])->name('other-operators.store');
@@ -203,8 +202,15 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/compensi-operatori/{operator}/colonne', [CompensationOperatorController::class, 'mapping'])->whereNumber('operator')->name('compensation-operators.mapping');
         Route::post('/compensi-operatori/{operator}/importa', [CompensationOperatorController::class, 'import'])->whereNumber('operator')->name('compensation-operators.import');
         Route::post('/compensi-operatori/{operator}/import/{import}/elimina', [CompensationOperatorController::class, 'destroyImport'])->whereNumber(['operator', 'import'])->name('compensation-operators.import.destroy');
-        Route::get('/compensi', [CommissionPlanController::class, 'index'])->name('plan');
-        Route::post('/compensi', [CommissionPlanController::class, 'update'])->name('plan.update');
+        // Piani compensi componibili (16/12/2026). Il vecchio indirizzo del piano Optima porta qui.
+        Route::redirect('/compensi', '/manager/piani-compensi')->name('plan');
+        Route::get('/piani-compensi', [PayPlanController::class, 'index'])->name('pay-plans');
+        Route::get('/piani-compensi/nuovo', [PayPlanController::class, 'create'])->name('pay-plans.create');
+        Route::post('/piani-compensi', [PayPlanController::class, 'store'])->name('pay-plans.store');
+        Route::get('/piani-compensi/{plan}', [PayPlanController::class, 'edit'])->whereNumber('plan')->name('pay-plans.edit');
+        Route::post('/piani-compensi/{plan}', [PayPlanController::class, 'update'])->whereNumber('plan')->name('pay-plans.update');
+        Route::post('/piani-compensi/{plan}/stato', [PayPlanController::class, 'toggle'])->whereNumber('plan')->name('pay-plans.toggle');
+        Route::post('/piani-compensi/{plan}/elimina', [PayPlanController::class, 'destroy'])->whereNumber('plan')->name('pay-plans.destroy');
         Route::post('/gare', [ContestController::class, 'store'])->name('contests.store');
         Route::post('/gare/{contest}/chiudi', [ContestController::class, 'close'])->name('contests.close');
 

@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\CompensationOperator;
 use App\Models\Dealer;
 use App\Models\OperatorContract;
+use App\Models\PayPlan;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -34,37 +35,44 @@ class OperatorCompensationTest extends TestCase
 
     private function operatorWithTiers(User $admin): CompensationOperator
     {
-        $this->actingAs($admin)->post(route('manager.compensation-operators.store'), ['name' => 'Enel Prova'])->assertRedirect();
+        $this->actingAs($admin)->post(route('manager.compensation-operators.store'), ['name' => 'Enel Prova'])
+            ->assertRedirect(route('manager.pay-plans.create', ['operatore' => 1]));
         $op = CompensationOperator::query()->where('name', 'Enel Prova')->sole();
-        $this->actingAs($admin)->post(route('manager.compensation-operators.update', $op), [
-            'name' => 'Enel Prova', 'active' => 1,
-            'tiers' => [
-                ['product' => 'luce', 'min_qty' => 1, 'amount' => 20],
-                ['product' => 'luce', 'min_qty' => 3, 'amount' => 30],
-                ['product' => 'gas', 'min_qty' => 1, 'amount' => 15],
-                ['product' => null, 'min_qty' => null, 'amount' => null],
+        // Il piano dell'operatore si compone in "Piani compensi": una voce per prodotto, scaglione sul numero di contratti del mese.
+        $this->actingAs($admin)->post(route('manager.pay-plans.store'), [
+            'kind' => 'dealer', 'name' => 'Enel negozi', 'compensation_operator_id' => $op->id, 'active' => 1, 'valid_from' => '2026-01',
+            'items' => [
+                ['label' => 'Luce', 'category' => 'energy', 'services' => ['luce'], 'unit' => 'sim', 'tiers' => [
+                    ['min_qty' => 1, 'max_qty' => 2, 'amount' => 20], ['min_qty' => 3, 'amount' => 30], ['min_qty' => '', 'amount' => ''],
+                ]],
+                ['label' => 'Gas', 'category' => 'energy', 'services' => ['gas'], 'unit' => 'sim', 'tiers' => [['min_qty' => 1, 'amount' => 15]]],
             ],
+            'assign' => ['all' => 1],
         ])->assertSessionHasNoErrors();
 
-        return $op->fresh('tiers');
+        return $op->fresh();
     }
 
-    public function test_admin_creates_an_operator_with_manual_tiers(): void
+    public function test_admin_creates_an_operator_and_composes_its_plan(): void
     {
         $admin = $this->admin();
         $op = $this->operatorWithTiers($admin);
-        $this->assertCount(3, $op->tiers);
-        $this->assertSame(20.0, $op->amountFor('luce', 2));
-        $this->assertSame(30.0, $op->amountFor('luce', 5));
-        $this->assertSame(0.0, $op->amountFor('sim', 5));
+        $plan = PayPlan::query()->where('compensation_operator_id', $op->id)->with('items.tiers')->sole();
+        $this->assertSame(['Luce', 'Gas'], $plan->items->pluck('label')->all());
+        $luce = $plan->items->first();
+        $this->assertSame(20.0, $luce->tierFor(2)->amount);
+        $this->assertSame(30.0, $luce->tierFor(5)->amount);
+        $this->assertNull($luce->tierFor(0));
 
-        $this->actingAs($admin)->get(route('manager.compensation-operators'))->assertOk()->assertSee('Enel Prova');
-        $this->actingAs($admin)->get(route('manager.compensation-operators.show', $op))->assertOk()->assertSee('Enel Prova');
+        $this->actingAs($admin)->get(route('manager.compensation-operators'))->assertOk()->assertSee('Enel Prova')->assertSee('Enel negozi');
+        $this->actingAs($admin)->get(route('manager.compensation-operators.show', $op))->assertOk()->assertSee('Enel Prova')->assertSee('Enel negozi');
 
-        $this->actingAs($admin)->post(route('manager.compensation-operators.update', $op), [
-            'name' => 'Enel Prova', 'tiers' => [['product' => 'gas', 'min_qty' => 5, 'amount' => 10]],
-        ])->assertSessionHasErrors('tiers');
-        $this->assertCount(3, $op->fresh()->tiers);
+        // Scaglioni sovrapposti: rifiutato, il piano resta com'era.
+        $this->actingAs($admin)->post(route('manager.pay-plans.update', $plan), [
+            'name' => 'Enel negozi', 'compensation_operator_id' => $op->id, 'valid_from' => '2026-01', 'assign' => ['all' => 1],
+            'items' => [['label' => 'Gas', 'category' => 'energy', 'tiers' => [['min_qty' => 1, 'max_qty' => 6, 'amount' => 10], ['min_qty' => 5, 'amount' => 12]]]],
+        ])->assertSessionHasErrors('items');
+        $this->assertCount(2, $plan->fresh()->items);
     }
 
     public function test_contracts_are_imported_with_chosen_columns_and_go_in_the_dealer_invite(): void

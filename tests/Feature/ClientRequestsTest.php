@@ -7,11 +7,11 @@ use App\Models\Dealer;
 use App\Models\MasterInvoiceImport;
 use App\Models\Order;
 use App\Models\OtherOperator;
+use App\Models\PayPlan;
 use App\Models\ProductionRow;
 use App\Models\Target;
 use App\Models\User;
 use App\Services\AgentEarnings;
-use App\Services\AgentPlan;
 use App\Services\MasterRevenue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -211,20 +211,23 @@ class ClientRequestsTest extends TestCase
     public function test_admin_edits_the_agent_plan_and_sees_the_agent_report(): void
     {
         $this->production(now()->startOfMonth());
-        $this->actingAs($this->admin)->post(route('manager.agent-plan.update'), [
-            'fixed' => 1200, 'bonus' => 500, 'quarterly' => 1000, 'productive_min' => 2,
-            'bands' => [
-                ['from' => 0, 'sim' => 0.5, 'luce_gas' => 5, 'fibra' => 5],
-                ['from' => 100, 'sim' => 2, 'luce_gas' => 10, 'fibra' => 10],
-                ['from' => '', 'sim' => '', 'luce_gas' => '', 'fibra' => ''],
+        $plan = PayPlan::query()->where('kind', 'agent')->sole();
+        $payload = fn (array $simTiers) => [
+            'name' => 'Agenti', 'active' => 1, 'valid_from' => '2020-01', 'assign' => ['all' => 1],
+            'params' => ['fixed' => 1200, 'bonus' => 500, 'quarterly' => 1000, 'productive_min' => 2],
+            'items' => [
+                ['label' => 'SIM', 'category' => 'sim', 'tier_basis' => 'target', 'tiers' => $simTiers],
+                ['label' => 'Luce/Gas', 'category' => 'luce_gas', 'tier_basis' => 'target', 'tiers' => [['min_qty' => 0, 'amount' => 5], ['min_qty' => 100, 'amount' => 10]]],
+                ['label' => 'Fibra', 'category' => 'fibra', 'tier_basis' => 'target', 'tiers' => [['min_qty' => 0, 'amount' => 5], ['min_qty' => 100, 'amount' => 10]]],
             ],
-        ])->assertSessionHasErrors();
+        ];
+        // Due scaglioni che partono dallo stesso numero: rifiutato.
+        $this->actingAs($this->admin)->post(route('manager.pay-plans.update', $plan), $payload([['min_qty' => 0, 'amount' => 0.5], ['min_qty' => 0, 'amount' => 2]]))
+            ->assertSessionHasErrors('items');
 
-        $this->actingAs($this->admin)->post(route('manager.agent-plan.update'), [
-            'fixed' => 1200, 'bonus' => 500, 'quarterly' => 1000, 'productive_min' => 2,
-            'bands' => [['from' => 0, 'sim' => 0.5, 'luce_gas' => 5, 'fibra' => 5], ['from' => 100, 'sim' => 2, 'luce_gas' => 10, 'fibra' => 10]],
-        ])->assertRedirect();
-        $this->assertSame(1200.0, AgentPlan::get()['fixed']);
+        $this->actingAs($this->admin)->post(route('manager.pay-plans.update', $plan), $payload([['min_qty' => 0, 'amount' => 0.5], ['min_qty' => 100, 'amount' => 2]]))
+            ->assertRedirect();
+        $this->assertSame(1200.0, (float) $plan->fresh()->param('fixed'));
 
         $this->actingAs($this->admin)->get(route('manager.agent-plan'))->assertOk()
             ->assertSee('Agente Uno')->assertSee('1.220,00 €'); // senza target: fascia base, 1.200 fisso + 10 SIM × 0,50 + 2 × 5 + 1 × 5

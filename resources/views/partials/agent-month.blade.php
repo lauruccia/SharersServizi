@@ -1,12 +1,13 @@
 {{-- Resoconto del mese di un agente: pezzi, target, fascia, compensi. Riceve $res (AgentEarnings::month), $agent facoltativo (regime e invito). --}}
 @php
     $eur = fn (int $c) => \App\Services\ProductionReport::eur($c);
-    $labels = \App\Models\Target::METRICS;
+    $labels = \App\Models\Target::METRICS + \App\Models\PayPlanItem::AGENT_METRICS;
+    $rowsShown = array_values(array_unique(array_merge(\App\Models\Target::AGENT_METRICS, array_keys($res['commissions']))));
 @endphp
 <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--cards">
     <thead><tr><th>Voce</th><th>Fatti</th><th>Target</th><th>Avanzamento</th><th>Fascia</th><th>Provvigioni</th></tr></thead>
     <tbody>
-    @foreach (\App\Models\Target::AGENT_METRICS as $m)
+    @foreach ($rowsShown as $m)
         <tr>
             <td>{{ $labels[$m] }}</td>
             <td><strong>{{ $res['done'][$m] }}</strong></td>
@@ -17,7 +18,7 @@
                     {{ number_format($res['percent'][$m], 0, ',', '.') }}%
                 @else — @endif
             </td>
-            <td>@if (isset($res['bands'][$m])) {{ $res['bands'][$m]['from'] > 0 ? 'da '.rtrim(rtrim(number_format($res['bands'][$m]['from'], 1, ',', ''), '0'), ',').'%' : 'base' }} · {{ number_format($res['bands'][$m][$m], 2, ',', '.') }} € a pezzo @else — @endif</td>
+            <td>@if (isset($res['bands'][$m])) {{ $res['bands'][$m]['from'] > 0 ? 'da '.rtrim(rtrim(number_format($res['bands'][$m]['from'], 1, ',', ''), '0'), ',').(($res['bands'][$m]['basis'] ?? 'target') === 'qty' ? ' pz' : '%') : 'base' }} · {{ number_format($res['bands'][$m][$m], 2, ',', '.') }} € a pezzo @else — @endif</td>
             <td>{{ isset($res['commissions'][$m]) ? $eur($res['commissions'][$m]) : '—' }}</td>
         </tr>
     @endforeach
@@ -28,6 +29,9 @@
 @if ($res['month']->month % 3 === 0)
 <div class="ef-order-line"><span>Premio produzione trimestrale</span><strong>{{ $res['quarterly'] ? $eur($res['quarterly']).' (pagato il mese dopo)' : 'non raggiunto' }}</strong></div>
 @endif
+@foreach ($res['extra_plans'] ?? [] as $x)
+<div class="ef-order-line"><span>{{ $x['name'] }} (piano aggiuntivo)</span><strong>{{ $eur($x['cents']) }}</strong></div>
+@endforeach
 <div class="ef-order-line"><span>SIM altri operatori (ordini del mese)</span><strong>{{ $eur($res['other_operators'] ?? 0) }}</strong></div>
 <div class="ef-order-line"><span>Totale del mese (imponibile)</span><strong class="ef-kpi--good">{{ $eur($res['total']) }}</strong></div>
 @isset($agent)

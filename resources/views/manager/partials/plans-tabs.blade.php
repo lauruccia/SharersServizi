@@ -1,10 +1,10 @@
 {{-- Schede comuni alle pagine di piani compensi e listini: si passa dall'una all'altra senza tornare al menu. --}}
 @php
     $planTabs = [
-        ['Dealer Optima (SIM, fibra, energia)', 'manager.plan'],
-        ['Dealer altri operatori', 'manager.compensation-operators'],
+        ['Piani compensi', 'manager.pay-plans'],
+        ['Compensi agenti', 'manager.agent-plan'],
+        ['Contratti altri operatori', 'manager.compensation-operators'],
         ['Listino altri operatori', 'manager.other-operators'],
-        ['Agenti', 'manager.agent-plan'],
         ['Target', 'manager.targets'],
     ];
 @endphp

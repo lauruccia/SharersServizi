@@ -2,20 +2,26 @@
 
 namespace Tests\Feature;
 
+use App\Mail\TemporaryPasswordMail;
 use App\Models\Agent;
+use App\Models\Ambassador;
+use App\Models\Area;
 use App\Models\AreaHead;
-use App\Models\CommissionPlan;
+use App\Models\CommissionAdjustment;
 use App\Models\Contest;
 use App\Models\Dealer;
+use App\Models\PayPlan;
 use App\Models\ProductionRow;
 use App\Models\User;
 use App\Services\DateRange;
 use App\Services\EarningsCalculator;
+use App\Services\PlanResolver;
 use App\Services\ProductionImporter;
 use App\Services\ProductionReport;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Tests\TestCase;
@@ -139,6 +145,12 @@ class ProductionTest extends TestCase
 
     // --- Calcolo -----------------------------------------------------------
 
+    /** Il piano Optima per tutti di novembre 2026: è il piano iniziale "compensi negozi.xlsx" convertito nel modello componibile. */
+    private function optimaPlan(): PayPlan
+    {
+        return (new PlanResolver)->forDealer(null, now()->setDate(2026, 11, 1))['main'];
+    }
+
     private function rowFor(array $attrs): ProductionRow
     {
         return new ProductionRow($attrs + ['outcome' => 'active', 'is_consumer' => true, 'sims_sold' => 0, 'sims_portability' => 0]);
@@ -146,7 +158,7 @@ class ProductionTest extends TestCase
 
     public function test_earnings_follow_the_plan_with_retroactive_tiers(): void
     {
-        $plan = CommissionPlan::forMonth(now()->setDate(2026, 11, 1));
+        $plan = $this->optimaPlan();
         $rows = collect();
         // 10 SIM: 6 a 4,95 (2 MNP) e 4 a 6,95 (1 MNP): scaglione 10–24 sul totale.
         $rows->push($this->rowFor(['service_type' => 'sim', 'sims_sold' => 6, 'sims_portability' => 2, 'offer_code' => 'S_MOB_DE_0926']));
@@ -175,7 +187,7 @@ class ProductionTest extends TestCase
 
     public function test_tier_switches_retroactively_for_all_the_month(): void
     {
-        $plan = CommissionPlan::forMonth(now()->setDate(2026, 11, 1));
+        $plan = $this->optimaPlan();
         $four = collect(range(1, 4))->map(fn () => $this->rowFor(['service_type' => 'fibra']));
         $five = $four->push($this->rowFor(['service_type' => 'fibra']));
         $calc = new EarningsCalculator;
@@ -186,7 +198,7 @@ class ProductionTest extends TestCase
 
     public function test_pending_excluded_and_forced_rows(): void
     {
-        $plan = CommissionPlan::forMonth(now()->setDate(2026, 11, 1));
+        $plan = $this->optimaPlan();
         $rows = collect([
             $this->rowFor(['service_type' => 'sim', 'sims_sold' => 1, 'offer_code' => 'X']),
             $this->rowFor(['service_type' => 'sim', 'sims_sold' => 1, 'offer_code' => 'X', 'outcome' => 'pending']),
@@ -205,7 +217,7 @@ class ProductionTest extends TestCase
 
     public function test_pending_can_be_paid_when_the_plan_says_so(): void
     {
-        $plan = CommissionPlan::forMonth(now()->setDate(2026, 11, 1));
+        $plan = $this->optimaPlan();
         $plan->params = ['count_pending' => true] + $plan->params;
         $rows = collect([$this->rowFor(['service_type' => 'sim', 'sims_sold' => 1, 'offer_code' => 'X', 'outcome' => 'pending'])]);
 
@@ -217,8 +229,10 @@ class ProductionTest extends TestCase
 
     public function test_sim_tier_can_be_counted_per_offer(): void
     {
-        $plan = CommissionPlan::forMonth(now()->setDate(2026, 11, 1));
-        $plan->params = ['sim_scaglione' => 'per_offerta'] + $plan->params;
+        $plan = $this->optimaPlan();
+        // Scaglione per offerta = ogni voce SIM con il suo gruppo di conteggio (invece del gruppo comune "sim").
+        $plan->items->firstWhere('label', 'SIM 4,95')->tier_group = 'sim_495';
+        $plan->items->firstWhere('label', 'SIM 6,95')->tier_group = 'sim_695';
         $rows = collect([
             $this->rowFor(['service_type' => 'sim', 'sims_sold' => 5, 'offer_code' => 'S_MOB_DE_0926']),
             $this->rowFor(['service_type' => 'sim', 'sims_sold' => 5, 'offer_code' => 'SMOB_5G_DE_0926']),
@@ -380,49 +394,56 @@ class ProductionTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'dealer']))->post(route('manager.production.force', $row), ['mode' => 'count'])->assertForbidden();
     }
 
-    public function test_plan_edit_creates_a_new_plan_and_keeps_history(): void
+    /** Dati del form del piano, ricavati da un piano salvato (come li rimanda il costruttore). */
+    private function planPayload(PayPlan $plan, array $over = []): array
+    {
+        return $over + [
+            'kind' => $plan->kind, 'name' => $plan->name, 'compensation_operator_id' => $plan->compensation_operator_id, 'active' => 1,
+            'valid_from' => $plan->valid_from->format('Y-m'), 'params' => $plan->params, 'assign' => ['all' => 1],
+            'items' => $plan->items->map(fn ($i) => [
+                'label' => $i->label, 'category' => $i->category, 'services' => $i->services, 'customer' => $i->customer,
+                'offer_mode' => $i->offer_mode, 'offer_codes' => implode(',', $i->offer_codes ?? []), 'portability' => $i->portability,
+                'unit' => $i->unit, 'tier_group' => $i->tier_group, 'tier_mode' => $i->tier_mode, 'extras' => $i->extras,
+                'tiers' => $i->tiers->map(fn ($t) => ['min_qty' => $t->min_qty, 'max_qty' => $t->max_qty, 'amount' => $t->amount, 'mnp_amount' => $t->mnp_amount])->all(),
+            ])->all(),
+        ];
+    }
+
+    public function test_new_plan_version_changes_only_the_months_after_and_keeps_history(): void
     {
         $this->import([$this->line(['Data Stipula' => '05/11/2026']), $this->line(['Data Stipula' => '05/01/2027'])]);
         $admin = $this->admin();
-        $rules = CommissionPlan::query()->first()->rules->map(fn ($r) => [
-            'product' => $r->product, 'min_qty' => $r->min_qty, 'max_qty' => $r->max_qty, 'base_amount' => $r->base_amount, 'mnp_amount' => $r->mnp_amount,
-        ])->all();
+        $payload = $this->planPayload($this->optimaPlan(), ['name' => 'Optima 2027', 'valid_from' => '2027-01']);
         // SIM 4,95 scaglione 1–4: da 2 a 3 €.
-        $i = collect($rules)->search(fn ($r) => $r['product'] === 'sim_495' && $r['min_qty'] === 1);
-        $rules[$i]['base_amount'] = '3.00';
+        $payload['items'][0]['tiers'][0]['amount'] = '3.00';
 
-        $this->actingAs($admin)->post(route('manager.plan.update'), [
-            'valid_from' => '2027-01', 'note' => 'Nuovo piano', 'sdd_bonus' => 15, 'email_bonus' => 5, 'sim_scaglione' => 'totale',
-            'fibra_mnp' => 'tipo_attivazione', 'sim_695_codes' => 'SMOB_5G_DE_0926', 'rules' => $rules,
-        ])->assertRedirect();
+        $this->actingAs($admin)->post(route('manager.pay-plans.store'), $payload)->assertRedirect();
 
-        $this->assertSame(2, CommissionPlan::query()->count());
+        $this->assertSame(2, PayPlan::query()->where('kind', 'dealer')->whereNull('compensation_operator_id')->count());
         $report = app(ProductionReport::class);
         $earn = fn (string $q) => $report->totals($report->build($admin, DateRange::fromRequest(Request::create('/?'.$q))))['earnings']['total'];
         $this->assertSame(200, $earn('period=month&month=2026-11')); // piano storico
         $this->assertSame(300, $earn('period=month&month=2027-01')); // piano nuovo
     }
 
-    public function test_plan_page_shows_current_rules(): void
+    public function test_plan_pages_show_the_converted_optima_plan(): void
     {
-        $this->actingAs($this->admin())->get(route('manager.plan', ['month' => '2026-11']))->assertOk()
+        $admin = $this->admin();
+        $this->actingAs($admin)->get(route('manager.plan'))->assertRedirect('/manager/piani-compensi');
+        $this->actingAs($admin)->get(route('manager.pay-plans'))->assertOk()->assertSee('Dealer Optima')->assertSee('SIM 4,95');
+        $this->actingAs($admin)->get(route('manager.pay-plans.edit', $this->optimaPlan()))->assertOk()
             ->assertSee('SIM 4,95')->assertSee('Energy business')->assertSee('SMOB_5G_DE_0926');
-        $this->actingAs(User::factory()->create(['role' => 'agent']))->get(route('manager.plan'))->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => 'agent']))->get(route('manager.pay-plans'))->assertForbidden();
     }
 
     public function test_plan_rejects_overlapping_tiers(): void
     {
         $admin = $this->admin();
-        $rules = CommissionPlan::query()->first()->rules->map(fn ($r) => [
-            'product' => $r->product, 'min_qty' => $r->min_qty, 'max_qty' => $r->max_qty, 'base_amount' => $r->base_amount, 'mnp_amount' => $r->mnp_amount,
-        ])->all();
-        $i = collect($rules)->search(fn ($r) => $r['product'] === 'sim_495' && $r['min_qty'] === 1);
-        $rules[$i]['max_qty'] = 6; // 1–6 si sovrappone a 5–9
+        $payload = $this->planPayload($this->optimaPlan(), ['valid_from' => '2027-01']);
+        $payload['items'][0]['tiers'][0]['max_qty'] = 6; // 1–6 si sovrappone a 5–9
 
-        $this->actingAs($admin)->post(route('manager.plan.update'), [
-            'valid_from' => '2027-01', 'sdd_bonus' => 15, 'email_bonus' => 5, 'sim_scaglione' => 'totale', 'fibra_mnp' => 'tipo_attivazione', 'rules' => $rules,
-        ])->assertSessionHasErrors('rules');
-        $this->assertSame(1, CommissionPlan::query()->count());
+        $this->actingAs($admin)->post(route('manager.pay-plans.store'), $payload)->assertSessionHasErrors('items');
+        $this->assertSame(1, PayPlan::query()->where('kind', 'dealer')->count());
     }
 
     public function test_contest_ranking_counts_mnp_in_the_period(): void
@@ -443,9 +464,9 @@ class ProductionTest extends TestCase
         $admin = $this->admin();
         $this->actingAs($admin)->post(route('manager.directory.area.store'), ['name' => 'Area Nord'])->assertRedirect();
         $this->actingAs($admin)->post(route('manager.directory.area.store'), ['name' => 'Area Nord'])->assertSessionHasErrors('name');
-        $area = \App\Models\Area::query()->first();
+        $area = Area::query()->first();
         $this->actingAs($admin)->post(route('manager.directory.ambassador.store'), ['name' => 'Bianchi', 'area_id' => $area->id])->assertRedirect();
-        $amb = \App\Models\Ambassador::query()->first();
+        $amb = Ambassador::query()->first();
         $this->actingAs($admin)->post(route('manager.directory.dealer.store'), [
             'business_name' => 'Nuovo Dealer', 'external_code' => '777', 'area_id' => $area->id, 'ambassador_id' => $amb->id,
         ])->assertRedirect();
@@ -469,7 +490,7 @@ class ProductionTest extends TestCase
 
     public function test_admin_creates_agent_with_credentials_and_non_admin_is_blocked(): void
     {
-        \Illuminate\Support\Facades\Mail::fake();
+        Mail::fake();
         $admin = $this->admin();
         $this->actingAs($admin)->post(route('manager.directory.agent.store'), ['name' => 'Nuovo Agente', 'email' => 'nuovo@example.com', 'region' => 'Calabria'])->assertRedirect();
 
@@ -477,7 +498,7 @@ class ProductionTest extends TestCase
         $this->assertSame('agent', $user->role);
         $this->assertTrue($user->must_change_password);
         $this->assertNotNull($user->agent);
-        \Illuminate\Support\Facades\Mail::assertSent(\App\Mail\TemporaryPasswordMail::class);
+        Mail::assertSent(TemporaryPasswordMail::class);
 
         $this->actingAs(User::factory()->create(['role' => 'capoarea']))->get(route('manager.network'))->assertForbidden();
     }
@@ -597,7 +618,7 @@ class ProductionTest extends TestCase
         $this->assertSame(50, $earn()['total']);
 
         $this->actingAs($admin)->get(route('production.dealer', ['dealer' => $dealer, 'period' => 'month', 'month' => '2026-11']))->assertOk()->assertSee('Storno')->assertSee('ef-wrap--full');
-        $this->actingAs($admin)->post(route('manager.production.adjust.destroy', \App\Models\CommissionAdjustment::query()->first()))->assertRedirect();
+        $this->actingAs($admin)->post(route('manager.production.adjust.destroy', CommissionAdjustment::query()->first()))->assertRedirect();
         $this->assertSame(200, $earn()['total']);
     }
 

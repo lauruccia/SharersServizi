@@ -3,9 +3,8 @@
 namespace App\Services;
 
 use App\Models\Agent;
-use App\Models\CompensationOperator;
 use App\Models\Dealer;
-use App\Models\Target;
+use App\Models\PayPlanItem;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 
@@ -23,11 +22,14 @@ class BillingInvite
     public function forAgent(Agent $agent, Carbon $month): array
     {
         $res = $this->earnings->month($agent, $month->copy()->startOfMonth());
-        $labels = Target::METRICS;
+        $labels = PayPlanItem::AGENT_METRICS;
         $lines = [['label' => 'Fisso mensile', 'detail' => null, 'cents' => $res['fixed']]];
         foreach ($res['commissions'] as $product => $cents) {
             $unit = $res['bands'][$product][$product] ?? 0;
-            $lines[] = ['label' => 'Provvigioni '.$labels[$product], 'detail' => $res['done'][$product].' pz × '.number_format($unit, 2, ',', '.').' €', 'cents' => $cents];
+            $lines[] = ['label' => 'Provvigioni '.($labels[$product] ?? $product), 'detail' => $res['done'][$product].' pz × '.number_format($unit, 2, ',', '.').' €', 'cents' => $cents];
+        }
+        foreach ($res['extra_plans'] ?? [] as $x) {
+            $lines[] = ['label' => $x['name'], 'detail' => 'piano aggiuntivo', 'cents' => $x['cents']];
         }
         $lines[] = ['label' => 'Bonus target del mese', 'detail' => $res['bonus'] ? null : 'non raggiunto', 'cents' => $res['bonus']];
         if ($res['quarterly']) {
@@ -53,6 +55,9 @@ class BillingInvite
             ['label' => 'Optima · Fibra', 'detail' => ($m['fibra'] ?? 0).' contratti', 'cents' => $e['fibra']],
             ['label' => 'Optima · Energia (luce e gas)', 'detail' => (($m['luce'] ?? 0) + ($m['gas'] ?? 0)).' contratti', 'cents' => $e['energy']],
         ];
+        if ($e['other'] ?? 0) {
+            $lines[] = ['label' => 'Optima · Altre voci del piano', 'detail' => null, 'cents' => $e['other']];
+        }
         if ($e['adjust']) {
             $lines[] = ['label' => 'Rettifiche e storni', 'detail' => null, 'cents' => $e['adjust']];
         }
@@ -61,7 +66,7 @@ class BillingInvite
             if (! $l['operator']->active) {
                 continue;
             }
-            $lines[] = ['label' => $l['operator']->name.' · '.(CompensationOperator::PRODUCTS[$l['product']] ?? $l['product']),
+            $lines[] = ['label' => $l['operator']->name.' · '.$l['product'],
                 'detail' => $l['qty'].' × '.number_format($l['unit'], 2, ',', '.').' €', 'cents' => $l['cents']];
         }
 

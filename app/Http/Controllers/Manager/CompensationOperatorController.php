@@ -5,26 +5,27 @@ namespace App\Http\Controllers\Manager;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\CompensationOperator;
+use App\Models\PayPlan;
 use App\Services\OperatorCompensation;
 use App\Services\OperatorContractImporter;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use RuntimeException;
 
 /**
- * Compensi dealer per operatore (oltre a Optima): l'admin crea l'operatore, inserisce a mano gli scaglioni per prodotto
- * e importa i contratti dai file dell'operatore scegliendo le colonne. Il calcolo entra negli inviti a fatturare dei dealer.
+ * Operatori diversi da Optima: l'admin crea l'operatore e importa i contratti dai suoi file scegliendo le colonne.
+ * Il piano compensi dell'operatore si compone in "Piani compensi" (PayPlan); il calcolo entra negli inviti a fatturare dei dealer.
  */
 class CompensationOperatorController extends Controller
 {
     public function index()
     {
         return view('manager.compensation-operators', [
-            'operators' => CompensationOperator::query()->withCount('contracts')->with('tiers')->orderBy('name')->get(),
+            'operators' => CompensationOperator::query()->withCount('contracts')->orderBy('name')->get(),
+            'plans' => PayPlan::query()->where('kind', 'dealer')->whereNotNull('compensation_operator_id')->get()->groupBy('compensation_operator_id'),
         ]);
     }
 
@@ -35,7 +36,7 @@ class CompensationOperatorController extends Controller
         $operator = CompensationOperator::query()->create(['name' => trim($data['name'])]);
         ActivityLog::record('compensation_operators.created', $operator, ['name' => $operator->name]);
 
-        return redirect()->route('manager.compensation-operators.show', $operator)->with('status', 'Operatore creato: inserisci gli scaglioni.');
+        return redirect()->route('manager.pay-plans.create', ['operatore' => $operator->id])->with('status', 'Operatore creato: componi il suo piano compensi.');
     }
 
     public function show(Request $request, CompensationOperator $operator, OperatorCompensation $compensation)
@@ -44,7 +45,8 @@ class CompensationOperatorController extends Controller
             ? Carbon::createFromFormat('Y-m-d', $request->query('mese').'-01')->startOfDay() : now()->startOfMonth();
 
         return view('manager.compensation-operator', [
-            'operator' => $operator->load('tiers'),
+            'operator' => $operator,
+            'plans' => PayPlan::query()->where('compensation_operator_id', $operator->id)->with('assignments')->orderByDesc('active')->orderByDesc('valid_from')->get(),
             'month' => $month,
             'lines' => $compensation->month($month, null, $operator->id),
             'imports' => $operator->imports()->with('user')->latest('id')->limit(10)->get(),
@@ -55,35 +57,11 @@ class CompensationOperatorController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80', Rule::unique('compensation_operators', 'name')->ignore($operator->id)],
-            'tiers' => ['nullable', 'array'],
-            'tiers.*.product' => ['nullable', 'in:'.implode(',', array_keys(CompensationOperator::PRODUCTS))],
-            'tiers.*.min_qty' => ['nullable', 'integer', 'min:1', 'max:100000'],
-            'tiers.*.amount' => ['nullable', 'numeric', 'min:0', 'max:99999'],
         ]);
-        $tiers = collect($data['tiers'] ?? [])->filter(fn ($t) => ($t['min_qty'] ?? null) !== null || ($t['amount'] ?? null) !== null)->values();
-        foreach ($tiers as $t) {
-            if (empty($t['product']) || ! isset($t['min_qty'], $t['amount'])) {
-                return back()->withInput()->withErrors(['tiers' => 'Ogni scaglione deve avere prodotto, "da contratti" e compenso.']);
-            }
-        }
-        foreach ($tiers->groupBy('product') as $product => $list) {
-            if ((int) $list->min('min_qty') !== 1) {
-                return back()->withInput()->withErrors(['tiers' => 'Il primo scaglione di '.CompensationOperator::PRODUCTS[$product].' deve partire da 1.']);
-            }
-            if ($list->pluck('min_qty')->map(fn ($v) => (int) $v)->duplicates()->isNotEmpty()) {
-                return back()->withInput()->withErrors(['tiers' => 'Due scaglioni di '.CompensationOperator::PRODUCTS[$product].' partono dallo stesso numero.']);
-            }
-        }
-        DB::transaction(function () use ($operator, $data, $request, $tiers) {
-            $operator->update(['name' => trim($data['name']), 'active' => $request->boolean('active')]);
-            $operator->tiers()->delete();
-            foreach ($tiers as $t) {
-                $operator->tiers()->create(['product' => $t['product'], 'min_qty' => (int) $t['min_qty'], 'amount' => $t['amount']]);
-            }
-        });
-        ActivityLog::record('compensation_operators.updated', $operator, ['name' => $operator->name, 'tiers' => $tiers->all()]);
+        $operator->update(['name' => trim($data['name']), 'active' => $request->boolean('active')]);
+        ActivityLog::record('compensation_operators.updated', $operator, ['name' => $operator->name, 'active' => $operator->active]);
 
-        return back()->with('status', 'Piano compensi di '.$operator->name.' salvato.');
+        return back()->with('status', 'Operatore '.$operator->name.' salvato.');
     }
 
     /** Primo passo dell'import: si carica il file e si scelgono le colonne. */
