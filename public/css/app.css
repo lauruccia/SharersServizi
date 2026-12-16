@@ -688,3 +688,16 @@ a.ef-hero-kpi{display:block;color:#fff;text-decoration:none}
 a.ef-hero-kpi:hover,a.ef-hero-kpi:focus-visible{border-color:transparent;box-shadow:0 10px 28px rgba(0,80,40,.28)}
 a.ef-card--risk:hover,a.ef-card--risk:focus-visible{border-color:var(--red)}
 .ef-card h3 .ef-link{text-decoration:none}
+/* Avanzamento scaglioni a schede per dealer, con spiegazione a parole e calcolo completo. */
+.ef-tp-check{display:flex;align-items:center;gap:6px;font-size:.88rem;align-self:flex-end;margin-bottom:8px}
+.ef-tp-dealer{padding:18px 20px}
+.ef-tp-dealer__head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.ef-tp-line{border-top:1px solid var(--line);padding:12px 0 6px}
+.ef-tp-line__head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:6px 14px}
+.ef-tp-line__bar{display:flex;align-items:center;gap:8px;min-width:160px}
+.ef-tp-line__bar .ef-progress{flex:1;margin:0;min-width:80px}
+.ef-tp-line__text{margin:.45em 0}
+.ef-tp-calc summary{cursor:pointer;color:var(--blue);font-weight:600;font-size:.9rem}
+.ef-tp-calc .ef-table td,.ef-tp-calc .ef-table th{white-space:normal;font-size:.88rem}
+.ef-tp-calc p{font-size:.82rem;margin:.4em 0 0}
+@media (max-width:560px){.ef-tp-dealer{padding:14px}.ef-tp-calc .ef-table-wrap{overflow-x:auto}}

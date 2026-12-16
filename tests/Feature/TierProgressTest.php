@@ -89,4 +89,40 @@ class TierProgressTest extends TestCase
         $this->actingAs($this->n['agentUser'])->get(route('agent.area'))->assertOk()->assertSee('Vicini allo scaglione successivo')->assertSee('mancano 2 pezzi');
         $this->actingAs($this->n['dealerUser'])->get(route('dealer.area'))->assertOk()->assertSee('Tutti i tuoi scaglioni');
     }
+
+    public function test_detail_per_item_sentence_filters_and_losses(): void
+    {
+        // 3 SIM 4,95 + 1 SIM 6,95 con portabilità: contano insieme (4), alla 5ª si passa da 2 a 7 € a pezzo.
+        $this->row($this->n['mine'], 'C3', ['sims_sold' => 1, 'sims_portability' => 1, 'offer_code' => 'SMOB_5G_DE_0926']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $sim = (new TierProgress)->dealers($admin, now())->first(fn ($l) => $l['dealer']->is($this->n['mine']) && $l['category'] === 'sim');
+
+        $parts = collect($sim['parts'])->keyBy('label');
+        $this->assertSame([3, 0], [$parts['SIM 4,95']['qty'], $parts['SIM 4,95']['mnp']]);
+        $this->assertSame([1, 1], [$parts['SIM 6,95']['qty'], $parts['SIM 6,95']['mnp']]);
+        $this->assertSame(1, $sim['missing']);
+        $this->assertSame($sim['extra'], $parts->sum('up'));
+        $this->assertSame(700, $sim['new_value']); // la 5ª SIM a 7 €
+        $this->assertSame($sim['extra'] + 700, $sim['gain']);
+
+        $text = TierProgress::explain($sim);
+        $this->assertStringContainsString('Hai fatto 4 SIM e prendi 2,00 € per SIM 4,95, 7,00 € per SIM 6,95', $text);
+        $this->assertStringContainsString('Se ne fai 1 in più (arrivi a 5) passi a 7,00 € per SIM 4,95, 9,00 € per SIM 6,95', $text);
+        $this->assertStringContainsString('su quelle già fatte, più 7,00 € per la nuova: in tutto +26,00 €', $text);
+
+        // Back office: sezione "Cosa stanno perdendo" e filtri (dealer, voce, stato) con calcolo completo.
+        $res = $this->actingAs($admin)->get(route('progress.index', ['dealer' => $this->n['mine']->id, 'voce' => 'sim', 'calcoli' => 1]))->assertOk()
+            ->assertSee('Cosa stanno perdendo i dealer')->assertSee('Calcolo completo')->assertSee('di cui 1 in portabilità');
+        $loss = $res->viewData('losses')->first();
+        $this->assertSame(['SIM' => 4], $loss['done']);
+        $this->assertSame(['SIM' => 1], $loss['missing']);
+        $this->assertSame($sim['gain'], $loss['gain']);
+        $this->assertSame(1, $res->viewData('dealers')->total());
+
+        $this->actingAs($admin)->get(route('progress.index', ['stato' => 'zero', 'voce' => 'fibra']))->assertOk()->assertSee('Nessun pezzo nel mese');
+
+        // Agente e dealer vedono il dettaglio ma non la sezione del back office.
+        $this->actingAs($this->n['agentUser'])->get(route('progress.index'))->assertOk()->assertSee('Calcolo completo')->assertDontSee('Cosa stanno perdendo');
+        $this->actingAs($this->n['dealerUser'])->get(route('progress.index'))->assertOk()->assertSee('Hai fatto 4 SIM');
+    }
 }
