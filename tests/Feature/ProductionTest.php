@@ -459,6 +459,38 @@ class ProductionTest extends TestCase
         $this->actingAs($n['agent'])->post(route('manager.contests.store'), ['name' => 'x'])->assertForbidden();
     }
 
+    public function test_contest_only_for_some_dealers(): void
+    {
+        $n = $this->network();
+        $agentId = User::query()->find($n['agent']->id)->agent->id;
+        $this->actingAs($n['admin'])->post(route('manager.contests.store'), [
+            'name' => 'Gara solo Mario', 'metric' => 'mnp_all', 'starts_on' => '2026-11-01', 'ends_on' => '2026-11-30',
+            'assign' => ['agent' => [$agentId]],
+        ])->assertRedirect();
+        $this->assertSame([['scope' => 'agent', 'id' => $agentId]], Contest::query()->sole()->participants);
+
+        $ranking = $this->actingAs($n['admin'])->get(route('contests.index'))->assertOk()->assertSee('In gara: Agente')
+            ->viewData('contests')->first()['ranking'];
+        $this->assertSame(['Mio Negozio'], $ranking->map(fn ($r) => $r['dealer']->business_name)->all());
+        $this->actingAs($n['dealerUser'])->get(route('contests.index'))->assertOk()->assertSee('Gara solo Mario');
+        $this->actingAs($n['otherAgent'])->get(route('contests.index'))->assertOk()->assertDontSee('Gara solo Mario');
+    }
+
+    public function test_dealer_invites_of_the_month_in_one_file(): void
+    {
+        $n = $this->network();
+        $csv = $this->actingAs($n['admin'])->get(route('invites.dealers-month', ['2026-11', 'formato' => 'csv']))->assertOk()->streamedContent();
+        $this->assertStringContainsString('Mio Negozio', $csv);
+        $this->assertStringContainsString('Negozio Altrui', $csv);
+        $this->assertStringContainsString('Netto da pagare', $csv);
+        $agentCsv = $this->actingAs($n['agent'])->get(route('invites.dealers-month', ['2026-11', 'formato' => 'csv']))->assertOk()->streamedContent();
+        $this->assertStringNotContainsString('Negozio Altrui', $agentCsv);
+        $this->actingAs($n['admin'])->get(route('invites.dealers-month', ['2026-11']))->assertOk()
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $this->actingAs($n['dealerUser'])->get(route('invites.dealers-month', ['2026-11']))->assertForbidden();
+        $this->actingAs($n['admin'])->get(route('production.index', ['period' => 'month', 'month' => '2026-11']))->assertSee('tutti in un file');
+    }
+
     public function test_admin_manages_directories(): void
     {
         $admin = $this->admin();

@@ -9,6 +9,17 @@
 
 @include('partials.date-filter', ['range' => $range, 'action' => route('production.index'), 'extra' => ['group' => $by]])
 
+@if (auth()->user()->role !== 'dealer')
+<p class="ef-block"><span class="ef-muted">Inviti a fatturare dei dealer, tutti in un file:</span>
+    @foreach (array_slice(array_reverse($range->months()), 0, 6) as $m)
+        <span class="ef-invite-chip"><strong>{{ $m->translatedFormat('M Y') }}</strong>
+            <a class="ef-link" href="{{ route('invites.dealers-month', [$m->format('Y-m'), 'formato' => 'xlsx']) }}">Excel</a> ·
+            <a class="ef-link" href="{{ route('invites.dealers-month', [$m->format('Y-m'), 'formato' => 'csv']) }}">CSV</a></span>
+    @endforeach
+    <span class="ef-muted">Il singolo invito (anche in PDF) è nella pagina di ogni dealer.</span>
+</p>
+@endif
+
 <nav class="ef-tabs" aria-label="Raggruppa per" style="margin-top:20px">
     @foreach ($groups as $key => $label)
         <a class="ef-tab" href="{{ route('production.index', $range->query() + ['group' => $key]) }}" @if ($by === $key) aria-current="page" @endif>{{ $label }}</a>

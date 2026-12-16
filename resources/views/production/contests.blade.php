@@ -4,7 +4,7 @@
 
 @section('content')
 <h1>Extra gare sulla portabilità</h1>
-<p class="ef-muted">La classifica conta le portabilità (MNP) dei contratti attivi, con data di stipula nel periodo della gara. Vedi solo i dealer che stanno sotto di te.</p>
+<p class="ef-muted">La classifica conta le portabilità (MNP) dei contratti attivi, con data di stipula nel periodo della gara, dei dealer in gara. Vedi solo i dealer che stanno sotto di te.</p>
 
 @if (auth()->user()->isBackOffice())
 <form class="ef-card ef-block" method="post" action="{{ route('manager.contests.store') }}">@csrf
@@ -18,6 +18,17 @@
         <div class="ef-field"><label for="ends_on">Al</label><input class="ef-input" id="ends_on" type="date" name="ends_on" value="{{ old('ends_on', now()->endOfMonth()->toDateString()) }}" required></div>
         <div class="ef-field"><label for="target">Obiettivo (portabilità, facoltativo)</label><input class="ef-input" id="target" type="number" min="1" name="target" value="{{ old('target') }}"></div>
     </div>
+    <h4>Chi partecipa</h4>
+    <label class="ef-check"><input type="checkbox" name="assign[all]" value="1" @checked(old('assign') === null || ! empty(old('assign.all')))> <span><strong>Tutti i dealer</strong> (togli la spunta e scegli qui sotto per farla solo ad alcuni)</span></label>
+    <div class="ef-cols3">
+        @foreach (\App\Support\Audience::SCOPES as $scope => $label)
+            <div class="ef-field"><label for="as-{{ $scope }}">{{ $label }}</label>
+                <select class="ef-input" id="as-{{ $scope }}" name="assign[{{ $scope }}][]" multiple size="5">
+                    @foreach ($choices[$scope] ?? [] as $val => $name)<option value="{{ $val }}" @selected(in_array((string) $val, array_map('strval', (array) old('assign.'.$scope, [])), true))>{{ $name }}</option>@endforeach
+                </select></div>
+        @endforeach
+    </div>
+    <p class="ef-muted">Tieni premuto Ctrl (o ⌘) per sceglierne più di uno. Un dealer è in gara se rientra in almeno una scelta.</p>
     @if ($errors->any())<p class="ef-muted" style="color:var(--red)">{{ $errors->first() }}</p>@endif
     <button class="ef-btn" type="submit">Avvia la gara</button>
 </form>
@@ -29,7 +40,7 @@
         <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
             <div>
                 <h3 style="margin:0">{{ $c->name }} @if ($c->isRunning())<span class="ef-badge ef-badge--ok">in corso</span>@else<span class="ef-badge">conclusa</span>@endif</h3>
-                <div class="ef-muted">{{ $metrics[$c->metric] }} · dal {{ $c->starts_on->format('d/m/Y') }} al {{ $c->ends_on->format('d/m/Y') }}@if ($c->prize) · Premio: {{ $c->prize }}@endif @if ($c->target) · Obiettivo: {{ $c->target }}@endif</div>
+                <div class="ef-muted">{{ $metrics[$c->metric] }} · dal {{ $c->starts_on->format('d/m/Y') }} al {{ $c->ends_on->format('d/m/Y') }}@if ($c->prize) · Premio: {{ $c->prize }}@endif @if ($c->target) · Obiettivo: {{ $c->target }}@endif · In gara: {{ $item['audience'] }}</div>
             </div>
             @if (auth()->user()->isBackOffice() && $c->isRunning())
                 <form method="post" action="{{ route('manager.contests.close', $c) }}" data-confirm="Chiudere la gara adesso?">@csrf<button class="ef-btn ef-btn--small ef-btn--danger" type="submit">Chiudi la gara</button></form>

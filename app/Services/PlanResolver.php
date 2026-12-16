@@ -6,6 +6,7 @@ use App\Models\Agent;
 use App\Models\Dealer;
 use App\Models\PayPlan;
 use App\Models\PayPlanAssignment;
+use App\Support\Audience;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -30,17 +31,8 @@ class PlanResolver
     {
         $dealer?->loadMissing('agent');
 
-        return $this->pick($this->plans('dealer', $operatorId), $month, function (PayPlanAssignment $a) use ($dealer): bool {
-            return match ($a->scope) {
-                'all' => true,
-                'dealer' => $dealer !== null && (int) $a->scope_id === $dealer->id,
-                'agent' => $dealer?->agent_id !== null && (int) $a->scope_id === (int) $dealer?->agent_id,
-                'area_head' => $dealer?->agent?->area_head_id !== null && (int) $a->scope_id === (int) $dealer?->agent?->area_head_id,
-                'area' => $dealer?->area_id !== null && (int) $a->scope_id === (int) $dealer?->area_id,
-                'region' => $dealer !== null && $this->sameText($a->scope_value, $dealer->region),
-                default => false,
-            };
-        });
+        return $this->pick($this->plans('dealer', $operatorId), $month,
+            fn (PayPlanAssignment $a): bool => Audience::dealerLevel($a->scope, $a->scope_id, $a->scope_value, $dealer) > 0);
     }
 
     /** @return array{main: ?PayPlan, additive: array<int, PayPlan>} */

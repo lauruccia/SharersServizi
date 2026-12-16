@@ -127,6 +127,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         // Inviti a fatturare del mese (pagina da stampare o salvare in PDF).
         Route::get('/inviti/agente/{agent}/{month}', [BillingInviteController::class, 'agent'])->whereNumber('agent')->name('invites.agent');
         Route::get('/inviti/dealer/{dealer}/{month}', [BillingInviteController::class, 'dealer'])->whereNumber('dealer')->name('invites.dealer');
+        Route::get('/inviti/dealer-del-mese/{month}', [BillingInviteController::class, 'dealersMonth'])->middleware('role:agent,capoarea,admin,superadmin')->name('invites.dealers-month');
     });
 
     Route::get('/in-arrivo/{feature}', [AreaController::class, 'comingSoon'])->middleware('role:dealer,agent')->name('coming-soon');

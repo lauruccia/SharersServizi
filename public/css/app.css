@@ -671,3 +671,4 @@ body{overflow-x:clip}
 .ef-input--num{max-width:110px;min-width:70px}
 .ef-hero-kpi .ef-hero-kpi__value,.ef-card--dark .ef-kpi{color:#fff}
 .ef-cols2>.ef-card{min-width:0}
+.ef-invite-chip{display:inline-flex;align-items:center;gap:6px;margin:0 14px 6px 0;font-size:.85rem}

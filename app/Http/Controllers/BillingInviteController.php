@@ -4,8 +4,11 @@ namespace App\Http\Controllers;
 
 use App\Models\Agent;
 use App\Models\Dealer;
+use App\Models\OperatorContract;
 use App\Models\OptimaDealerInvite;
 use App\Services\BillingInvite;
+use App\Services\DateRange;
+use App\Services\ProductionReport;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -65,7 +68,45 @@ class BillingInviteController extends Controller
             return view('billing.invite', $data);
         }
         $name = 'invito-a-fatturare-'.Str::slug($data['recipient']['name']).'-'.$data['month']->format('Y-m').'.'.$format;
-        $rows = BillingInvite::table($data);
+
+        return $this->download(BillingInvite::table($data), $name, $format, 'Invito');
+    }
+
+    /**
+     * Riepilogo degli inviti a fatturare di tutti i dealer visibili nel mese, in Excel o CSV:
+     * una riga per dealer con compensi (Optima e altri operatori), regime, IVA, ritenuta e netto.
+     */
+    public function dealersMonth(Request $request, string $month, BillingInvite $invites, ProductionReport $report)
+    {
+        $user = $request->user();
+        $month = $this->month($month);
+        $format = $request->query('formato') === 'csv' ? 'csv' : 'xlsx';
+        $range = new DateRange('month', $month->copy(), $month->copy()->endOfMonth()->startOfDay(), ['month' => $month->format('Y-m')]);
+        $ids = $report->build($user, $range)->map(fn ($l) => $l['dealer']->id)
+            ->merge(OperatorContract::query()->whereNotNull('dealer_id')->whereBetween('signed_at', [$month->toDateString(), $month->copy()->endOfMonth()->toDateString()])->pluck('dealer_id'))
+            ->unique();
+        $dealers = Dealer::query()->visibleTo($user)->whereIn('id', $ids)->with('agent.user')->orderBy('business_name')->get();
+        $regimes = ['standard' => 'Ordinario', 'ritenuta_ridotta' => 'Ritenuta 23% sul 20%', 'forfettario' => 'Forfettario'];
+        $eur = fn (int $c) => round($c / 100, 2);
+
+        $rows = [['Inviti a fatturare dealer', 'Compensi di '.$month->translatedFormat('F Y'), null, null, null, null, null, null, null],
+            ['Riferimento', 'Dealer', 'P.IVA', 'Agente', 'Regime', 'Imponibile (€)', 'IVA (€)', 'Ritenuta (€)', 'Netto da pagare (€)']];
+        foreach ($dealers as $d) {
+            $inv = $invites->forDealer($d, $month, $user);
+            $b = $inv['billing'];
+            if ($b['taxable'] === 0) {
+                continue;
+            }
+            $rows[] = ['DL'.$d->id.'-'.$month->format('Ym'), $d->business_name, $d->vat_number, $d->agent?->user?->name,
+                $regimes[$inv['regime']] ?? 'da indicare', $eur($b['taxable']), $eur($b['vat']), $eur($b['withholding']), $eur($b['net'])];
+        }
+
+        return $this->download($rows, 'inviti-a-fatturare-dealer-'.$month->format('Y-m').'.'.$format, $format, 'Inviti', ['F', 'G', 'H', 'I']);
+    }
+
+    /** File Excel o CSV dalle righe date (colonne di importi formattate in euro nell'Excel). */
+    private function download(array $rows, string $name, string $format, string $title, array $moneyCols = ['C'])
+    {
 
         if ($format === 'csv') {
             return response()->streamDownload(function () use ($rows) {
@@ -80,13 +121,16 @@ class BillingInviteController extends Controller
         }
 
         $sheet = new Spreadsheet;
-        $ws = $sheet->getActiveSheet()->setTitle('Invito');
+        $ws = $sheet->getActiveSheet()->setTitle($title);
         $ws->fromArray($rows, null, 'A1', true);
         $ws->getStyle('A1')->getFont()->setBold(true)->setSize(14);
         foreach (['A' => 34, 'B' => 40, 'C' => 16] as $col => $width) {
             $ws->getColumnDimension($col)->setWidth($width);
         }
-        $ws->getStyle('C1:C'.count($rows))->getNumberFormat()->setFormatCode('#,##0.00 [$€-410]');
+        foreach ($moneyCols as $col) {
+            $ws->getColumnDimension($col)->setWidth(max(16, $ws->getColumnDimension($col)->getWidth()));
+            $ws->getStyle($col.'1:'.$col.count($rows))->getNumberFormat()->setFormatCode('#,##0.00 [$€-410]');
+        }
 
         return response()->streamDownload(fn () => (new Xlsx($sheet))->save('php://output'), $name,
             ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);

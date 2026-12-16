@@ -109,6 +109,11 @@ Fatto e coperto da test (66 test):
   prossimo, pezzi mancanti e quanto rende in più sulle pratiche già fatte; per gli agenti le fasce del piano agenti
   (`AgentEarnings` → `progress`). Riquadro "Vicini allo scaglione successivo" nelle home di agente e capoarea. Nessuna modifica al database.
 
+- **extra gare mirate e inviti in un file** (16/12): `contests.participants` (regole come i piani: regioni, aree, capoarea,
+  agenti, dealer; vuoto = tutti; `App\Support\Audience`), la gara la vede solo chi ha dealer in gara; riepilogo Excel/CSV degli
+  inviti a fatturare di tutti i dealer del mese (`invites.dealers-month`, dalla pagina Produzione) e link Excel/CSV accanto a
+  ogni mese nella pagina del dealer. SQL per cPanel: `database/sql/2026_12_16_gare_partecipanti.sql`.
+
 Non ancora fatto (i pulsanti portano a una pagina "in preparazione"):
 pagamento con carta (Stripe), invio contratto, segnalazioni, materiali e FAQ,
 assistente, dati Sharers, Fidelity Card, inviti a fatturare in PDF, compensi del capoarea,

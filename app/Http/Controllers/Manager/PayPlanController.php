@@ -4,15 +4,12 @@ namespace App\Http\Controllers\Manager;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
-use App\Models\Agent;
-use App\Models\Area;
-use App\Models\AreaHead;
 use App\Models\CompensationOperator;
-use App\Models\Dealer;
 use App\Models\PayPlan;
 use App\Models\PayPlanAssignment;
 use App\Models\PayPlanItem;
 use App\Services\LegacyPlanImporter;
+use App\Support\Audience;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -102,15 +99,7 @@ class PayPlanController extends Controller
             'plan' => $plan,
             'editing' => $editing,
             'operators' => CompensationOperator::query()->orderBy('name')->get(),
-            'choices' => [
-                'region' => collect(config('effepi.regions', []))->merge(Dealer::query()->whereNotNull('region')->distinct()->pluck('region'))
-                    ->merge(Agent::query()->whereNotNull('region')->distinct()->pluck('region'))
-                    ->map(fn ($r) => trim((string) $r))->filter()->unique(fn ($r) => mb_strtolower($r))->sort()->values()->mapWithKeys(fn ($r) => [$r => $r])->all(),
-                'area' => Area::query()->orderBy('name')->pluck('name', 'id')->all(),
-                'area_head' => AreaHead::query()->with('user')->get()->mapWithKeys(fn ($a) => [$a->id => $a->user->name ?? 'Capoarea #'.$a->id])->sort()->all(),
-                'agent' => Agent::query()->with('user')->get()->mapWithKeys(fn ($a) => [$a->id => $a->user->name ?? 'Agente #'.$a->id])->sort()->all(),
-                'dealer' => Dealer::query()->orderBy('business_name')->pluck('business_name', 'id')->all(),
-            ],
+            'choices' => Audience::choices(),
         ]);
     }
 
