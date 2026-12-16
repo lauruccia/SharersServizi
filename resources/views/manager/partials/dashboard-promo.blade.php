@@ -4,11 +4,12 @@
 @else
 <div class="ef-cols3 ef-block">
     @foreach ($promos as $p)
-        <div class="ef-card">
+        <a class="ef-card ef-card--link" href="{{ route('manager.promos') }}">
             <h3>{{ $p->name }}</h3>
             <p class="ef-kpi">{{ number_format($p->price, 2, ',', '.') }} €</p>
             <div class="ef-muted">scade il {{ $p->ends_at->format('d/m/Y H:i') }}</div>
-        </div>
+            <span class="ef-go">Gestisci la promo</span>
+        </a>
     @endforeach
 </div>
 @endif

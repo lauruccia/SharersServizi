@@ -4,10 +4,10 @@
 @endphp
 <p class="ef-muted">SIM Daily Telecom, Italia Power, E-mobile, Iliad e 1mobile ordinate dal portale dal {{ $from->format('d/m/Y') }}. Fatturato = prezzo al dealer (senza trasporto); costo e margine agente dal listino riservato.</p>
 <div class="ef-cols4 ef-block">
-    <div class="ef-card"><div class="ef-label">Fatturato dal 1° gennaio</div><p class="ef-kpi ef-kpi--good">{{ $eur($t['amount']) }}</p><div class="ef-muted">{{ $t['orders'] }} ordini</div></div>
-    <div class="ef-card"><div class="ef-label">SIM vendute</div><p class="ef-kpi">{{ number_format($t['pieces'], 0, ',', '.') }}</p></div>
-    <div class="ef-card"><div class="ef-label">Costo d'acquisto Effepi</div><p class="ef-kpi">{{ $eur($t['cost']) }}</p></div>
-    <div class="ef-card"><div class="ef-label">Margine agenti</div><p class="ef-kpi">{{ $eur($t['agent_margin']) }}</p><div class="ef-muted">margine Effepi {{ $eur($t['amount'] - $t['cost'] - $t['agent_margin']) }}</div></div>
+    <a class="ef-card ef-card--link" href="{{ route('manager.orders', ['tipo' => 'altri_operatori']) }}"><div class="ef-label">Fatturato dal 1° gennaio</div><p class="ef-kpi ef-kpi--good">{{ $eur($t['amount']) }}</p><div class="ef-muted">{{ $t['orders'] }} ordini</div><span class="ef-go">Vedi gli ordini</span></a>
+    <a class="ef-card ef-card--link" href="{{ route('manager.orders', ['tipo' => 'altri_operatori']) }}"><div class="ef-label">SIM vendute</div><p class="ef-kpi">{{ number_format($t['pieces'], 0, ',', '.') }}</p><span class="ef-go">Vedi gli ordini</span></a>
+    <a class="ef-card ef-card--link" href="{{ route('manager.other-operators') }}"><div class="ef-label">Costo d'acquisto Effepi</div><p class="ef-kpi">{{ $eur($t['cost']) }}</p><span class="ef-go">Prezzi e costi del listino</span></a>
+    <a class="ef-card ef-card--link" href="{{ route('manager.agent-plan') }}"><div class="ef-label">Margine agenti</div><p class="ef-kpi">{{ $eur($t['agent_margin']) }}</p><div class="ef-muted">margine Effepi {{ $eur($t['amount'] - $t['cost'] - $t['agent_margin']) }}</div><span class="ef-go">Compensi agenti</span></a>
 </div>
 <p class="ef-block"><a class="ef-btn" href="{{ route('orders.create', 'sim') }}">Acquista adesso</a></p>
 

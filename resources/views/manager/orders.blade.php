@@ -5,8 +5,14 @@
 @section('content')
 <h1>Ordini</h1>
 <p>Tutti gli ordini inviati da dealer e agenti. Quando arriva il bonifico, segna l'ordine come pagato.</p>
+<nav class="ef-tabs" aria-label="Tipo di ordine">
+    <a class="ef-tab" href="{{ route('manager.orders') }}" @if (! $type) aria-current="page" @endif>Tutti</a>
+    @foreach (['optima' => 'Optima', 'altri_operatori' => 'SIM altri operatori', 'promo' => 'Promo Dedicate', 'generico' => 'Generici'] as $key => $label)
+        <a class="ef-tab" href="{{ route('manager.orders', ['tipo' => $key]) }}" @if ($type === $key) aria-current="page" @endif>{{ $label }}</a>
+    @endforeach
+</nav>
 @if ($orders->isEmpty())
-    <div class="ef-empty">Ancora nessun ordine.</div>
+    <div class="ef-empty">{{ $type ? 'Nessun ordine di questo tipo.' : 'Ancora nessun ordine.' }}</div>
 @else
 <div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
     <thead><tr><th>Data</th><th>Ordine</th><th>Dealer</th><th>Inserito da</th><th>Tipo</th><th>Totale</th><th>Pagamento</th></tr></thead>

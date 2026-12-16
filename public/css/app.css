@@ -678,3 +678,13 @@ body{overflow-x:clip}
 .ef-progress-table td .ef-muted{font-size:.8rem}
 .ef-progress-table .ef-progress{min-width:60px}
 .ef-progress-table .ef-link{white-space:normal;overflow-wrap:anywhere}
+/* Riquadri cliccabili: una riga "vai a" in fondo, così si capisce dove porta il clic. */
+.ef-go{display:inline-flex;align-items:center;gap:6px;margin-top:12px;font-size:.88rem;font-weight:600;color:var(--blue)}
+.ef-go::after{content:'→';transition:transform .12s}
+.ef-card--link:hover .ef-go::after,.ef-card--link:focus-visible .ef-go::after{transform:translateX(4px)}
+.ef-card--dark .ef-go,.ef-hero-kpi .ef-go{color:#fff}
+.ef-card--risk .ef-go{color:var(--red)}
+a.ef-hero-kpi{display:block;color:#fff;text-decoration:none}
+a.ef-hero-kpi:hover,a.ef-hero-kpi:focus-visible{border-color:transparent;box-shadow:0 10px 28px rgba(0,80,40,.28)}
+a.ef-card--risk:hover,a.ef-card--risk:focus-visible{border-color:var(--red)}
+.ef-card h3 .ef-link{text-decoration:none}

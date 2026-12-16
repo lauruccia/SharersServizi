@@ -26,23 +26,26 @@
 
 @if ($tab === 'optima')
 @php($q = $range->query())
-<div class="ef-hero-kpi ef-block">
+<a class="ef-hero-kpi ef-card--link ef-block" href="{{ route('manager.invoices') }}">
     <div class="ef-label">Fatturato totale del Master dal 1° gennaio</div>
     <p class="ef-hero-kpi__value">{{ $eur($ytd['total']) }}</p>
     <div>@if ($ytd['last_month']) contratti stipulati fino a {{ $ytd['last_month']->translatedFormat('F Y') }}@if ($ytd['previous_year_same_period']) · {{ $ytd['total'] >= $ytd['previous_year_same_period'] ? '+' : '' }}{{ number_format(($ytd['total'] - $ytd['previous_year_same_period']) / $ytd['previous_year_same_period'] * 100, 1, ',', '.') }}% sullo stesso periodo dell'anno prima @endif
-        @else nessun invito Optima caricato: <a href="{{ route('manager.invoices') }}">importa le fatture</a> @endif</div>
-</div>
+        @else nessun invito Optima caricato @endif</div>
+    <span class="ef-go">{{ $ytd['last_month'] ? 'Vedi e importa le fatture Optima' : 'Importa le fatture Optima' }}</span>
+</a>
 <div class="ef-cols2 ef-block">
-    <div class="ef-card ef-card--dark">
+    <a class="ef-card ef-card--dark ef-card--link" href="{{ route('production.index') }}">
         <div class="ef-label">Fatturato del mese previsto, in base all'avanzamento di oggi</div>
         <p class="ef-kpi">{{ $forecast['forecast'] === null ? '—' : $eur($forecast['forecast']) }}</p>
         <div class="ef-muted">Stima: pezzi del ReportDealer proiettati a fine mese × valore medio a pezzo degli ultimi inviti Optima.</div>
-    </div>
-    <div class="ef-card ef-card--risk">
+        <span class="ef-go">Vedi la produzione del mese</span>
+    </a>
+    <a class="ef-card ef-card--risk ef-card--link" href="{{ route('manager.targets') }}">
         <div class="ef-label">Fatturato perso se non raggiungi il target</div>
         <p class="ef-kpi ef-kpi--risk">{{ $forecast['lost'] === null ? '—' : $eur($forecast['lost']) }}</p>
-        <div class="ef-muted">@if (! $hasMasterTarget) Assegna il target del mese da <a class="ef-link" href="{{ route('manager.targets') }}">Target</a>. @else Stima: pezzi che mancano al target × valore medio a pezzo. @endif</div>
-    </div>
+        <div class="ef-muted">@if (! $hasMasterTarget) Il target del mese non è ancora assegnato. @else Stima: pezzi che mancano al target × valore medio a pezzo. @endif</div>
+        <span class="ef-go">{{ $hasMasterTarget ? 'Imposta e modifica i target' : 'Assegna il target del mese' }}</span>
+    </a>
 </div>
 
 <h2 class="ef-dash__title">Target totale del Master · {{ now()->translatedFormat('F Y') }}</h2>
@@ -54,6 +57,7 @@
             <p class="ef-kpi">{{ $masterDone[$m] }} / {{ $tg ?? '—' }}</p>
             <div class="ef-progress" aria-hidden="true"><span style="width:{{ $tg ? min(100, round($masterDone[$m] / $tg * 100)) : 0 }}%"></span></div>
             <div class="ef-muted">@if ($tg) {{ round($masterDone[$m] / $tg * 100) }}% · a fine mese ~{{ $forecast['projected'][$m] }} @else target da assegnare @endif</div>
+            <span class="ef-go">{{ $tg ? 'Modifica il target' : 'Assegna il target' }}</span>
         </a>
     @endforeach
 </div>
@@ -61,7 +65,7 @@
 <h2 class="ef-dash__title">Produttività della rete · {{ now()->translatedFormat('F Y') }}</h2>
 <div class="ef-cols2 ef-block">
     <div class="ef-card">
-        <h3>Agenti</h3>
+        <h3><a class="ef-link" href="{{ route('manager.agent-plan') }}">Agenti →</a></h3>
         @if ($monthAgents->isEmpty())
             <p class="ef-muted">Nessun contratto nel mese.</p>
         @else
@@ -74,7 +78,7 @@
         <p style="margin:14px 0 0"><a class="ef-link" href="{{ route('manager.agent-plan') }}">Target e compensi agenti →</a></p>
     </div>
     <div class="ef-card">
-        <h3>Capoarea</h3>
+        <h3><a class="ef-link" href="{{ route('production.index', ['group' => 'areahead']) }}">Capoarea →</a></h3>
         @if ($monthHeads->isEmpty())
             <p class="ef-muted">Nessun contratto nel mese.</p>
         @else
@@ -143,7 +147,7 @@
 
 <div class="ef-cols2 ef-block">
     <div class="ef-card">
-        <h3>Migliori dealer per attivazioni</h3>
+        <h3><a class="ef-link" href="{{ route('production.index', $q + ['group' => 'dealer']) }}">Migliori dealer per attivazioni →</a></h3>
         @if ($topDealers->isEmpty())
             <p class="ef-muted">Nessun contratto in questo periodo.</p>
         @else
@@ -160,7 +164,7 @@
         <p style="margin:14px 0 0"><a class="ef-link" href="{{ route('production.index', $q + ['group' => 'dealer']) }}">Tutti i dealer →</a></p>
     </div>
     <div class="ef-card">
-        <h3>Agenti con più compensi</h3>
+        <h3><a class="ef-link" href="{{ route('production.index', $q + ['group' => 'agent']) }}">Agenti con più compensi →</a></h3>
         @if ($topAgents->isEmpty())
             <p class="ef-muted">Nessun contratto in questo periodo.</p>
         @else
@@ -200,7 +204,7 @@
 
 <div class="ef-cols2 ef-block">
     <div class="ef-card">
-        <h3>Ultimi ordini</h3>
+        <h3><a class="ef-link" href="{{ route('manager.orders') }}">Ultimi ordini →</a></h3>
         @if ($latestOrders->isEmpty())
             <p class="ef-muted">Nessun ordine ricevuto.</p>
         @else
@@ -218,7 +222,7 @@
         <p style="margin:14px 0 0"><a class="ef-link" href="{{ route('manager.orders') }}">Tutti gli ordini →</a></p>
     </div>
     <div class="ef-card">
-        <h3>Prossime call</h3>
+        <h3><a class="ef-link" href="{{ route('manager.google') }}">Prossime call →</a></h3>
         @if ($upcomingCalls->isEmpty())
             <p class="ef-muted">Nessuna call in programma.</p>
         @else
