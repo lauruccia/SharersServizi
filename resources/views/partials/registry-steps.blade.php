@@ -12,7 +12,9 @@
         @endforeach
     </ol>
     <p class="ef-muted" style="margin:10px 0 0">
-        @if ($state === 'da_completare')
+        @if ($dealer->registryReturned())
+            Il back office ha chiesto una correzione all'anagrafica: @if ($dealer->agent) il tuo agente ({{ $dealer->agent->user->name }}) la sistemerà e la invierà di nuovo. @else la sistemerà l'agente che ti verrà assegnato. @endif
+        @elseif ($state === 'da_completare')
             Potrai ordinare appena la tua anagrafica sarà completa:
             @if ($dealer->agent) i dati fiscali e i documenti li inserisce il tuo agente ({{ $dealer->agent->user->name }}).
             @else il back office ti assegnerà un agente che inserirà i dati fiscali e i documenti del negozio. @endif

@@ -102,6 +102,10 @@ return [
     // Per riattivarle basta togliere la chiave da qui: il codice delle schede è rimasto.
     'hidden_dashboard_tabs' => ['sharers', 'fidelity'],
 
+    // Servizi nascosti a dealer, agenti, capoarea e nella home pubblica (decisione di Laura, 16/12/2026):
+    // schede delle aree, catalogo Sharers nelle Promo, brand nella home. Per riattivarli basta toglierli da qui.
+    'hidden_services' => ['sharers', 'rapicom'],
+
     // Regole di prezzo degli ordini (docs/04-ordini-e-prezzi.md).
     'pricing' => [
         'plafond' => [

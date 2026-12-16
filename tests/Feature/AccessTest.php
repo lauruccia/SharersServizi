@@ -101,12 +101,34 @@ class AccessTest extends TestCase
 
     public function test_all_five_tabs_open_for_dealer_and_agent(): void
     {
+        config(['effepi.hidden_services' => []]);
         $dealer = $this->dealerUser();
         $agent = $this->agentUser();
         foreach (['optima', 'sharers', 'rapicom', 'altri', 'promo'] as $tab) {
-            $this->actingAs($dealer)->get('/dealer?scheda='.$tab)->assertOk();
-            $this->actingAs($agent)->get('/agente?scheda='.$tab)->assertOk();
+            $this->actingAs($dealer)->get('/dealer?scheda='.$tab)->assertOk()->assertSee('scheda=sharers', false);
+            $this->actingAs($agent)->get('/agente?scheda='.$tab)->assertOk()->assertSee('scheda=rapicom', false);
         }
+    }
+
+    public function test_hidden_services_disappear_from_reserved_areas_and_home(): void
+    {
+        $this->assertSame(['sharers', 'rapicom'], config('effepi.hidden_services'));
+        $dealer = $this->dealerUser([], ['registry_completed_at' => now()]);
+        $agent = $this->agentUser();
+
+        foreach ([[$dealer, '/dealer'], [$agent, '/agente']] as [$user, $url]) {
+            $this->actingAs($user)->get($url)->assertOk()
+                ->assertSee('scheda=altri', false)->assertSee('scheda=promo', false)
+                ->assertDontSee('scheda=sharers', false)->assertDontSee('scheda=rapicom', false);
+            // L'indirizzo diretto della scheda nascosta torna su Optima.
+            $this->actingAs($user)->get($url.'?scheda=sharers')->assertOk()->assertDontSee('Il tuo sito Sharers')->assertDontSee('Clienti che hanno aderito');
+            $this->actingAs($user)->get($url.'?scheda=rapicom')->assertOk()->assertDontSee('Grafiche dei servizi Rapicom')->assertDontSee('Clienti assegnati e ordini Rapicom');
+            $this->actingAs($user)->get($url.'?scheda=promo')->assertOk()->assertDontSee('Dal catalogo Sharers');
+        }
+
+        auth()->logout();
+        $this->get('/')->assertOk()->assertDontSee('Sharers')->assertDontSee('Rapicom')
+            ->assertSee('Optima e altri operatori mobile')->assertSee('luce, gas, fibra e mobile');
     }
 
     public function test_agent_sees_only_the_dealers_of_his_portfolio(): void

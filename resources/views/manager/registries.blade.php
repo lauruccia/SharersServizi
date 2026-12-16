@@ -27,11 +27,37 @@
                 <a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('manager.registries.document', $document) }}" target="_blank" rel="noopener">{{ $document->label() }}</a>
             @endforeach
         </div>
+        <details class="ef-details" style="margin-top:12px" @if ($errors->has('note') && old('dealer_id') == $dealer->id) open @endif>
+            <summary>Qualcosa non va? Rimanda all'agente</summary>
+            <form method="post" action="{{ route('manager.registries.return', $dealer) }}">@csrf
+                <input type="hidden" name="dealer_id" value="{{ $dealer->id }}">
+                <label class="ef-label" for="note-{{ $dealer->id }}">Cosa deve correggere {{ $dealer->agent?->user?->name ?? 'l\'agente' }}</label>
+                <textarea class="ef-input" id="note-{{ $dealer->id }}" name="note" maxlength="1000" required placeholder="Es. il documento d'identità è scaduto, carica quello nuovo.">{{ old('dealer_id') == $dealer->id ? old('note') : '' }}</textarea>
+                @if ($errors->has('note') && old('dealer_id') == $dealer->id)<div class="ef-error">{{ $errors->first('note') }}</div>@endif
+                <button class="ef-btn ef-btn--small ef-btn--ghost" type="submit" style="margin-top:8px">Rimanda all'agente</button>
+            </form>
+            <p class="ef-muted" style="margin:8px 0 0">L'anagrafica torna "da completare": l'agente vede la nota nella sua area e, quando la corregge, ricompare qui.</p>
+        </details>
     </div>
 @empty
     <div class="ef-empty">Nessuna anagrafica da verificare.</div>
 @endforelse
 </div>
+
+@if ($returned->isNotEmpty())
+<div class="ef-block">
+<h3>Rimandate all'agente ({{ $returned->count() }})</h3>
+<div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
+    <thead><tr><th>Negozio</th><th>Agente</th><th>Rimandata il</th><th>Nota</th></tr></thead>
+    <tbody>
+    @foreach ($returned as $dealer)
+        <tr><td data-label="Negozio"><strong>{{ $dealer->business_name }}</strong></td><td data-label="Agente">{{ $dealer->agent?->user?->name ?? '—' }}</td>
+            <td data-label="Rimandata il">{{ $dealer->registry_returned_at->format('d/m/Y H:i') }}</td><td data-label="Nota">{{ $dealer->registry_return_note }}</td></tr>
+    @endforeach
+    </tbody>
+</table></div>
+</div>
+@endif
 
 @if ($completed->isNotEmpty())
 <div class="ef-block">

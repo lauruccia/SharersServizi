@@ -4,8 +4,9 @@
         <div class="ef-eyebrow">Come funziona la rete</div>
         <h2 id="chain-title">Dal brand al cliente di quartiere</h2>
         <ol class="ef-chain" data-reveal>
+            @php($brands = collect(['optima' => 'Optima', 'sharers' => 'Sharers', 'rapicom' => 'Rapicom', 'altri' => 'altri operatori mobile'])->except((array) config('effepi.hidden_services', []))->values())
             @foreach ([
-                ['Optima, Sharers, Rapicom', 'I servizi e le piattaforme da proporre ai clienti.'],
+                [$brands->count() > 1 ? $brands->slice(0, -1)->implode(', ').' e '.$brands->last() : $brands->first(), 'I servizi e le piattaforme da proporre ai clienti.'],
                 ['Effepi Master', 'Master Dealer: sceglie le offerte, forma e supporta la rete.'],
                 ['Gli agenti', 'Conoscono i negozi della zona e li seguono da vicino.'],
                 ['Il tuo negozio', 'Presidia il territorio e porta i servizi ai clienti.'],

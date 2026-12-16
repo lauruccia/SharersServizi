@@ -161,6 +161,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/anagrafiche', [ManagerRegistryController::class, 'index'])->name('registries');
         Route::get('/anagrafiche/documenti/{document}', [ManagerRegistryController::class, 'document'])->name('registries.document');
         Route::post('/anagrafiche/{dealer}/attiva', [ManagerRegistryController::class, 'activate'])->name('registries.activate');
+        Route::post('/anagrafiche/{dealer}/rimanda', [ManagerRegistryController::class, 'returnToAgent'])->name('registries.return');
 
         Route::get('/segnalazioni', [ManagerTicketController::class, 'index'])->name('tickets');
 

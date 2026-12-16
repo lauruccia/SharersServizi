@@ -16,6 +16,7 @@ class Dealer extends Model
         return [
             'registry_completed_at' => 'datetime',
             'registry_submitted_at' => 'datetime',
+            'registry_returned_at' => 'datetime',
             'privacy_confirmed_at' => 'datetime',
         ];
     }
@@ -80,6 +81,12 @@ class Dealer extends Model
         }
 
         return $this->registry_submitted_at ? 'in_verifica' : 'da_completare';
+    }
+
+    /** Anagrafica rimandata all'agente dal back office e non ancora corretta: c'è una nota da leggere. */
+    public function registryReturned(): bool
+    {
+        return $this->registry_returned_at !== null && $this->registry_submitted_at === null && $this->registry_completed_at === null;
     }
 
     /** Anagrafica fiscale completa: condizione per poter ordinare. */

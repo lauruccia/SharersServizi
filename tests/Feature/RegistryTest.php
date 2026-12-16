@@ -208,4 +208,62 @@ class RegistryTest extends TestCase
         $this->actingAs($this->agentUser)->post(route('manager.network.registry.store', $dealer), $this->payload())->assertForbidden();
         $this->actingAs(User::factory()->create(['role' => 'capoarea']))->get(route('manager.network.registry', $dealer))->assertForbidden();
     }
+
+    public function test_back_office_returns_the_registry_to_the_agent_with_a_note_and_agent_resubmits(): void
+    {
+        $this->actingAs($this->agentUser)->post('/agente/anagrafica', $this->payload())->assertSessionHasNoErrors();
+        $dealer = Dealer::query()->sole();
+        $manager = User::factory()->create(['role' => 'admin']);
+
+        // Senza nota non si rimanda.
+        $this->actingAs($manager)->post("/manager/anagrafiche/{$dealer->id}/rimanda", ['note' => ''])->assertSessionHasErrors('note');
+        $this->assertSame('in_verifica', $dealer->fresh()->registryState());
+
+        $this->actingAs($manager)->post("/manager/anagrafiche/{$dealer->id}/rimanda", ['note' => 'La visura è di due anni fa: caricane una recente.'])
+            ->assertRedirect()->assertSessionHasNoErrors();
+        $dealer->refresh();
+        $this->assertSame('da_completare', $dealer->registryState());
+        $this->assertTrue($dealer->registryReturned());
+        $this->assertFalse($dealer->canOrder());
+        $this->assertSame($manager->id, $dealer->registry_returned_by);
+
+        // Non è più tra quelle da verificare, ma tra le rimandate; non si può attivare.
+        $this->actingAs($manager)->get('/manager/anagrafiche')->assertOk()->assertSee("Rimandate all'agente (1)", false)->assertSee('La visura è di due anni fa');
+        $this->actingAs($manager)->post("/manager/anagrafiche/{$dealer->id}/attiva")->assertStatus(409);
+
+        // L'agente vede la nota nella sua area e nel modulo.
+        $this->actingAs($this->agentUser)->get('/agente')->assertOk()->assertSee("rimandato l'anagrafica di CAF Verdi Srl", false)->assertSee('da correggere')->assertSee('La visura è di due anni fa');
+        $this->actingAs($this->agentUser)->get('/agente/anagrafica/'.$dealer->id)->assertOk()->assertSee('La visura è di due anni fa');
+
+        // Nuovo invio: torna in verifica e la nota sparisce.
+        $this->actingAs($this->agentUser)->post('/agente/anagrafica/'.$dealer->id, $this->payload([], false))->assertSessionHasNoErrors();
+        $dealer->refresh();
+        $this->assertSame('in_verifica', $dealer->registryState());
+        $this->assertFalse($dealer->registryReturned());
+        $this->assertNull($dealer->registry_return_note);
+        $this->actingAs($manager)->get('/manager/anagrafiche')->assertSee('Da verificare (1)')->assertDontSee("Rimandate all'agente", false);
+    }
+
+    public function test_only_back_office_can_return_and_only_submitted_registries(): void
+    {
+        $this->actingAs($this->agentUser)->post('/agente/anagrafica', $this->payload())->assertSessionHasNoErrors();
+        $dealer = Dealer::query()->sole();
+
+        $this->actingAs($this->agentUser)->post("/manager/anagrafiche/{$dealer->id}/rimanda", ['note' => 'x'])->assertForbidden();
+
+        $manager = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($manager)->post("/manager/anagrafiche/{$dealer->id}/attiva")->assertRedirect();
+        $this->actingAs($manager)->post("/manager/anagrafiche/{$dealer->id}/rimanda", ['note' => 'troppo tardi'])->assertStatus(409);
+    }
+
+    public function test_dealer_sees_that_a_correction_was_requested(): void
+    {
+        $u = User::factory()->create(['role' => 'dealer']);
+        Dealer::query()->create([
+            'user_id' => $u->id, 'business_name' => 'Bar Sport', 'agent_id' => $this->agentUser->agent->id,
+            'registry_returned_at' => now(), 'registry_return_note' => 'Manca la foto esterna.',
+        ]);
+
+        $this->actingAs($u)->get('/dealer')->assertOk()->assertSee('Il back office ha chiesto una correzione')->assertSee('Anna Bianchi')->assertDontSee('Manca la foto esterna.');
+    }
 }

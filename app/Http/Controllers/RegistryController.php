@@ -6,7 +6,6 @@ use App\Mail\RegistrySubmittedMail;
 use App\Models\ActivityLog;
 use App\Models\Dealer;
 use App\Models\DealerDocument;
-use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -82,6 +81,10 @@ class RegistryController extends Controller
                     'privacy_confirmed_at' => now(),
                     'registry_submitted_at' => now(),
                     'registry_submitted_by' => $request->user()->id,
+                    // Un nuovo invio chiude l'eventuale richiesta di correzione del back office.
+                    'registry_returned_at' => null,
+                    'registry_returned_by' => null,
+                    'registry_return_note' => null,
                 ];
             }
             $dealer->fill($fields)->save();

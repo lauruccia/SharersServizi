@@ -14,7 +14,7 @@ use App\Services\ProductionReport;
 use App\Services\TierProgress;
 use Illuminate\Http\Request;
 
-/** Aree riservate di dealer e agente: cinque schede ciascuna. */
+/** Aree riservate di dealer e agente: cinque schede ciascuna (quelle dei servizi nascosti non si vedono). */
 class AreaController extends Controller
 {
     public const TABS = [
@@ -90,17 +90,24 @@ class AreaController extends Controller
         return view('area.coming-soon', ['title' => $titles[$feature]]);
     }
 
+    /** Schede visibili: i servizi in effepi.hidden_services restano nel codice ma non si vedono. */
+    public static function visibleTabs(): array
+    {
+        return array_diff_key(self::TABS, array_flip((array) config('effepi.hidden_services', [])));
+    }
+
     private function shared(Request $request): array
     {
-        $tab = array_key_exists($request->query('scheda'), self::TABS) ? $request->query('scheda') : 'optima';
+        $tabs = self::visibleTabs();
+        $tab = array_key_exists($request->query('scheda'), $tabs) ? $request->query('scheda') : 'optima';
 
         return [
             'tab' => $tab,
-            'tabs' => self::TABS,
+            'tabs' => $tabs,
             'activePromos' => Promo::query()->active()->count(),
             'runningContests' => Contest::query()->where('active', true)->whereDate('ends_on', '>=', now()->toDateString())->orderBy('ends_on')->get(),
             'promos' => $tab === 'promo' ? Promo::query()->active()->orderBy('ends_at')->get() : collect(),
-            'showcase' => $tab === 'promo'
+            'showcase' => $tab === 'promo' && ! in_array('sharers', (array) config('effepi.hidden_services', []), true)
                 ? ShowcaseProduct::query()->whereNotNull('name')->whereNotNull('url')->orderBy('position')->get()
                 : collect(),
         ];

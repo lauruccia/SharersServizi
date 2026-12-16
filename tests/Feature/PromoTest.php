@@ -94,6 +94,7 @@ class PromoTest extends TestCase
 
     public function test_showcase_accepts_only_sharers_links(): void
     {
+        config(['effepi.hidden_services' => []]);
         $manager = $this->manager();
         $products = fn (string $url) => ['products' => [1 => ['name' => 'Lavatrice', 'url' => $url], 2 => ['name' => null, 'url' => null], 3 => ['name' => null, 'url' => null]]];
 

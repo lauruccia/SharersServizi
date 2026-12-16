@@ -63,11 +63,14 @@
 <section class="ef-section" id="per-i-negozi">
     <div class="ef-wrap">
         <h2>I nostri brand, un solo obiettivo: più clienti in negozio</h2>
-        <p style="max-width:44em">Optima ti dà i servizi da vendere. Sharers ti dà il sito per farti trovare e restare in contatto con i tuoi clienti. Rapicom aggiunge i servizi digitali di pagamento e ricarica che portano i clienti in negozio.</p>
-        <div class="ef-cols4 ef-brands ef-stagger" data-reveal style="margin:28px 0">
+        @php($hiddenServices = (array) config('effepi.hidden_services', []))
+        @php($showSharers = ! in_array('sharers', $hiddenServices, true))
+        @php($showRapicom = ! in_array('rapicom', $hiddenServices, true))
+        <p style="max-width:44em">Optima ti dà i servizi da vendere.@if ($showSharers) Sharers ti dà il sito per farti trovare e restare in contatto con i tuoi clienti.@endif @if ($showRapicom)Rapicom aggiunge i servizi digitali di pagamento e ricarica che portano i clienti in negozio.@else Gli altri operatori mobile completano l'offerta di telefonia per i clienti del negozio.@endif</p>
+        <div class="ef-cols{{ 2 + (int) $showSharers + (int) $showRapicom }} ef-brands ef-stagger" data-reveal style="margin:28px 0">
             <div class="ef-card"><h3>Optima</h3><p>Offerta completa per famiglie, micro business e condomini.</p><ul><li>Luce e gas</li><li>Fibra</li><li>SIM</li></ul></div>
-            <div class="ef-card"><h3>Sharers</h3><p>Sito e-commerce chiavi in mano per presidiare il territorio online.</p><ul><li>Sito e dominio tuoi</li><li>Scegli tra 15.000 articoli</li><li>Ordini diretti a te</li><li>Clienti di zona in negozio</li></ul></div>
-            <div class="ef-card"><h3>Rapicom</h3><p>Servizi digitali per esercenti: nuovi motivi per entrare in negozio.</p><ul><li>Bollettini, MAV e RAV</li><li>Bollo auto</li><li>Ricariche telefoniche</li><li>Amazon e videogame</li></ul></div>
+            @if ($showSharers)<div class="ef-card"><h3>Sharers</h3><p>Sito e-commerce chiavi in mano per presidiare il territorio online.</p><ul><li>Sito e dominio tuoi</li><li>Scegli tra 15.000 articoli</li><li>Ordini diretti a te</li><li>Clienti di zona in negozio</li></ul></div>@endif
+            @if ($showRapicom)<div class="ef-card"><h3>Rapicom</h3><p>Servizi digitali per esercenti: nuovi motivi per entrare in negozio.</p><ul><li>Bollettini, MAV e RAV</li><li>Bollo auto</li><li>Ricariche telefoniche</li><li>Amazon e videogame</li></ul></div>@endif
             <div class="ef-card"><h3>Altri operatori mobile</h3><p>Altre proposte di telefonia mobile per i clienti del negozio.</p></div>
         </div>
         <p><strong>Lavoriamo con negozi di telefonia multibrand, specialisti dell'energia, CAF e agenzie immobiliari.</strong></p>

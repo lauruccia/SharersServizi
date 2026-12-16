@@ -15,6 +15,8 @@
 @endif
 @if ($dealer->registry_completed_at)
     <div class="ef-alert ef-alert--warn">Dealer già attivo dal {{ $dealer->registry_completed_at->format('d/m/Y') }}: le modifiche valgono subito. Se cambi l'email, cambia anche quella di accesso.</div>
+@elseif ($dealer->registryReturned())
+    <div class="ef-alert ef-alert--warn"><strong>Il back office ha rimandato questa anagrafica il {{ $dealer->registry_returned_at->format('d/m/Y') }}:</strong> «{{ $dealer->registry_return_note }}» Correggi quanto richiesto e invia di nuovo.</div>
 @elseif ($dealer->registry_submitted_at)
     <div class="ef-alert ef-alert--warn">Anagrafica già inviata il {{ $dealer->registry_submitted_at->format('d/m/Y') }}, in attesa di verifica: puoi correggerla e inviarla di nuovo.</div>
 @endif

@@ -6,6 +6,7 @@
     $eur = fn (int $c) => \App\Services\ProductionReport::eur($c);
     $incomplete = $dealers->filter(fn ($d) => $d->registryState() === 'da_completare');
     $inReview = $dealers->filter(fn ($d) => $d->registryState() === 'in_verifica');
+    $returned = $dealers->filter(fn ($d) => $d->registryReturned());
     $idle = $dealers->filter(fn ($d) => $d->canOrder() && ! $lines->has($d->id));
 @endphp
 
@@ -80,6 +81,9 @@
 
     <div class="ef-block" id="portafoglio">
         <h2 class="ef-h2-small">I tuoi dealer</h2>
+        @foreach ($returned as $r)
+            <div class="ef-alert ef-alert--warn"><strong>Il back office ha rimandato l'anagrafica di {{ $r->business_name }}</strong> il {{ $r->registry_returned_at->format('d/m/Y') }}: «{{ $r->registry_return_note }}» <a class="ef-link" href="{{ route('registry.create', $r) }}">Correggi e invia di nuovo →</a></div>
+        @endforeach
         @if ($incomplete->isNotEmpty())
             <div class="ef-alert ef-alert--warn">{{ $incomplete->count() === 1 ? 'Un dealer ha' : $incomplete->count().' dealer hanno' }} l'anagrafica da completare: finché manca non {{ $incomplete->count() === 1 ? 'può' : 'possono' }} ordinare.</div>
         @endif
@@ -105,6 +109,7 @@
                             @if ($state === 'completa')
                                 @if ($l)<span class="ef-badge ef-badge--ok">attivo</span>@else<span class="ef-badge ef-badge--warn">fermo</span>@endif
                             @elseif ($state === 'in_verifica')<span class="ef-badge">in verifica</span>
+                            @elseif ($dealer->registryReturned())<span class="ef-badge ef-badge--warn">da correggere</span>
                             @else<span class="ef-badge ef-badge--warn">anagrafica da completare</span>@endif
                         </td>
                         <td class="ef-td-actions">
@@ -115,7 +120,7 @@
                                 @elseif ($state === 'in_verifica')
                                     <a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('registry.create', $dealer) }}">Vedi anagrafica</a>
                                 @else
-                                    <a class="ef-btn ef-btn--small" href="{{ route('registry.create', $dealer) }}">Completa anagrafica</a>
+                                    <a class="ef-btn ef-btn--small" href="{{ route('registry.create', $dealer) }}">{{ $dealer->registryReturned() ? 'Correggi anagrafica' : 'Completa anagrafica' }}</a>
                                 @endif
                             </div>
                         </td>

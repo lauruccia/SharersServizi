@@ -10,6 +10,7 @@
     <div class="ef-empty" data-promo-empty @if ($promos->isNotEmpty()) hidden @endif>In questo momento non ci sono promo attive. Torna a trovarci: le offerte durano poche ore.</div>
 </div>
 
+@unless (in_array('sharers', (array) config('effepi.hidden_services', []), true))
 <div class="ef-block">
     <h2>Dal catalogo Sharers</h2>
     <p>Apri la scheda del prodotto direttamente sul sito.</p>
@@ -27,3 +28,4 @@
         </div>
     @endif
 </div>
+@endunless

@@ -9,6 +9,7 @@ use App\Models\Dealer;
 use App\Models\DealerDocument;
 use App\Models\User;
 use App\Services\AccountProvisioner;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
@@ -21,6 +22,7 @@ class RegistryController extends Controller
 
         return view('manager.registries', [
             'pending' => Dealer::query()->with($with)->whereNotNull('registry_submitted_at')->whereNull('registry_completed_at')->orderBy('registry_submitted_at')->get(),
+            'returned' => Dealer::query()->with(['agent.user'])->whereNotNull('registry_returned_at')->whereNull('registry_submitted_at')->whereNull('registry_completed_at')->latest('registry_returned_at')->get(),
             'completed' => Dealer::query()->with($with)->whereNotNull('registry_completed_at')->latest('registry_completed_at')->limit(50)->get(),
         ]);
     }
@@ -52,5 +54,28 @@ class RegistryController extends Controller
         ActivityLog::record('registry.activated', $dealer);
 
         return back()->with('status', $message);
+    }
+
+    /** Rimanda l'anagrafica all'agente con una nota: torna "da completare" finché l'agente non la invia di nuovo. */
+    public function returnToAgent(Request $request, Dealer $dealer)
+    {
+        abort_if($dealer->registry_submitted_at === null, 409, 'Anagrafica non ancora inviata.');
+        abort_if($dealer->registry_completed_at !== null, 409, 'Dealer già attivo.');
+        $note = $request->validate(
+            ['note' => ['required', 'string', 'max:1000']],
+            ['note.required' => 'Scrivi cosa deve correggere l\'agente.'],
+        )['note'];
+
+        $dealer->update([
+            'registry_submitted_at' => null,
+            'registry_returned_at' => now(),
+            'registry_returned_by' => auth()->id(),
+            'registry_return_note' => $note,
+        ]);
+        ActivityLog::record('registry.returned', $dealer, ['note' => $note]);
+
+        $who = $dealer->agent?->user?->name;
+
+        return back()->with('status', 'Anagrafica di '.$dealer->business_name.' rimandata '.($who ? 'a '.$who : 'all\'agente').': la vedrà nella sua area con la tua nota.');
     }
 }
