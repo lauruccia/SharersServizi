@@ -672,3 +672,9 @@ body{overflow-x:clip}
 .ef-hero-kpi .ef-hero-kpi__value,.ef-card--dark .ef-kpi{color:#fff}
 .ef-cols2>.ef-card{min-width:0}
 .ef-invite-chip{display:inline-flex;align-items:center;gap:6px;margin:0 14px 6px 0;font-size:.85rem}
+/* Avanzamento scaglioni: tabella che sta nella pagina (testo a capo, prima colonna leggibile). */
+.ef-progress-table td:first-child{min-width:150px;max-width:260px}
+.ef-progress-table td,.ef-progress-table th{white-space:normal}
+.ef-progress-table td .ef-muted{font-size:.8rem}
+.ef-progress-table .ef-progress{min-width:60px}
+.ef-progress-table .ef-link{white-space:normal;overflow-wrap:anywhere}

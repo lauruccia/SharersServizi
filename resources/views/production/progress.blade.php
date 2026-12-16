@@ -24,8 +24,8 @@
 
 @if ($agentRows->isNotEmpty())
 <h2 class="ef-dash__title">{{ $role === 'agent' ? 'Le tue fasce' : 'Agenti' }}</h2>
-<div class="ef-table-wrap ef-block"><table class="ef-table ef-table--compact ef-table--cards">
-    <thead><tr>@if ($role !== 'agent')<th>Agente</th>@endif<th>Voce</th><th>Fatti</th><th>Target</th><th>Fascia attuale</th><th>Prossima fascia</th><th>Mancano</th><th>In più sui pezzi fatti</th></tr></thead>
+<div class="ef-table-wrap ef-table-wrap--cards ef-block"><table class="ef-table ef-table--wrap ef-table--cards ef-progress-table">
+    <thead><tr>@if ($role !== 'agent')<th>Agente</th>@endif<th>Voce</th><th>Fatti</th><th>Target</th><th>Fascia attuale</th><th>Prossima fascia</th><th>Mancano</th><th>In più</th></tr></thead>
     <tbody>
     @foreach ($agentRows as $r)
         @forelse ($r['res']['progress'] as $p)
@@ -59,16 +59,16 @@
 @if ($lines->isEmpty())
     <div class="ef-empty ef-block">Nessun piano a scaglioni per questo mese.</div>
 @else
-<div class="ef-table-wrap ef-block"><table class="ef-table ef-table--compact ef-table--cards">
-    <thead><tr>@if ($role !== 'dealer')<th>Dealer</th>@endif<th>Voce</th><th>Fatti nel mese</th><th>Scaglione attuale</th><th>Prossimo scaglione</th><th>Mancano</th><th>In più sulle pratiche già fatte</th></tr></thead>
+<div class="ef-table-wrap ef-table-wrap--cards ef-block"><table class="ef-table ef-table--wrap ef-table--cards ef-progress-table">
+    <thead><tr>@if ($role !== 'dealer')<th>Dealer</th>@endif<th>Voce</th><th>Fatti</th><th>Scaglione attuale</th><th>Prossimo scaglione</th><th>Mancano</th><th title="Quanto rende in più raggiungere il prossimo scaglione, sulle pratiche già fatte">In più</th></tr></thead>
     <tbody>
     @foreach ($lines as $l)
         <tr>
             @if ($role !== 'dealer')<td><a class="ef-link" href="{{ route('production.dealer', $l['dealer']) }}">{{ $l['dealer']->business_name }}</a>@if ($l['dealer']->agent?->user)<br><span class="ef-muted">{{ $l['dealer']->agent->user->name }}</span>@endif</td>@endif
             <td>{{ $l['label'] }}<br><span class="ef-muted">{{ $l['operator'] }} · {{ $l['plan'] }}</span></td>
             <td><strong>{{ $l['done'] }}</strong></td>
-            <td>@if ($l['current'] !== null) {{ $l['current_range'] }} · {{ $money($l['current']) }} a pezzo @else <span class="ef-muted">non ancora raggiunto</span> @endif</td>
-            <td>@if ($l['max']) <span class="ef-badge ef-badge--ok">massimo raggiunto</span> @else {{ $l['next_range'] }} · {{ $money($l['next']) }} a pezzo @endif</td>
+            <td>@if ($l['current'] !== null) {{ $money($l['current']) }} a pezzo<br><span class="ef-muted">{{ $l['current_range'] }}</span> @else <span class="ef-muted">non ancora raggiunto</span> @endif</td>
+            <td>@if ($l['max']) <span class="ef-badge ef-badge--ok">massimo</span> @else {{ $money($l['next']) }} a pezzo<br><span class="ef-muted">{{ $l['next_range'] }}</span> @endif</td>
             <td>@if (! $l['max'])
                     <strong>{{ $l['missing'] }}</strong>
                     <div class="ef-progress" aria-hidden="true"><span style="width:{{ $l['next_from'] ? min(100, round($l['done'] / $l['next_from'] * 100)) : 0 }}%"></span></div>
@@ -78,6 +78,6 @@
     @endforeach
     </tbody>
 </table></div>
-<p class="ef-muted">Scaglioni retroattivi: raggiunta la soglia, il nuovo importo vale per tutte le pratiche del mese, anche quelle già fatte ("in più"). Voci che contano insieme (es. SIM 4,95 + 6,95) sono su una riga sola. Contano le pratiche in "OK Attivazione" con data di stipula nel mese.</p>
+<p class="ef-muted">"In più" = quanto rende in più raggiungere il prossimo scaglione sulle pratiche già fatte. Scaglioni retroattivi: raggiunta la soglia, il nuovo importo vale per tutte le pratiche del mese, anche quelle già fatte. Voci che contano insieme (es. SIM 4,95 + 6,95) sono su una riga sola. Contano le pratiche in "OK Attivazione" con data di stipula nel mese.</p>
 @endif
 @endsection
