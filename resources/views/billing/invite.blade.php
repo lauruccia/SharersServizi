@@ -33,6 +33,8 @@
 @endphp
 <div class="actions">
     <a href="{{ url()->previous() }}">← Indietro</a>
+    <a href="{{ request()->fullUrlWithQuery(['formato' => 'xlsx']) }}">Scarica Excel</a>
+    <a href="{{ request()->fullUrlWithQuery(['formato' => 'csv']) }}">Scarica CSV</a>
     <button type="button" onclick="window.print()">Stampa o salva in PDF</button>
 </div>
 <div class="inv">
@@ -72,6 +74,9 @@
         <tr class="strong"><td></td><td class="num">Netto da pagare</td><td class="num">{{ $eur($b['net']) }}</td></tr>
     </table>
 
+    @if (! empty($optima))
+        <p class="note"><strong>Invito Optima dello stesso mese</strong> (ID {{ $optima->invite_number ?? '—' }}): {{ $eur($optima->total_cents) }} di imponibile, differenza con il calcolo del portale {{ $eur($optima->total_cents - $b['taxable']) }}.</p>
+    @endif
     <p class="note">
         @if ($regime === 'forfettario')Operazione in franchigia da IVA (regime forfettario): in fattura indicare la dicitura prevista e l'eventuale marca da bollo.@endif
         @if ($regime === 'ritenuta_ridotta')Ritenuta d'acconto nella misura ridotta: aliquota 23% sul 20% dei compensi.@endif

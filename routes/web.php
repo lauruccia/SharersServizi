@@ -18,6 +18,7 @@ use App\Http\Controllers\Manager\ImpersonationController;
 use App\Http\Controllers\Manager\MaintenanceController;
 use App\Http\Controllers\Manager\MasterInvoiceController;
 use App\Http\Controllers\Manager\NetworkController;
+use App\Http\Controllers\Manager\OptimaInviteController;
 use App\Http\Controllers\Manager\OrderController as ManagerOrderController;
 use App\Http\Controllers\Manager\OtherOperatorController;
 use App\Http\Controllers\Manager\ProductionImportController;
@@ -180,6 +181,10 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/fatture', [MasterInvoiceController::class, 'index'])->name('invoices');
         Route::post('/fatture', [MasterInvoiceController::class, 'store'])->middleware('throttle:10,10')->name('invoices.store');
         Route::post('/fatture/{import}/elimina', [MasterInvoiceController::class, 'destroy'])->whereNumber('import')->name('invoices.destroy');
+        Route::get('/inviti-optima', [OptimaInviteController::class, 'index'])->name('optima-invites');
+        Route::post('/inviti-optima', [OptimaInviteController::class, 'store'])->middleware('throttle:10,10')->name('optima-invites.store');
+        Route::get('/inviti-optima/{invite}', [OptimaInviteController::class, 'show'])->whereNumber('invite')->name('optima-invites.show');
+        Route::post('/inviti-optima/{invite}/elimina', [OptimaInviteController::class, 'destroy'])->whereNumber('invite')->name('optima-invites.destroy');
         Route::get('/target', [TargetController::class, 'index'])->name('targets');
         Route::post('/target', [TargetController::class, 'update'])->name('targets.update');
         Route::post('/target/copia', [TargetController::class, 'copyPrevious'])->name('targets.copy');

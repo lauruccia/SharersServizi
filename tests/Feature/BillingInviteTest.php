@@ -7,6 +7,7 @@ use App\Models\AreaHead;
 use App\Models\Dealer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 /** Regime fiscale sui compensi, inviti a fatturare e compensi agenti visti dal capoarea (15/12/2026). */
@@ -49,6 +50,24 @@ class BillingInviteTest extends TestCase
 
         $this->actingAs($this->agent->user)->get(route('agent.area'))->assertOk()
             ->assertSee('Netto da pagare')->assertSee('1.174,00 €')->assertSee(route('invites.agent', [$this->agent, $month]), false);
+    }
+
+    public function test_invite_downloads_as_excel_and_csv(): void
+    {
+        $url = route('invites.agent', [$this->agent, now()->format('Y-m')]);
+        $csv = $this->actingAs($this->agent->user)->get($url.'?formato=csv');
+        $csv->assertOk()->assertDownload('invito-a-fatturare-mario-agente-'.now()->format('Y-m').'.csv');
+        $text = $csv->streamedContent();
+        $this->assertStringContainsString('"Netto da pagare";;1174,00', $text);
+        $this->assertStringContainsString('"Ritenuta d\'acconto 23% sul 20%";;-46,00', $text);
+
+        $xlsx = $this->actingAs($this->agent->user)->get($url.'?formato=xlsx');
+        $xlsx->assertOk()->assertDownload();
+        $path = tempnam(sys_get_temp_dir(), 'inv').'.xlsx';
+        file_put_contents($path, $xlsx->streamedContent());
+        $ws = IOFactory::load($path)->getActiveSheet();
+        $this->assertSame('Invito a fatturare', $ws->getCell('A1')->getValue());
+        $this->assertEquals(1174, $ws->getCell('C'.$ws->getHighestRow())->getValue());
     }
 
     public function test_invites_follow_the_hierarchy(): void

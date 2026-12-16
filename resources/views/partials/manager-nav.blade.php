@@ -21,6 +21,7 @@
             ['Produzione', 'production.index', 'production.*'],
             ['Import ReportDealer', 'manager.production.import', 'manager.production.*'],
             ['Fatture Optima', 'manager.invoices', 'manager.invoices*'],
+            ['Inviti Optima ai dealer', 'manager.optima-invites', 'manager.optima-invites*'],
             ['Gare', 'contests.index', 'contests.*'],
         ]],
         // Tutti i piani compensi e i listini in un solo posto (richiesta di Laura del 15/12/2026).

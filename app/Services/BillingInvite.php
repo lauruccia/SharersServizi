@@ -74,4 +74,38 @@ class BillingInvite
 
         return ['lines' => $lines, 'regime' => $regime, 'billing' => BillingCalculator::invoice($taxable, $regime)];
     }
+
+    /**
+     * Righe dell'invito per Excel e CSV: intestazioni, voci (importi in euro come numeri) e totali.
+     *
+     * @return array<int, array<int, string|float|null>>
+     */
+    public static function table(array $data): array
+    {
+        $eur = fn (int $c) => round($c / 100, 2);
+        $b = $data['billing'];
+        $company = config('effepi.company');
+        $rows = [
+            ['Invito a fatturare', 'Compensi di '.$data['month']->translatedFormat('F Y'), null],
+            ['Riferimento', $data['reference'], null],
+            ['Da fatturare a', trim($company['name'].' '.($company['vat'] ? 'P.IVA '.$company['vat'] : '')), null],
+            [$data['kind'] === 'agente' ? 'Agente' : 'Dealer', $data['recipient']['name'], null],
+            ['Regime', $data['regimes'][$data['regime']] ?? 'da indicare (calcolato come ordinario)', null],
+            [null, null, null],
+            ['Voce', 'Dettaglio', 'Importo (€)'],
+        ];
+        foreach ($data['lines'] as $l) {
+            $rows[] = [$l['label'], $l['detail'], $eur($l['cents'])];
+        }
+        $rows[] = [null, null, null];
+        $rows[] = ['Imponibile', null, $eur($b['taxable'])];
+        $rows[] = ['IVA '.BillingCalculator::VAT_PERCENT.'%', $data['regime'] === 'forfettario' ? 'non dovuta' : null, $eur($b['vat'])];
+        $rows[] = ['Totale documento', null, $eur($b['document_total'])];
+        if ($b['withholding']) {
+            $rows[] = ["Ritenuta d'acconto 23% sul 20%", null, -$eur($b['withholding'])];
+        }
+        $rows[] = ['Netto da pagare', null, $eur($b['net'])];
+
+        return $rows;
+    }
 }
