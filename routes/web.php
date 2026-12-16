@@ -8,6 +8,7 @@ use App\Http\Controllers\BillingInviteController;
 use App\Http\Controllers\ContestController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Manager\AgentPlanController;
+use App\Http\Controllers\Manager\BillingInviteSendController;
 use App\Http\Controllers\Manager\CompensationOperatorController;
 use App\Http\Controllers\Manager\ContentController;
 use App\Http\Controllers\Manager\DashboardController;
@@ -128,6 +129,9 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/inviti/agente/{agent}/{month}', [BillingInviteController::class, 'agent'])->whereNumber('agent')->name('invites.agent');
         Route::get('/inviti/dealer/{dealer}/{month}', [BillingInviteController::class, 'dealer'])->whereNumber('dealer')->name('invites.dealer');
         Route::get('/inviti/dealer-del-mese/{month}', [BillingInviteController::class, 'dealersMonth'])->middleware('role:agent,capoarea,admin,superadmin')->name('invites.dealers-month');
+        // Inviti a fatturare inviati dal back office (copia salvata): il dealer li riceve qui, per email e su WhatsApp.
+        Route::get('/inviti-a-fatturare', [BillingInviteController::class, 'index'])->name('billing-invites.index');
+        Route::get('/inviti-a-fatturare/{send}', [BillingInviteController::class, 'show'])->whereNumber('send')->name('billing-invites.show');
     });
 
     Route::get('/in-arrivo/{feature}', [AreaController::class, 'comingSoon'])->middleware('role:dealer,agent')->name('coming-soon');
@@ -185,6 +189,9 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/fatture', [MasterInvoiceController::class, 'index'])->name('invoices');
         Route::post('/fatture', [MasterInvoiceController::class, 'store'])->middleware('throttle:10,10')->name('invoices.store');
         Route::post('/fatture/{import}/elimina', [MasterInvoiceController::class, 'destroy'])->whereNumber('import')->name('invoices.destroy');
+        Route::get('/inviti-a-fatturare', [BillingInviteSendController::class, 'index'])->name('billing-invites');
+        Route::post('/inviti-a-fatturare/invia', [BillingInviteSendController::class, 'send'])->middleware('throttle:20,10')->name('billing-invites.send');
+        Route::post('/inviti-a-fatturare/{send}/whatsapp', [BillingInviteSendController::class, 'whatsapp'])->whereNumber('send')->name('billing-invites.whatsapp');
         Route::get('/inviti-optima', [OptimaInviteController::class, 'index'])->name('optima-invites');
         Route::post('/inviti-optima', [OptimaInviteController::class, 'store'])->middleware('throttle:10,10')->name('optima-invites.store');
         Route::get('/inviti-optima/{invite}', [OptimaInviteController::class, 'show'])->whereNumber('invite')->name('optima-invites.show');

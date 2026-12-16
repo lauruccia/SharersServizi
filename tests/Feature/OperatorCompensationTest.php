@@ -116,7 +116,7 @@ class OperatorCompensationTest extends TestCase
         // 3 luce => scaglione da 3 (30 €) su tutti e tre, 1 gas a 15 €.
         $this->actingAs($admin)->get(route('manager.compensation-operators.show', [$op, 'mese' => '2026-10']))->assertOk()
             ->assertSee('Negozio Prova S.r.l.')->assertSee('90,00 €');
-        $this->actingAs($dealerUser)->get(route('invites.dealer', [$dealer, '2026-10']))->assertOk()
+        $this->actingAs($admin)->get(route('invites.dealer', [$dealer, '2026-10']))->assertOk()
             ->assertSee('Enel Prova · Luce')->assertSee('90,00 €')->assertSee('Enel Prova · Gas')->assertSee('105,00 €');
     }
 

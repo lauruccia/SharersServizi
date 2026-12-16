@@ -16,6 +16,16 @@
 
 @include('partials.date-filter', ['range' => $range, 'action' => route('production.dealer', $dealer)])
 
+@if (auth()->user()->role === 'dealer')
+    {{-- Il dealer vede solo gli inviti che il back office ha controllato e inviato. --}}
+    <p class="ef-block"><span class="ef-muted">Inviti a fatturare:</span>
+        @forelse ($sentInvites as $s)
+            <a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('billing-invites.show', $s) }}">{{ $s->month->translatedFormat('M Y') }}</a>
+        @empty
+            <span class="ef-muted">li riceverai qui, per email e su WhatsApp quando il back office li invia.</span>
+        @endforelse
+    </p>
+@else
 <p class="ef-block"><span class="ef-muted">Inviti a fatturare:</span>
     @foreach (array_slice(array_reverse($range->months()), 0, 12) as $m)
         <span class="ef-invite-chip"><a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('invites.dealer', [$dealer, $m->format('Y-m')]) }}" title="Apri: stampa o salva in PDF">{{ $m->translatedFormat('M Y') }}</a>
@@ -23,6 +33,7 @@
             <a class="ef-link" href="{{ route('invites.dealer', [$dealer, $m->format('Y-m'), 'formato' => 'csv']) }}">CSV</a></span>
     @endforeach
 </p>
+@endif
 
 @if ($line)
 <div class="ef-cols4 ef-block">

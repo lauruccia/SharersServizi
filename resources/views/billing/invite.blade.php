@@ -22,7 +22,13 @@
     .actions{max-width:820px;margin:16px auto;text-align:right}
     .actions button,.actions a{font:inherit;padding:10px 20px;border-radius:999px;border:2px solid #009fe3;background:#009fe3;color:#fff;cursor:pointer;text-decoration:none;margin-left:8px}
     .actions a{background:#fff;color:#009fe3}
-    @media print{body{background:#fff}.inv{box-shadow:none;margin:0;padding:0}.actions{display:none}}
+    .inv h2{font-size:15px;margin:28px 0 0;color:#1d1d1f}
+    .layout{margin:20px 0;padding:16px 20px;border:1px solid #e5e7eb;border-radius:10px;background:#fafbfc}
+    .layout .totals td{border-bottom:1px solid #eef0f3;padding:6px}
+    table.small th,table.small td{font-size:12px;padding:5px 4px}
+    .banner{max-width:820px;margin:16px auto 0;padding:12px 16px;border-left:5px solid #c98a00;background:#fffaf0;font-size:14px}
+    .banner a{color:#009fe3}
+    @media print{.banner{display:none}body{background:#fff}.inv{box-shadow:none;margin:0;padding:0}.actions{display:none}}
 </style>
 </head>
 <body>
@@ -30,6 +36,10 @@
     $eur = fn (int $c) => \App\Services\ProductionReport::eur($c);
     $b = $billing;
     $company = config('effepi.company');
+    $regimeLabel = \App\Services\BillingCalculator::REGIMES[$regime] ?? 'da indicare (calcolato come ordinario)';
+    $sent = $sent ?? null;
+    $issued = $issued_at ?? null;
+    $contracts = $contracts ?? null;
 @endphp
 <div class="actions">
     <a href="{{ url()->previous() }}">← Indietro</a>
@@ -37,24 +47,56 @@
     <a href="{{ request()->fullUrlWithQuery(['formato' => 'csv']) }}">Scarica CSV</a>
     <button type="button" onclick="window.print()">Stampa o salva in PDF</button>
 </div>
+@if (! empty($preview))
+    <div class="banner">
+        @if ($sent)
+            Anteprima con i dati di oggi. Il dealer ha ricevuto l'invito il {{ $sent->sent_at->format('d/m/Y H:i') }} ({{ $eur($sent->taxable_cents) }} di imponibile)@if ($sent->taxable_cents !== $b['taxable']): <strong>gli importi sono cambiati, reinvialo</strong>@endif.
+            <a href="{{ route('billing-invites.show', $sent) }}">Vedi la copia inviata</a>
+        @else
+            Anteprima: il dealer non l'ha ancora ricevuto. Lo invii da <a href="{{ route('manager.billing-invites', ['mese' => $month->format('Y-m')]) }}">Inviti a fatturare</a>.
+        @endif
+    </div>
+@endif
 <div class="inv">
-    <h1>Invito a fatturare</h1>
-    <div class="muted">Compensi di {{ $month->translatedFormat('F Y') }} · riferimento {{ $reference }} · generato il {{ now()->format('d/m/Y') }}</div>
+    <h1>Invito a fatturare · Proforma fattura</h1>
+    <div class="muted">Compensi di {{ $month->translatedFormat('F Y') }} · ID invito a fatturare {{ $reference }} · {{ $issued ? 'inviato il '.$issued->format('d/m/Y') : 'generato il '.now()->format('d/m/Y') }}</div>
 
     <div class="parties">
         <div>
-            <div class="label">Da fatturare a</div>
+            <div class="label">Spett.le</div>
+            <strong>{{ $recipient['name'] }}</strong>
+            @foreach ($recipient['rows'] as $row)<div class="muted">{{ $row }}</div>@endforeach
+            <div class="muted">Regime: {{ $regimeLabel }}</div>
+        </div>
+        <div>
+            <div class="label">Fattura da intestare a</div>
             <strong>{{ $company['name'] }}</strong>
             @foreach (array_filter([$company['address'], $company['vat'] ? 'P.IVA '.$company['vat'] : null]) as $row)<div class="muted">{{ $row }}</div>@endforeach
         </div>
-        <div>
-            <div class="label">{{ $kind === 'agente' ? 'Agente' : 'Dealer' }}</div>
-            <strong>{{ $recipient['name'] }}</strong>
-            @foreach ($recipient['rows'] as $row)<div class="muted">{{ $row }}</div>@endforeach
-            <div class="muted">Regime: {{ $regimes[$regime] ?? 'da indicare (calcolato come ordinario)' }}</div>
-        </div>
     </div>
 
+    <p>{{ $kind === 'agente' ? 'Gentile Agente' : 'Gentile Partner' }},<br>
+    in calce il riepilogo dettagliato dei compensi da Voi maturati nel mese di {{ $month->translatedFormat('F Y') }}, pari a <strong>{{ $eur($b['taxable']) }}</strong>. Di seguito il layout della fattura da emettere.</p>
+
+    <div class="layout">
+        <div class="label">Layout della fattura da emettere</div>
+        <table class="totals">
+            <tr><td>Fattura n. ______ del ____/____/________</td><td class="num">ID invito a fatturare: <strong>{{ $reference }}</strong></td></tr>
+            <tr><td>Descrizione</td><td class="num">Compensi {{ $month->translatedFormat('F Y') }} come da invito {{ $reference }}</td></tr>
+            <tr><td>Imponibile</td><td class="num" style="width:180px">{{ $eur($b['taxable']) }}</td></tr>
+            <tr><td>IVA {{ \App\Services\BillingCalculator::VAT_PERCENT }}%</td><td class="num">{{ $regime === 'forfettario' ? 'non dovuta' : $eur($b['vat']) }}</td></tr>
+            <tr><td>Totale documento</td><td class="num">{{ $eur($b['document_total']) }}</td></tr>
+            @if ($b['withholding'])
+                <tr><td>A detrarre: {{ \App\Services\BillingCalculator::withholdingLabel($regime) }}</td><td class="num">− {{ $eur($b['withholding']) }}</td></tr>
+            @endif
+            <tr class="strong"><td>Netto da pagare</td><td class="num">{{ $eur($b['net']) }}</td></tr>
+        </table>
+        @foreach ($notes ?? \App\Services\BillingCalculator::invoiceNotes($regime, $b['taxable']) as $note)
+            <p class="note">{{ $note }}</p>
+        @endforeach
+    </div>
+
+    <h2>Riepilogo compensi</h2>
     <table>
         <thead><tr><th>Voce</th><th>Dettaglio</th><th class="num">Importo</th></tr></thead>
         <tbody>
@@ -64,24 +106,26 @@
         </tbody>
     </table>
 
-    <table class="totals">
-        <tr><td></td><td class="num">Imponibile</td><td class="num" style="width:140px">{{ $eur($b['taxable']) }}</td></tr>
-        <tr><td></td><td class="num">IVA {{ \App\Services\BillingCalculator::VAT_PERCENT }}%</td><td class="num">{{ $regime === 'forfettario' ? 'non dovuta' : $eur($b['vat']) }}</td></tr>
-        <tr><td></td><td class="num">Totale documento</td><td class="num">{{ $eur($b['document_total']) }}</td></tr>
-        @if ($b['withholding'])
-            <tr><td></td><td class="num">Ritenuta d'acconto 23% sul 20%</td><td class="num">− {{ $eur($b['withholding']) }}</td></tr>
-        @endif
-        <tr class="strong"><td></td><td class="num">Netto da pagare</td><td class="num">{{ $eur($b['net']) }}</td></tr>
-    </table>
+    @if ($contracts && (! empty($contracts['rows']) || $contracts['bonus']))
+        <h2>Dettaglio contratti</h2>
+        <table class="small">
+            <thead><tr><th>Id Ctr</th><th>Data stipula</th><th>Cliente</th><th>Bus-Con</th><th>Tipo contratto</th><th class="num">Totale a Ctr</th><th>Note</th></tr></thead>
+            <tbody>
+            @foreach ($contracts['rows'] as $c)
+                <tr><td>{{ $c['contract'] }}</td><td>{{ $c['date'] }}</td><td>{{ $c['customer'] }}</td><td>{{ $c['segment'] }}</td><td>{{ $c['type'] }}</td><td class="num">{{ $eur($c['cents']) }}</td><td class="muted">{{ $c['note'] }}</td></tr>
+            @endforeach
+            @if ($contracts['bonus'])
+                <tr><td colspan="5">Bonus di scaglione (non legato a un singolo contratto)</td><td class="num">{{ $eur($contracts['bonus']) }}</td><td></td></tr>
+            @endif
+            </tbody>
+        </table>
+    @endif
 
-    @if (! empty($optima))
+    @if (! empty($optima) && ! empty($preview))
         <p class="note"><strong>Invito Optima dello stesso mese</strong> (ID {{ $optima->invite_number ?? '—' }}): {{ $eur($optima->total_cents) }} di imponibile, differenza con il calcolo del portale {{ $eur($optima->total_cents - $b['taxable']) }}.</p>
     @endif
-    <p class="note">
-        @if ($regime === 'forfettario')Operazione in franchigia da IVA (regime forfettario): in fattura indicare la dicitura prevista e l'eventuale marca da bollo.@endif
-        @if ($regime === 'ritenuta_ridotta')Ritenuta d'acconto nella misura ridotta: aliquota 23% sul 20% dei compensi.@endif
-        Importi calcolati dal portale sui dati importati (ReportDealer e ordini) e sul piano compensi in vigore nel mese. Per correzioni contatta il back office.
-    </p>
+    <p class="note">Dati per la fatturazione: {{ implode(', ', array_filter([$company['name'], $company['address'], $company['vat'] ? 'P.IVA '.$company['vat'] : null])) }}.
+        Restiamo in attesa del documento per provvedere al regolare saldo. Importi calcolati dal portale sui dati importati (ReportDealer e ordini) e sul piano compensi in vigore nel mese: per correzioni contattate il back office.</p>
 </div>
 </body>
 </html>

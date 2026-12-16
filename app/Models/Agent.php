@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\BillingCalculator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,11 +13,7 @@ class Agent extends Model
     protected $guarded = [];
 
     /** Regime di fatturazione (stesse chiavi del dealer): decide come si calcola l'invito a fatturare. */
-    public const BILLING_REGIMES = [
-        'standard' => 'Ordinario (imponibile + IVA)',
-        'ritenuta_ridotta' => 'Ritenuta d\'acconto 23% sul 20%',
-        'forfettario' => 'Forfettario (solo imponibile)',
-    ];
+    public const BILLING_REGIMES = BillingCalculator::REGIMES;
 
     public function user(): BelongsTo
     {

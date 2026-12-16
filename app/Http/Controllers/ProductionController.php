@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BillingInviteSend;
+use App\Models\CommissionAdjustment;
 use App\Models\Dealer;
 use App\Models\ProductionRow;
 use App\Services\DateRange;
@@ -49,8 +51,9 @@ class ProductionController extends Controller
             'range' => $range,
             'line' => $line,
             'rows' => $rows,
-            'adjustments' => \App\Models\CommissionAdjustment::query()->with('author')->where('dealer_id', $dealer->id)
+            'adjustments' => CommissionAdjustment::query()->with('author')->where('dealer_id', $dealer->id)
                 ->whereBetween('month', [$range->from->copy()->startOfMonth()->toDateString(), $range->to->toDateString()])->orderBy('month')->get(),
+            'sentInvites' => BillingInviteSend::query()->where('dealer_id', $dealer->id)->orderByDesc('month')->limit(12)->get(),
         ]);
     }
 }

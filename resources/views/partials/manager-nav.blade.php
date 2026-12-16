@@ -22,6 +22,7 @@
             ['Avanzamento scaglioni', 'progress.index', 'progress.*'],
             ['Import ReportDealer', 'manager.production.import', 'manager.production.*'],
             ['Fatture Optima', 'manager.invoices', 'manager.invoices*'],
+            ['Inviti a fatturare ai dealer', 'manager.billing-invites', 'manager.billing-invites*'],
             ['Inviti Optima ai dealer', 'manager.optima-invites', 'manager.optima-invites*'],
             ['Gare', 'contests.index', 'contests.*'],
         ]],

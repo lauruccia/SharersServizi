@@ -701,3 +701,6 @@ a.ef-card--risk:hover,a.ef-card--risk:focus-visible{border-color:var(--red)}
 .ef-tp-calc .ef-table td,.ef-tp-calc .ef-table th{white-space:normal;font-size:.88rem}
 .ef-tp-calc p{font-size:.82rem;margin:.4em 0 0}
 @media (max-width:560px){.ef-tp-dealer{padding:14px}.ef-tp-calc .ef-table-wrap{overflow-x:auto}}
+/* Inviti a fatturare ai dealer (16/12/2026): pulsante WhatsApp. */
+.ef-btn--whatsapp{background:#25d366;border-color:#25d366;color:#fff}
+.ef-btn--whatsapp:hover{background:#1ebe57;border-color:#1ebe57}

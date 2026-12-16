@@ -25,7 +25,7 @@ class EarningsCalculator
     /**
      * @param  Collection<int, ProductionRow>  $rows  righe di un solo dealer e di un solo mese
      * @param  PayPlan|array<int, PayPlan>|null  $plans  piano principale e aggiuntivi (PlanResolver)
-     * @return array{metrics: array<string,int>, earnings: array<string,int>, items: array<int, array{label: string, plan: string, qty: int, cents: int}>}
+     * @return array{metrics: array<string,int>, earnings: array<string,int>, items: array<int, array{label: string, plan: string, qty: int, cents: int}>, by_row: array<int,int>}
      */
     public function month(Collection $rows, PayPlan|array|null $plans): array
     {
@@ -76,8 +76,12 @@ class EarningsCalculator
 
         $e = array_fill_keys(self::EARNINGS, 0);
         $items = [];
+        $byRow = [];
         foreach ($plans as $plan) {
             $res = $this->engine->compute($plan, $this->pieces($rows, $plan));
+            foreach ($res['by_ref'] as $ref => $cents) {
+                $byRow[$ref] = ($byRow[$ref] ?? 0) + $cents;
+            }
             foreach ($res['by_category'] as $cat => $cents) {
                 $e[array_key_exists($cat, $e) && ! in_array($cat, ['adjust', 'total'], true) ? $cat : 'other'] += $cents;
             }
@@ -89,7 +93,8 @@ class EarningsCalculator
         }
         $e['total'] = $e['sim'] + $e['fibra'] + $e['energy'] + $e['other'];
 
-        return ['metrics' => $m, 'earnings' => $e, 'items' => $items];
+        // by_row: compenso di ogni contratto (id della riga), per il dettaglio dell'invito a fatturare.
+        return ['metrics' => $m, 'earnings' => $e, 'items' => $items, 'by_row' => $byRow];
     }
 
     /** Righe del mese che il piano paga (attive, più quelle in lavorazione se il piano lo prevede), come pezzi per PlanEngine. */

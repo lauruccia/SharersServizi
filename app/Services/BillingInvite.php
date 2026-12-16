@@ -3,8 +3,10 @@
 namespace App\Services;
 
 use App\Models\Agent;
+use App\Models\CommissionAdjustment;
 use App\Models\Dealer;
 use App\Models\PayPlanItem;
+use App\Models\ProductionRow;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 
@@ -42,7 +44,10 @@ class BillingInvite
         return $this->finish($lines, $agent->billing_regime);
     }
 
-    /** Compensi del dealer nel mese dal piano compensi dealer Optima (stessi numeri della pagina Produzione). */
+    /**
+     * Compensi del dealer nel mese dal piano compensi dealer Optima (stessi numeri della pagina Produzione),
+     * con il dettaglio contratto per contratto come nell'invito Optima (modello del 30/11/2026).
+     */
     public function forDealer(Dealer $dealer, Carbon $month, User $viewer): array
     {
         $from = $month->copy()->startOfMonth();
@@ -70,14 +75,60 @@ class BillingInvite
                 'detail' => $l['qty'].' × '.number_format($l['unit'], 2, ',', '.').' €', 'cents' => $l['cents']];
         }
 
-        return $this->finish($lines, $dealer->billing_regime);
+        return $this->finish($lines, $dealer->billing_regime) + ['contracts' => $this->contracts($dealer, $from, $line)];
+    }
+
+    /**
+     * Dettaglio per contratto (Id Ctr, data stipula, cliente, tipo, importo) più le rettifiche del mese;
+     * "bonus" è la parte dei compensi Optima che non dipende da un singolo contratto (bonus di scaglione).
+     *
+     * @return array{rows: array<int, array{contract: string, date: string, customer: ?string, segment: string, type: string, cents: int, note: ?string}>, bonus: int}
+     */
+    private function contracts(Dealer $dealer, Carbon $from, ?array $line): array
+    {
+        $byRow = $line['months'][$from->format('Y-m')]['by_row'] ?? [];
+        $rows = [];
+        $paid = 0;
+        $production = ProductionRow::query()->whereIn('id', array_keys($byRow))->orderBy('service_type')->orderBy('signed_at')->get();
+        foreach ($production as $r) {
+            $paid += $byRow[$r->id];
+            $rows[] = ['contract' => (string) $r->contract_id, 'date' => $r->signed_at->format('d/m/Y'), 'customer' => $r->customer_name,
+                'segment' => $r->is_consumer ? 'Consumer' : 'Business', 'type' => (string) $r->service_raw, 'cents' => $byRow[$r->id], 'note' => null];
+        }
+        foreach (CommissionAdjustment::query()->where('dealer_id', $dealer->id)->whereDate('month', $from->toDateString())->get() as $adj) {
+            $rows[] = ['contract' => '—', 'date' => $from->format('m/Y'), 'customer' => null, 'segment' => '', 'type' => 'Rettifica',
+                'cents' => $adj->amount_cents, 'note' => $adj->note];
+        }
+        $optima = ($line['earnings']['total'] ?? 0) - ($line['earnings']['adjust'] ?? 0);
+
+        return ['rows' => $rows, 'bonus' => $optima - $paid];
+    }
+
+    /**
+     * Tutti i dati del documento per un dealer: quelli della pagina, dell'export e della copia inviata al dealer.
+     */
+    public function dealerDocument(Dealer $dealer, Carbon $month, User $viewer): array
+    {
+        return $this->forDealer($dealer, $month, $viewer) + [
+            'month' => $month->copy()->startOfMonth(),
+            'kind' => 'dealer',
+            'recipient' => ['name' => $dealer->business_name, 'rows' => array_values(array_filter([
+                $dealer->legal_address ?: $dealer->operating_address,
+                $dealer->vat_number ? 'P.IVA '.$dealer->vat_number : null,
+                $dealer->sdi_code ? 'Codice SDI '.$dealer->sdi_code : null,
+                $dealer->pec ? 'PEC '.$dealer->pec : null,
+            ]))],
+            'regimes' => BillingCalculator::REGIMES,
+            'reference' => 'DL'.$dealer->id.'-'.$month->format('Ym'),
+        ];
     }
 
     private function finish(array $lines, ?string $regime): array
     {
         $taxable = array_sum(array_column($lines, 'cents'));
 
-        return ['lines' => $lines, 'regime' => $regime, 'billing' => BillingCalculator::invoice($taxable, $regime)];
+        return ['lines' => $lines, 'regime' => $regime, 'billing' => BillingCalculator::invoice($taxable, $regime),
+            'notes' => BillingCalculator::invoiceNotes($regime, $taxable)];
     }
 
     /**
@@ -95,7 +146,7 @@ class BillingInvite
             ['Riferimento', $data['reference'], null],
             ['Da fatturare a', trim($company['name'].' '.($company['vat'] ? 'P.IVA '.$company['vat'] : '')), null],
             [$data['kind'] === 'agente' ? 'Agente' : 'Dealer', $data['recipient']['name'], null],
-            ['Regime', $data['regimes'][$data['regime']] ?? 'da indicare (calcolato come ordinario)', null],
+            ['Regime', BillingCalculator::REGIMES[$data['regime']] ?? 'da indicare (calcolato come ordinario)', null],
             [null, null, null],
             ['Voce', 'Dettaglio', 'Importo (€)'],
         ];
@@ -107,9 +158,20 @@ class BillingInvite
         $rows[] = ['IVA '.BillingCalculator::VAT_PERCENT.'%', $data['regime'] === 'forfettario' ? 'non dovuta' : null, $eur($b['vat'])];
         $rows[] = ['Totale documento', null, $eur($b['document_total'])];
         if ($b['withholding']) {
-            $rows[] = ["Ritenuta d'acconto 23% sul 20%", null, -$eur($b['withholding'])];
+            $rows[] = [BillingCalculator::withholdingLabel($data['regime']), null, -$eur($b['withholding'])];
         }
         $rows[] = ['Netto da pagare', null, $eur($b['net'])];
+        if (! empty($data['contracts']['rows'])) {
+            $rows[] = [null, null, null];
+            $rows[] = ['Dettaglio contratti', null, null];
+            $rows[] = ['Id Ctr · data stipula', 'Cliente · tipo contratto', 'Importo (€)'];
+            foreach ($data['contracts']['rows'] as $c) {
+                $rows[] = [$c['contract'].' · '.$c['date'], trim(implode(' · ', array_filter([$c['customer'], $c['segment'], $c['type'], $c['note']]))), $eur($c['cents'])];
+            }
+            if ($data['contracts']['bonus']) {
+                $rows[] = ['Bonus di scaglione', 'non legato a un singolo contratto', $eur($data['contracts']['bonus'])];
+            }
+        }
 
         return $rows;
     }

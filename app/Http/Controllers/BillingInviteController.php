@@ -3,12 +3,16 @@
 namespace App\Http\Controllers;
 
 use App\Models\Agent;
+use App\Models\BillingInviteSend;
 use App\Models\Dealer;
 use App\Models\OperatorContract;
 use App\Models\OptimaDealerInvite;
+use App\Models\User;
+use App\Services\BillingCalculator;
 use App\Services\BillingInvite;
 use App\Services\DateRange;
 use App\Services\ProductionReport;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
@@ -24,13 +28,13 @@ class BillingInviteController extends Controller
     public function agent(Request $request, Agent $agent, string $month, BillingInvite $invites)
     {
         abort_unless(Agent::query()->visibleTo($request->user())->whereKey($agent->id)->exists(), 404);
-        $month = $this->month($month);
+        $month = self::parseMonth($month);
 
         return $this->respond($request, $invites->forAgent($agent->load('user'), $month) + [
             'month' => $month,
             'kind' => 'agente',
             'recipient' => ['name' => $agent->user->name, 'rows' => array_filter([$agent->user->email, $agent->phone, $agent->region])],
-            'regimes' => Agent::BILLING_REGIMES,
+            'regimes' => BillingCalculator::REGIMES,
             'reference' => 'AG'.$agent->id.'-'.$month->format('Ym'),
         ]);
     }
@@ -38,26 +42,41 @@ class BillingInviteController extends Controller
     public function dealer(Request $request, Dealer $dealer, string $month, BillingInvite $invites)
     {
         abort_unless(Dealer::query()->visibleTo($request->user())->whereKey($dealer->id)->exists(), 404);
-        $month = $this->month($month);
+        $month = self::parseMonth($month);
+        // Il dealer vede solo gli inviti che il back office ha controllato e inviato (richiesta di Laura del 16/12/2026).
+        if ($request->user()->role === 'dealer') {
+            $sent = BillingInviteSend::query()->where('dealer_id', $dealer->id)->whereDate('month', $month->toDateString())->first();
+            abort_unless($sent, 404);
 
-        return $this->respond($request, $invites->forDealer($dealer, $month, $request->user()) + [
-            'month' => $month,
-            'kind' => 'dealer',
-            'recipient' => ['name' => $dealer->business_name, 'rows' => array_filter([
-                $dealer->legal_address ?: $dealer->operating_address,
-                $dealer->vat_number ? 'P.IVA '.$dealer->vat_number : null,
-                $dealer->sdi_code ? 'Codice SDI '.$dealer->sdi_code : null,
-                $dealer->pec ? 'PEC '.$dealer->pec : null,
-            ])],
-            'regimes' => [
-                'standard' => 'Ordinario (imponibile + IVA)',
-                'ritenuta_ridotta' => 'Ritenuta d\'acconto 23% sul 20%',
-                'forfettario' => 'Forfettario (solo imponibile)',
-            ],
-            'reference' => 'DL'.$dealer->id.'-'.$month->format('Ym'),
+            return redirect()->route('billing-invites.show', [$sent] + $request->only('formato'));
+        }
+
+        return $this->respond($request, $invites->dealerDocument($dealer, $month, $request->user()) + [
             // Se c'è l'invito Optima dello stesso mese, si mostra accanto per confronto.
             'optima' => OptimaDealerInvite::query()->where('dealer_id', $dealer->id)->where('month', $month->toDateString())->first(),
+            'preview' => $request->user()->isBackOffice(),
+            'sent' => BillingInviteSend::query()->where('dealer_id', $dealer->id)->whereDate('month', $month->toDateString())->first(),
         ]);
+    }
+
+    /** Inviti a fatturare ricevuti dal dealer (e, per chi sta sopra, quelli inviati ai suoi dealer). */
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $sends = BillingInviteSend::query()->visibleTo($user)->with('dealer')->orderByDesc('month')->orderBy('dealer_id')->paginate(30);
+
+        return view('billing.sent-index', ['sends' => $sends, 'isDealer' => $user->role === 'dealer']);
+    }
+
+    /** L'invito come è stato inviato (copia salvata al momento dell'invio), da stampare o scaricare. */
+    public function show(Request $request, BillingInviteSend $send)
+    {
+        abort_unless(BillingInviteSend::query()->visibleTo($request->user())->whereKey($send->id)->exists(), 404);
+        if ($request->user()->role === 'dealer' && ! $send->viewed_at && ! session()->has('impersonator_id')) {
+            $send->forceFill(['viewed_at' => now()])->save();
+        }
+
+        return $this->respond($request, $send->document() + ['sent' => $send]);
     }
 
     /** Pagina da stampare o salvare in PDF; con ?formato=xlsx o ?formato=csv lo stesso invito come file. */
@@ -79,14 +98,10 @@ class BillingInviteController extends Controller
     public function dealersMonth(Request $request, string $month, BillingInvite $invites, ProductionReport $report)
     {
         $user = $request->user();
-        $month = $this->month($month);
+        $month = self::parseMonth($month);
         $format = $request->query('formato') === 'csv' ? 'csv' : 'xlsx';
-        $range = new DateRange('month', $month->copy(), $month->copy()->endOfMonth()->startOfDay(), ['month' => $month->format('Y-m')]);
-        $ids = $report->build($user, $range)->map(fn ($l) => $l['dealer']->id)
-            ->merge(OperatorContract::query()->whereNotNull('dealer_id')->whereBetween('signed_at', [$month->toDateString(), $month->copy()->endOfMonth()->toDateString()])->pluck('dealer_id'))
-            ->unique();
-        $dealers = Dealer::query()->visibleTo($user)->whereIn('id', $ids)->with('agent.user')->orderBy('business_name')->get();
-        $regimes = ['standard' => 'Ordinario', 'ritenuta_ridotta' => 'Ritenuta 23% sul 20%', 'forfettario' => 'Forfettario'];
+        $dealers = self::dealersWithActivity($user, $month, $report);
+        $regimes = ['standard' => 'Ordinario', 'ritenuta_ridotta' => 'Ritenuta 23% sul 20%', 'ritenuta_ordinaria' => 'Ritenuta 23% sul 50%', 'forfettario' => 'Forfettario'];
         $eur = fn (int $c) => round($c / 100, 2);
 
         $rows = [['Inviti a fatturare dealer', 'Compensi di '.$month->translatedFormat('F Y'), null, null, null, null, null, null, null],
@@ -102,6 +117,21 @@ class BillingInviteController extends Controller
         }
 
         return $this->download($rows, 'inviti-a-fatturare-dealer-'.$month->format('Y-m').'.'.$format, $format, 'Inviti', ['F', 'G', 'H', 'I']);
+    }
+
+    /**
+     * Dealer visibili con contratti Optima, rettifiche o contratti di altri operatori nel mese: quelli che hanno un invito.
+     *
+     * @return Collection<int, Dealer>
+     */
+    public static function dealersWithActivity(User $user, Carbon $month, ProductionReport $report)
+    {
+        $range = new DateRange('month', $month->copy(), $month->copy()->endOfMonth()->startOfDay(), ['month' => $month->format('Y-m')]);
+        $ids = $report->build($user, $range)->map(fn ($l) => $l['dealer']->id)
+            ->merge(OperatorContract::query()->whereNotNull('dealer_id')->whereBetween('signed_at', [$month->toDateString(), $month->copy()->endOfMonth()->toDateString()])->pluck('dealer_id'))
+            ->unique();
+
+        return Dealer::query()->visibleTo($user)->whereIn('id', $ids)->with(['agent.user', 'user'])->orderBy('business_name')->get();
     }
 
     /** File Excel o CSV dalle righe date (colonne di importi formattate in euro nell'Excel). */
@@ -136,7 +166,7 @@ class BillingInviteController extends Controller
             ['Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']);
     }
 
-    private function month(string $value): Carbon
+    public static function parseMonth(string $value): Carbon
     {
         abort_unless(preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', $value) === 1, 404);
 

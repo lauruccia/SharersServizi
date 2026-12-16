@@ -20,7 +20,7 @@ class PlanEngine
 {
     /**
      * @param  array<int, array<string, mixed>>  $pieces
-     * @return array{items: array<int, array{item: PayPlanItem, qty: int, mnp: int, cents: int, tier: ?PayPlanTier, refs: array}>, by_category: array<string,int>, total: int}
+     * @return array{items: array<int, array{item: PayPlanItem, qty: int, mnp: int, cents: int, tier: ?PayPlanTier, refs: array}>, by_category: array<string,int>, total: int, by_ref: array<int|string,int>}
      */
     public function compute(PayPlan $plan, array $pieces): array
     {
@@ -43,6 +43,7 @@ class PlanEngine
 
         // Progressivo: i pezzi si numerano nel gruppo nell'ordine in cui arrivano.
         $running = [];
+        $byRef = []; // compenso di ogni pezzo (per contratto), senza i bonus di scaglione
         foreach ($pieces as $p => $piece) {
             foreach ($items as $i => $item) {
                 if (! isset($units[$i][$p])) {
@@ -56,6 +57,7 @@ class PlanEngine
                 if (! $item->tierFor($groupCount[$g])) {
                     continue; // sotto il primo scaglione: niente compenso
                 }
+                $before = $out[$i]['cents'];
                 $out[$i]['cents'] += $q * $this->extras($item, $piece);
 
                 if ($item->tier_mode === 'progressive') {
@@ -69,6 +71,8 @@ class PlanEngine
                 } elseif ($t = $item->tierFor($groupCount[$g])) {
                     $out[$i]['cents'] += $q * $this->cents($t->amount) + $m * $this->cents($t->mnp_amount);
                 }
+                $ref = $piece['ref'] ?? $p;
+                $byRef[$ref] = ($byRef[$ref] ?? 0) + $out[$i]['cents'] - $before;
             }
         }
 
@@ -82,7 +86,7 @@ class PlanEngine
         }
         unset($line);
 
-        return ['items' => array_values($out), 'by_category' => $by, 'total' => array_sum($by)];
+        return ['items' => array_values($out), 'by_category' => $by, 'total' => array_sum($by), 'by_ref' => $byRef];
     }
 
     /** Unità della voce per un pezzo: [quantità, di cui MNP], o null se il pezzo non rientra nella voce. */

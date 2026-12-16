@@ -17,6 +17,13 @@
 @if ($tab === 'optima')
     @unless ($canOrder)<div class="ef-block">@include('partials.registry-steps')</div>@endunless
 
+    @php($newInvite = \App\Models\BillingInviteSend::query()->where('dealer_id', $dealer->id)->whereNull('viewed_at')->orderByDesc('month')->first())
+    @if ($newInvite)
+        <a class="ef-alert ef-card--link ef-block" style="display:block" href="{{ route('billing-invites.show', $newInvite) }}">
+            <strong>Nuovo invito a fatturare: {{ $newInvite->month->translatedFormat('F Y') }}</strong> · imponibile {{ $eur($newInvite->taxable_cents) }}, netto {{ $eur($newInvite->net_cents) }}. Apri l'invito per emettere la fattura →
+        </a>
+    @endif
+
 
     <div class="ef-cols2 ef-block">
         <a class="ef-card ef-card--link ef-card--hero" href="{{ route('production.dealer', $dealer) }}">

@@ -114,6 +114,13 @@ Fatto e coperto da test (66 test):
   inviti a fatturare di tutti i dealer del mese (`invites.dealers-month`, dalla pagina Produzione) e link Excel/CSV accanto a
   ogni mese nella pagina del dealer. SQL per cPanel: `database/sql/2026_12_16_gare_partecipanti.sql`.
 
+- **invio inviti a fatturare ai dealer** (16/12): *Area manager → Produzione → Inviti a fatturare ai dealer*: l'admin sceglie il
+  mese, apre l'anteprima e clicca Invia. Si salva una copia del documento (`billing_invite_sends.payload`, uno per dealer e mese,
+  reinvio = nuova versione); il dealer lo vede in `/inviti-a-fatturare` (prima dell'invio non vede il calcolo), lo riceve per
+  email (`BillingInviteMail`) e l'admin lo manda su WhatsApp con un link wa.me già compilato (nessuna API). Documento sul modello
+  Optima: layout della fattura, dettaglio per contratto (`PlanEngine` → `by_ref`), diciture del regime (`BillingCalculator::invoiceNotes`,
+  nuovo regime `ritenuta_ordinaria` 23% sul 50%). SQL per cPanel: `database/sql/2026_12_16_inviti_a_fatturare_inviati.sql`.
+
 Non ancora fatto (i pulsanti portano a una pagina "in preparazione"):
 pagamento con carta (Stripe), invio contratto, segnalazioni, materiali e FAQ,
 assistente, dati Sharers, Fidelity Card, inviti a fatturare in PDF, compensi del capoarea,

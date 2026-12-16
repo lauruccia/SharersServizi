@@ -70,6 +70,7 @@ class Dealer extends Model
     public const BILLING_REGIMES = [
         'standard' => 'di non trovarsi nelle condizioni di poter beneficiare di esenzioni o dell\'applicazione di aliquote agevolate',
         'ritenuta_ridotta' => 'di trovarsi nella condizione di poter beneficiare della ritenuta d\'acconto nella misura ridotta sulle provvigioni: aliquota 23% sul 20% dei compensi',
+        'ritenuta_ordinaria' => 'di essere soggetto alla ritenuta d\'acconto ordinaria sulle provvigioni: aliquota 23% sul 50% dei compensi',
         'forfettario' => 'di essere in regime fiscale forfettario',
     ];
 
