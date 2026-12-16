@@ -7,7 +7,8 @@
     <meta name="description" content="@yield('description', 'Effepi Telefonia, Master Dealer Optima per il Centro Sud: al fianco dei negozi di prossimità e degli agenti.')">
     @hasSection('noindex')<meta name="robots" content="noindex, nofollow">@endif
     <script>document.documentElement.className+=' js'</script>
-    <link rel="icon" type="image/svg+xml" href="{{ asset('img/simbolo-effepi.svg') }}">
+    <link rel="icon" type="image/png" sizes="64x64" href="{{ asset('img/icona-effepi-telefonia.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('img/apple-touch-icon.png') }}">
     <meta name="theme-color" content="#00a9ea">
     <link rel="preload" href="{{ asset('fonts/poppins-600.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">

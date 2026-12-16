@@ -47,7 +47,7 @@
             </svg>
 
             <div class="ef-hub__node ef-hub__node--effepi" style="--x:50;--y:6;--i:0">
-                <img src="{{ asset('img/simbolo-effepi.svg') }}" alt="" width="34" height="32">
+                <img src="{{ asset('img/icona-effepi-telefonia.png') }}" alt="" width="34" height="34">
                 <span><strong>Effepi</strong><small>ti guida nelle scelte giuste</small></span>
             </div>
 

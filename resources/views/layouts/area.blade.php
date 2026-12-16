@@ -4,7 +4,7 @@
 @section('body')
 <header class="ef-header ef-header--area">
     <div class="ef-header__in @yield('wrap', 'ef-wrap--full')">
-        <a class="ef-logo" href="{{ route(auth()->user()->homeRoute()) }}"><img src="{{ asset('img/logo-effepi.png') }}" alt="Effepi Telefonia" width="520" height="222"></a>
+        <a class="ef-logo" href="{{ route(auth()->user()->homeRoute()) }}"><img src="{{ asset('img/logo-effepi-telefonia.png') }}" alt="Effepi Telefonia" width="427" height="261"></a>
         <nav class="ef-nav ef-nav--links ef-nav--area" id="ef-menu" aria-label="Menu area riservata">
             @hasSection('nav') @yield('nav') @else @include('partials.role-nav') @endif
             <span class="ef-nav__user">

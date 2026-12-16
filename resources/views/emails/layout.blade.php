@@ -4,7 +4,7 @@
 <div style="max-width:560px;margin:0 auto;background:#ffffff;border:1px solid #dfe2e8;border-radius:12px;overflow:hidden">
     <div style="height:6px;background:#00a9ea"></div>
     <div style="padding:28px">
-    <img src="{{ asset('img/logo-effepi.png') }}" alt="Effepi Master" width="170" style="display:block;margin:0 0 22px;height:auto">
+    <img src="{{ asset('img/logo-effepi-telefonia.png') }}" alt="Effepi Telefonia" width="150" style="display:block;margin:0 0 22px;height:auto">
     @yield('content')
     <p style="margin:28px 0 0;color:#495057">Il team Effepi Telefonia</p>
     </div>

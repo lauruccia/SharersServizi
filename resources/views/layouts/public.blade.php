@@ -11,7 +11,7 @@
 </div></div>
 <header class="ef-header">
     <div class="ef-header__in">
-        <a class="ef-logo" href="{{ route('home') }}"><img src="{{ asset('img/logo-effepi.png') }}" alt="Effepi Telefonia, Master Dealer Centro Sud Italia" width="520" height="222"></a>
+        <a class="ef-logo" href="{{ route('home') }}"><img src="{{ asset('img/logo-effepi-telefonia.png') }}" alt="Effepi Telefonia, Master Dealer Centro Sud Italia" width="427" height="261"></a>
         <nav class="ef-nav ef-nav--links" id="ef-menu" aria-label="Menu principale">
             <a class="ef-nav__opt" href="{{ route('home') }}#chi-siamo">Chi siamo</a>
             <a class="ef-nav__opt" href="{{ route('home') }}#per-i-negozi">Per i negozi</a>
