@@ -34,6 +34,7 @@
                 <p class="ef-kpi">Massimo</p>
                 <div class="ef-muted">Hai raggiunto lo scaglione SIM più alto del mese: complimenti.</div>
             @endif
+            <p style="margin:8px 0 0"><a class="ef-link" href="{{ route('progress.index') }}">Tutti i tuoi scaglioni →</a></p>
         </div>
     </div>
 

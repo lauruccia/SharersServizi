@@ -6,6 +6,7 @@
     <a href="{{ route($home) }}" @if (request()->routeIs($home)) aria-current="page" @endif>Home</a>
     <a href="{{ route('orders.index') }}" @if (request()->routeIs('orders.*')) aria-current="page" @endif>Ordini</a>
     <a href="{{ route('production.index') }}" @if (request()->routeIs('production.*')) aria-current="page" @endif>Produzione</a>
+    <a href="{{ route('progress.index') }}" @if (request()->routeIs('progress.*')) aria-current="page" @endif>Scaglioni</a>
     <a href="{{ route('contests.index') }}" @if (request()->routeIs('contests.*')) aria-current="page" @endif>Gare</a>
     @if (in_array($u->role, ['dealer', 'agent'], true))
         <a href="{{ route('tickets.index') }}" @if (request()->routeIs('tickets.*')) aria-current="page" @endif>Assistenza</a>

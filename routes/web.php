@@ -34,6 +34,7 @@ use App\Http\Controllers\RecoveryController;
 use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\RegistryController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\TierProgressController;
 use Illuminate\Support\Facades\Route;
 
 // --- Sito pubblico ---------------------------------------------------------
@@ -121,6 +122,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::middleware('role:dealer,agent,capoarea,admin,superadmin')->group(function () {
         Route::get('/produzione', [ProductionController::class, 'index'])->name('production.index');
         Route::get('/produzione/dealer/{dealer}', [ProductionController::class, 'dealer'])->whereNumber('dealer')->name('production.dealer');
+        Route::get('/avanzamento-scaglioni', [TierProgressController::class, 'index'])->name('progress.index');
         Route::get('/gare', [ContestController::class, 'index'])->name('contests.index');
         // Inviti a fatturare del mese (pagina da stampare o salvare in PDF).
         Route::get('/inviti/agente/{agent}/{month}', [BillingInviteController::class, 'agent'])->whereNumber('agent')->name('invites.agent');

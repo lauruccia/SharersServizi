@@ -19,6 +19,7 @@
         ]],
         ['Produzione', [
             ['Produzione', 'production.index', 'production.*'],
+            ['Avanzamento scaglioni', 'progress.index', 'progress.*'],
             ['Import ReportDealer', 'manager.production.import', 'manager.production.*'],
             ['Fatture Optima', 'manager.invoices', 'manager.invoices*'],
             ['Inviti Optima ai dealer', 'manager.optima-invites', 'manager.optima-invites*'],

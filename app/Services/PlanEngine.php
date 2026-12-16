@@ -38,7 +38,7 @@ class PlanEngine
 
         $out = [];
         foreach ($items as $i => $item) {
-            $out[$i] = ['item' => $item, 'qty' => 0, 'mnp' => 0, 'cents' => 0, 'tier' => null, 'refs' => []];
+            $out[$i] = ['item' => $item, 'qty' => 0, 'mnp' => 0, 'cents' => 0, 'tier' => null, 'refs' => [], 'group_count' => $groupCount[$item->groupKey()] ?? 0];
         }
 
         // Progressivo: i pezzi si numerano nel gruppo nell'ordine in cui arrivano.

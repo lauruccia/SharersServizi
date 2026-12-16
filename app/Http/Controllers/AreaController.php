@@ -11,6 +11,7 @@ use App\Models\ShowcaseProduct;
 use App\Services\AgentEarnings;
 use App\Services\AreaSummary;
 use App\Services\ProductionReport;
+use App\Services\TierProgress;
 use Illuminate\Http\Request;
 
 /** Aree riservate di dealer e agente: cinque schede ciascuna. */
@@ -38,7 +39,7 @@ class AreaController extends Controller
         ]);
     }
 
-    public function agent(Request $request, AreaSummary $summary, AgentEarnings $earnings)
+    public function agent(Request $request, AreaSummary $summary, AgentEarnings $earnings, TierProgress $progress)
     {
         // Solo il proprio portafoglio: i dealer si leggono sempre dalla relazione dell'agente.
         $agent = $request->user()->agent()->firstOrFail();
@@ -49,11 +50,12 @@ class AreaController extends Controller
             'myYtd' => $ytd['total'],
             'myMonth' => end($ytd['months']),
             'dealers' => $agent->dealers()->with('user')->orderBy('business_name')->get(),
+            'closest' => TierProgress::closest($progress->dealers($request->user(), now())),
         ]);
     }
 
     /** Capoarea: i suoi agenti, i dealer sotto di loro e gli ordini, in sola lettura. */
-    public function areaHead(Request $request, AreaSummary $summary, ProductionReport $report, AgentEarnings $earnings)
+    public function areaHead(Request $request, AreaSummary $summary, ProductionReport $report, AgentEarnings $earnings, TierProgress $progress)
     {
         $user = $request->user();
         $areaHead = $user->areaHead()->firstOrFail();
@@ -75,6 +77,7 @@ class AreaController extends Controller
             }),
             'dealers' => Dealer::query()->visibleTo($user)->with(['agent.user', 'user'])->orderBy('business_name')->get(),
             'ordersCount' => Order::query()->visibleTo($user)->count(),
+            'closest' => TierProgress::closest($progress->dealers($user, now())),
         ]);
     }
 

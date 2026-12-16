@@ -35,6 +35,7 @@
         </div>
     </div>
     <details class="ef-details ef-block"><summary>Dettaglio del mese</summary>@include('partials.agent-month', ['res' => $myMonth, 'agent' => $agent])</details>
+    @include('partials.closest-tiers', ['closest' => $closest])
 
     <div class="ef-cols3 ef-todo ef-block">
         <a class="ef-card ef-card--link" href="#portafoglio">

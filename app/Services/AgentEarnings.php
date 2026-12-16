@@ -47,6 +47,7 @@ class AgentEarnings
         $allMet = $target !== null && collect($metrics)->every(fn ($m) => $targets[$m] !== null && ($targets[$m] === 0 || $done[$m] >= $targets[$m]));
 
         [$bands, $commissions, $atTarget] = $this->commissions($plan, $done, $percent);
+        $progress = $this->progress($plan, $done, $targets, $percent);
         $sum = array_sum($commissions);
 
         $fixed = (int) round($plan['fixed'] * 100);
@@ -77,6 +78,7 @@ class AgentEarnings
             'quarterly' => $quarterly,
             'other_operators' => $others,
             'extra_plans' => $extra,
+            'progress' => $progress,
             'total' => $fixed + $sum + $bonus + $quarterly + $others + $extraSum,
             'all_targets_met' => $allMet,
             'has_target' => $target !== null,
@@ -84,6 +86,37 @@ class AgentEarnings
             'missed' => $allMet ? 0 : ($atTarget - $sum) + (int) round($plan['bonus'] * 100),
             'at_target' => $atTarget,
         ];
+    }
+
+    /**
+     * Avanzamento verso lo scaglione successivo di ogni voce del piano: quanti pezzi mancano e quanto rende in più.
+     *
+     * @return array<int, array{key: string, label: string, basis: string, done: int, target: ?int, percent: ?float, current: ?array, next: ?array, missing: ?int, extra: int}>
+     */
+    private function progress(array $plan, array $done, array $targets, array $percent): array
+    {
+        $out = [];
+        foreach ($plan['items'] as $item) {
+            $k = $item['key'];
+            $pieces = (int) ($done[$k] ?? 0);
+            $onTarget = $item['basis'] === 'target';
+            $value = $onTarget ? ($percent[$k] ?? null) : (float) $pieces;
+            $current = AgentPlan::tier($item, $value);
+            $next = collect($item['tiers'])->first(fn ($t) => $t['from'] > ($value ?? ($onTarget ? -1 : 0)) + 1e-9 && (! $current || $t['from'] > $current['from']));
+            $missing = null;
+            if ($next) {
+                $missing = $onTarget
+                    ? (($targets[$k] ?? 0) > 0 ? max(0, (int) ceil($targets[$k] * $next['from'] / 100 - 1e-9) - $pieces) : null)
+                    : max(0, (int) ceil($next['from'] - 1e-9) - $pieces);
+            }
+            $out[] = [
+                'key' => $k, 'label' => $item['label'], 'basis' => $item['basis'], 'done' => $pieces, 'target' => $targets[$k] ?? null,
+                'percent' => $percent[$k] ?? null, 'current' => $current, 'next' => $next, 'missing' => $missing,
+                'extra' => $next ? (int) round($pieces * max(0, $next['amount'] - ($current['amount'] ?? 0)) * 100) : 0,
+            ];
+        }
+
+        return $out;
     }
 
     /**

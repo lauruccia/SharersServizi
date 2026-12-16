@@ -104,6 +104,11 @@ Fatto e coperto da test (66 test):
   `LegacyPlanImporter` una volta sola (migrazione o primo uso dopo lo SQL); le vecchie tabelle restano solo come storico.
   SQL per cPanel: `database/sql/2026_12_16_piani_compensi.sql`.
 
+- **avanzamento scaglioni** (16/12): pagina `/avanzamento-scaglioni` (`TierProgress`, `TierProgressController`) per tutti i ruoli
+  con `visibleTo`: per ogni dealer e voce a scaglioni dei suoi piani (Optima e altri operatori) pezzi fatti, scaglione attuale,
+  prossimo, pezzi mancanti e quanto rende in più sulle pratiche già fatte; per gli agenti le fasce del piano agenti
+  (`AgentEarnings` → `progress`). Riquadro "Vicini allo scaglione successivo" nelle home di agente e capoarea. Nessuna modifica al database.
+
 Non ancora fatto (i pulsanti portano a una pagina "in preparazione"):
 pagamento con carta (Stripe), invio contratto, segnalazioni, materiali e FAQ,
 assistente, dati Sharers, Fidelity Card, inviti a fatturare in PDF, compensi del capoarea,

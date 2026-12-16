@@ -82,6 +82,8 @@
 </div>
 
 <div class="ef-block" id="dealer">
+@include('partials.closest-tiers', ['closest' => $closest])
+
 <h2 class="ef-h2-small">Dealer</h2>
 @if ($dealers->isEmpty())
     <div class="ef-empty">Ancora nessun dealer sotto i tuoi agenti.</div>
