@@ -86,3 +86,16 @@ Cinque righe libere (quantità, descrizione, importo unitario IVA compresa), tip
 - Prezzi e scaglioni in configurazione o tabella modificabile dai manager, non nel codice delle viste.
 - Numero d'ordine progressivo; l'email parte una sola volta; con carta l'ordine risulta pagato
   solo dopo la conferma di Stripe (webhook), non al ritorno dell'utente sulla pagina.
+
+## Export per la fatturazione (16/12/2026)
+
+*Area manager → Ordini → Esporta per la fatturazione* (`/manager/ordini/fatturazione`, `OrderInvoiceExport`):
+filtro per data ordine, solo mai esportati (default) o tutti, solo pagati, tipo. Excel con due fogli
+(**Ordini**: una riga per ordine; **Righe**: una riga per articolo con i dati fiscali del dealer ripetuti,
+il formato da import) o CSV (righe). Il trasporto diventa una riga "Spese di trasporto".
+IVA (`effepi.invoicing`, da confermare col commercialista): Optima e SIM altri operatori fuori campo
+art. 74, natura N2.2; Promo Dedicate e generici con prezzi IVA compresa, scorporo al 22%.
+Gli ordini scaricati prendono `invoice_exported_at`/`invoice_exported_by` (si possono rimettere "da esportare").
+Avvisi in elenco: manca P.IVA, mancano SDI e PEC, manca sede legale, trasporto da quantificare.
+Il programma di fatturazione di Effepi non è ancora noto: quando lo è, si adatta il tracciato delle colonne.
+SQL per cPanel: `database/sql/2026_12_16_ordini_esportati_fatturazione.sql`.

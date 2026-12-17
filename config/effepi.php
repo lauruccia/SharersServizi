@@ -95,6 +95,15 @@ return [
 
     'vat_note_art74' => 'Operazione non soggetta a IVA ai sensi dell\'art. 74 DPR 633/72.',
 
+    // Export degli ordini per la fatturazione (16/12/2026, da confermare col commercialista di Effepi):
+    // ordini Optima e SIM altri operatori fuori campo IVA (art. 74, natura N2.2), Promo Dedicate e generici
+    // con prezzi IVA compresa all'aliquota indicata (imponibile e IVA si ricavano per scorporo).
+    'invoicing' => [
+        'art74_types' => ['optima', 'altri_operatori'],
+        'art74_nature' => 'N2.2',
+        'vat_rate' => 22,
+    ],
+
     // Caricamenti dell'anagrafica dealer (kilobyte).
     'upload_max_kb' => 8192,
 

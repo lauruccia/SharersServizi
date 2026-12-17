@@ -25,6 +25,7 @@ class Order extends Model
         return [
             'order_date' => 'date',
             'paid_at' => 'datetime',
+            'invoice_exported_at' => 'datetime',
             'emailed_at' => 'datetime',
             'shipping_cost' => 'decimal:2',
             'total' => 'decimal:2',
@@ -59,6 +60,11 @@ class Order extends Model
     public function paymentLabel(): string
     {
         return self::PAYMENT_METHODS[$this->payment_method] ?? $this->payment_method;
+    }
+
+    public function isInvoiceExported(): bool
+    {
+        return $this->invoice_exported_at !== null;
     }
 
     public function isPaid(): bool

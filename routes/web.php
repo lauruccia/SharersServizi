@@ -20,6 +20,7 @@ use App\Http\Controllers\Manager\MasterInvoiceController;
 use App\Http\Controllers\Manager\NetworkController;
 use App\Http\Controllers\Manager\OptimaInviteController;
 use App\Http\Controllers\Manager\OrderController as ManagerOrderController;
+use App\Http\Controllers\Manager\OrderExportController;
 use App\Http\Controllers\Manager\OtherOperatorController;
 use App\Http\Controllers\Manager\PayPlanController;
 use App\Http\Controllers\Manager\ProductionImportController;
@@ -161,6 +162,9 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
         Route::get('/ordini', [ManagerOrderController::class, 'index'])->name('orders');
         Route::post('/ordini/{order}/pagato', [ManagerOrderController::class, 'markPaid'])->name('orders.paid');
+        Route::get('/ordini/fatturazione', [OrderExportController::class, 'index'])->name('orders.export');
+        Route::post('/ordini/fatturazione', [OrderExportController::class, 'download'])->name('orders.export.download');
+        Route::post('/ordini/{order}/da-esportare', [OrderExportController::class, 'reset'])->name('orders.export.reset');
 
         Route::get('/anagrafiche', [ManagerRegistryController::class, 'index'])->name('registries');
         Route::get('/anagrafiche/documenti/{document}', [ManagerRegistryController::class, 'document'])->name('registries.document');

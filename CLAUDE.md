@@ -121,6 +121,11 @@ Fatto e coperto da test (66 test):
   Optima: layout della fattura, dettaglio per contratto (`PlanEngine` → `by_ref`), diciture del regime (`BillingCalculator::invoiceNotes`,
   nuovo regime `ritenuta_ordinaria` 23% sul 50%). SQL per cPanel: `database/sql/2026_12_16_inviti_a_fatturare_inviati.sql`.
 
+- **export ordini per la fatturazione** (16/12): *Area manager → Ordini → Esporta per la fatturazione*: periodo, anteprima con
+  imponibile/IVA e avvisi sui dati fiscali mancanti, Excel (fogli Ordini e Righe) o CSV; gli ordini scaricati risultano esportati
+  e non ricompaiono. IVA da `effepi.invoicing` (art. 74 per Optima e altri operatori). Dettagli in `docs/04`.
+  SQL per cPanel: `database/sql/2026_12_16_ordini_esportati_fatturazione.sql`.
+
 Non ancora fatto (i pulsanti portano a una pagina "in preparazione"):
 pagamento con carta (Stripe), invio contratto, segnalazioni, materiali e FAQ,
 assistente, dati Sharers, Fidelity Card, inviti a fatturare in PDF, compensi del capoarea,
