@@ -43,18 +43,13 @@ class BillingInviteController extends Controller
     {
         abort_unless(Dealer::query()->visibleTo($request->user())->whereKey($dealer->id)->exists(), 404);
         $month = self::parseMonth($month);
-        // Il dealer vede solo gli inviti che il back office ha controllato e inviato (richiesta di Laura del 16/12/2026).
-        if ($request->user()->role === 'dealer') {
-            $sent = BillingInviteSend::query()->where('dealer_id', $dealer->id)->whereDate('month', $month->toDateString())->first();
-            abort_unless($sent, 404);
-
-            return redirect()->route('billing-invites.show', [$sent] + $request->only('formato'));
-        }
 
         return $this->respond($request, $invites->dealerDocument($dealer, $month, $request->user()) + [
             // Se c'è l'invito Optima dello stesso mese, si mostra accanto per confronto.
             'optima' => OptimaDealerInvite::query()->where('dealer_id', $dealer->id)->where('month', $month->toDateString())->first(),
             'preview' => $request->user()->isBackOffice(),
+            // Il dealer vede il calcolo anche prima dell'invio (decisione di Laura del 17/12/2026), segnato come provvisorio.
+            'provisional' => $request->user()->role === 'dealer',
             'sent' => BillingInviteSend::query()->where('dealer_id', $dealer->id)->whereDate('month', $month->toDateString())->first(),
         ]);
     }

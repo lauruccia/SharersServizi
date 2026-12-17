@@ -57,6 +57,15 @@
         @endif
     </div>
 @endif
+@if (! empty($provisional))
+    <div class="banner">
+        @if ($sent)
+            Calcolo con i dati di oggi. L'invito ufficiale ti è stato inviato il {{ $sent->sent_at->format('d/m/Y') }}: <a href="{{ route('billing-invites.show', $sent) }}">apri l'invito inviato</a> ed emetti la fattura su quello.
+        @else
+            Calcolo provvisorio con i dati di oggi: può ancora cambiare. Emetti la fattura quando ricevi l'invito ufficiale dal back office (in area riservata, per email e su WhatsApp).
+        @endif
+    </div>
+@endif
 <div class="inv">
     <h1>Invito a fatturare · Proforma fattura</h1>
     <div class="muted">Compensi di {{ $month->translatedFormat('F Y') }} · ID invito a fatturare {{ $reference }} · {{ $issued ? 'inviato il '.$issued->format('d/m/Y') : 'generato il '.now()->format('d/m/Y') }}</div>

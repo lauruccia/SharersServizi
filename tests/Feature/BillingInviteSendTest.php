@@ -116,8 +116,11 @@ class BillingInviteSendTest extends TestCase
     public function test_dealer_sees_only_sent_invites_and_reading_is_tracked(): void
     {
         Mail::fake();
-        // Prima dell'invio il dealer non vede il calcolo.
-        $this->actingAs($this->dealer->user)->get(route('invites.dealer', [$this->dealer, '2026-11']))->assertNotFound();
+        // Prima dell'invio il dealer vede il calcolo, segnato come provvisorio (decisione di Laura del 17/12/2026).
+        $this->actingAs($this->dealer->user)->get(route('invites.dealer', [$this->dealer, '2026-11']))->assertOk()
+            ->assertSee('Calcolo provvisorio')->assertSee('ROSSI MARIO')->assertSee('29,35 €');
+        $this->actingAs($this->dealer->user)->get(route('production.dealer', $this->dealer))->assertOk()
+            ->assertSee(route('invites.dealer', [$this->dealer, now()->format('Y-m')]), false)->assertSee('Inviti ufficiali ricevuti');
         $this->actingAs($this->dealer->user)->get(route('billing-invites.index'))->assertOk()->assertSee('Non hai ancora ricevuto');
 
         $this->actingAs($this->admin)->post(route('manager.billing-invites.send'), ['mese' => '2026-11', 'dealers' => [$this->dealer->id]]);
@@ -125,7 +128,8 @@ class BillingInviteSendTest extends TestCase
 
         $this->actingAs($this->dealer->user)->get(route('dealer.area'))->assertOk()->assertSee('Nuovo invito a fatturare');
         $this->actingAs($this->dealer->user)->get(route('billing-invites.index'))->assertOk()->assertSee('Novembre 2026')->assertSee('nuovo');
-        $this->actingAs($this->dealer->user)->get(route('invites.dealer', [$this->dealer, '2026-11']))->assertRedirect(route('billing-invites.show', $send));
+        $this->actingAs($this->dealer->user)->get(route('invites.dealer', [$this->dealer, '2026-11']))->assertOk()
+            ->assertSee('apri l\'invito inviato', false)->assertSee(route('billing-invites.show', $send), false);
         $this->actingAs($this->dealer->user)->get(route('billing-invites.show', $send))->assertOk()
             ->assertSee('Gentile Partner')->assertSee('ROSSI MARIO')->assertSee('inviato il');
         $this->assertNotNull($send->fresh()->viewed_at);

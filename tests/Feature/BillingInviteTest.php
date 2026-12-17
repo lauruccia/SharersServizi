@@ -78,8 +78,8 @@ class BillingInviteTest extends TestCase
         $this->actingAs($this->agent->user)->get(route('invites.agent', [$this->otherAgent, $month]))->assertNotFound();
         $this->actingAs($this->dealer->user)->get(route('invites.agent', [$this->agent, $month]))->assertNotFound();
 
-        // Il dealer vede l'invito solo dopo che il back office lo ha inviato (16/12/2026, BillingInviteSendTest).
-        $this->actingAs($this->dealer->user)->get(route('invites.dealer', [$this->dealer, $month]))->assertNotFound();
+        // Il dealer vede il calcolo anche prima dell'invio, segnato come provvisorio (17/12/2026).
+        $this->actingAs($this->dealer->user)->get(route('invites.dealer', [$this->dealer, $month]))->assertOk()->assertSee('Calcolo provvisorio');
         $this->actingAs($this->agent->user)->get(route('invites.dealer', [$this->dealer, $month]))->assertOk()
             ->assertSee('Negozio Uno')->assertSee('P.IVA 01234567890')->assertSee('non dovuta');
         $this->actingAs($this->agent->user)->get(route('invites.dealer', [$this->dealer, $month]))->assertOk();
