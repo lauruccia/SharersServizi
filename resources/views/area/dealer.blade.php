@@ -97,7 +97,8 @@
     <div class="ef-block">
         <h2>Grafiche dei servizi Rapicom</h2>
         <p>Scarica le grafiche da esporre in negozio e da pubblicare sui tuoi canali.</p>
-        <div class="ef-card ef-card--flat">@include('partials.resource-list', ['items' => \App\Models\Resource::query()->where('kind', 'rapicom')->orderBy('position')->orderBy('id')->get()])</div>
+        @php($rapicomItems = \App\Models\Resource::query()->visibleTo(auth()->user())->where('operator', 'rapicom')->ordered()->get())
+        @if ($rapicomItems->isEmpty())<p class="ef-muted">In caricamento.</p>@else<div class="ef-mat-grid">@foreach ($rapicomItems as $r)@include('partials.material-card')@endforeach</div>@endif
     </div>
 
 @elseif ($tab === 'altri')

@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Resource;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
+
+/** Pagina Materiali di dealer, agenti e capoarea: ricerca, filtri per tipo e operatore, anteprime e download. */
+class MaterialController extends Controller
+{
+    public function index(Request $request)
+    {
+        $user = $request->user();
+        $operators = Resource::visibleOperators();
+        $kind = array_key_exists((string) $request->query('tipo'), Resource::KINDS) ? $request->query('tipo') : null;
+        $operator = $request->query('operatore');
+        $operator = $operator === 'generali' || array_key_exists((string) $operator, $operators) ? $operator : null;
+        $q = trim((string) $request->query('q', ''));
+
+        $base = Resource::query()->visibleTo($user)
+            ->when($operator === 'generali', fn ($w) => $w->whereNull('operator'))
+            ->when($operator && $operator !== 'generali', fn ($w) => $w->where('operator', $operator))
+            ->search($q);
+
+        // Conteggi per tipo con gli altri filtri già applicati: le pillole dicono quanti ce ne sono.
+        $counts = (clone $base)->selectRaw('kind, count(*) as n')->groupBy('kind')->pluck('n', 'kind');
+        $items = (clone $base)->when($kind, fn ($w) => $w->where('kind', $kind))->ordered()->get();
+        $filtered = $kind || $operator || $q !== '';
+
+        return view('materials.index', [
+            'items' => $items,
+            'featured' => $filtered ? collect() : $items->where('featured', true)->values(),
+            'counts' => $counts,
+            'total' => $counts->sum(),
+            'kind' => $kind,
+            'operator' => $operator,
+            'operators' => $operators,
+            'q' => $q,
+            'filtered' => $filtered,
+        ]);
+    }
+
+    /** Scarica il file (o apre il link) e conta il download. Con ?apri=1 il file si apre nel browser. */
+    public function download(Request $request, Resource $resource)
+    {
+        abort_unless(Resource::query()->visibleTo($request->user())->whereKey($resource->id)->exists(), 404);
+        $resource->increment('downloads');
+
+        if (! $resource->isFile()) {
+            return redirect()->away($resource->url);
+        }
+
+        $disk = Storage::disk('uploads');
+        abort_unless($disk->exists($resource->file_path), 404, 'Il file non è più disponibile: avvisa il back office.');
+
+        return $request->boolean('apri') && $resource->opensInBrowser()
+            ? $disk->response($resource->file_path, $resource->downloadName())
+            : $disk->download($resource->file_path, $resource->downloadName());
+    }
+}

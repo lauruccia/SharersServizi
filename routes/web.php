@@ -30,6 +30,7 @@ use App\Http\Controllers\Manager\RegistryController as ManagerRegistryController
 use App\Http\Controllers\Manager\RequestController;
 use App\Http\Controllers\Manager\TargetController;
 use App\Http\Controllers\Manager\TicketController as ManagerTicketController;
+use App\Http\Controllers\MaterialController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProductionController;
 use App\Http\Controllers\RecoveryController;
@@ -107,6 +108,12 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/prenota-call/{appointment}/annulla', [AppointmentController::class, 'cancel'])->whereNumber('appointment')->name('appointments.cancel');
     });
 
+    // Materiali (moduli, grafiche, listini, guide, video): ricerca, filtri e download contato.
+    Route::middleware('role:dealer,agent,capoarea,admin,superadmin')->group(function () {
+        Route::get('/materiali', [MaterialController::class, 'index'])->name('materials.index');
+        Route::get('/materiali/{resource}/scarica', [MaterialController::class, 'download'])->whereNumber('resource')->name('materials.download');
+    });
+
     // Assistente e FAQ.
     Route::get('/assistente', AssistantController::class)->middleware('role:dealer,agent')->name('assistant');
 
@@ -175,6 +182,9 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
         Route::get('/materiali', [ContentController::class, 'index'])->name('content');
         Route::post('/materiali', [ContentController::class, 'storeResource'])->name('content.resource.store');
+        Route::post('/materiali/{resource}', [ContentController::class, 'updateResource'])->whereNumber('resource')->name('content.resource.update');
+        Route::post('/materiali/{resource}/visibile', [ContentController::class, 'toggleResource'])->whereNumber('resource')->name('content.resource.toggle');
+        Route::post('/materiali/{resource}/sposta', [ContentController::class, 'moveResource'])->whereNumber('resource')->name('content.resource.move');
         Route::post('/materiali/{resource}/elimina', [ContentController::class, 'destroyResource'])->name('content.resource.destroy');
         Route::post('/faq', [ContentController::class, 'storeFaq'])->name('content.faq.store');
         Route::post('/faq/{faq}', [ContentController::class, 'updateFaq'])->name('content.faq.update');

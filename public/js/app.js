@@ -447,3 +447,28 @@
     if (msg && !window.confirm(msg)) e.preventDefault();
   });
 })();
+
+// Materiali: "Condividi" usa la condivisione del telefono (WhatsApp, email...); sul computer copia il link.
+(function () {
+  var buttons = document.querySelectorAll('[data-share]');
+  if (!buttons.length) return;
+  var canShare = !!navigator.share;
+  var canCopy = !!(navigator.clipboard && window.isSecureContext);
+  if (!canShare && !canCopy) return;
+  buttons.forEach(function (btn) {
+    if (!canShare) btn.textContent = 'Copia link';
+    btn.hidden = false;
+    btn.addEventListener('click', function () {
+      var url = btn.getAttribute('data-share');
+      if (canShare) {
+        navigator.share({ title: btn.getAttribute('data-share-title') || '', url: url }).catch(function () {});
+        return;
+      }
+      navigator.clipboard.writeText(url).then(function () {
+        var old = btn.textContent;
+        btn.textContent = 'Link copiato';
+        setTimeout(function () { btn.textContent = old; }, 1800);
+      });
+    });
+  });
+})();

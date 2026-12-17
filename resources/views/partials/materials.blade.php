@@ -1,14 +1,17 @@
 @php
-    $resources = \App\Models\Resource::query()->orderBy('position')->orderBy('id')->get()->groupBy('kind');
+    $visibleMaterials = \App\Models\Resource::query()->visibleTo(auth()->user());
+    $latestMaterials = (clone $visibleMaterials)->orderByDesc('featured')->orderByDesc('id')->limit(6)->get();
+    $materialsCount = (clone $visibleMaterials)->count();
     $topFaqs = \App\Models\Faq::query()->where('active', true)->orderBy('position')->orderBy('id')->limit(4)->get();
 @endphp
 <div class="ef-block">
-    <h2>Moduli, grafica, video</h2>
-    <div class="ef-cols3">
-        @foreach (['moduli' => 'Moduli', 'grafica' => 'Grafica e locandine', 'video' => 'Video'] as $kind => $label)
-            <div class="ef-card ef-card--flat"><h3>{{ $label }}</h3>@include('partials.resource-list', ['items' => $resources->get($kind, collect())])</div>
-        @endforeach
-    </div>
+    <h2>Materiali</h2>
+    @if ($latestMaterials->isEmpty())
+        <p class="ef-muted">Moduli, grafiche, listini e video arriveranno qui appena il back office li pubblica.</p>
+    @else
+        <div class="ef-mat-grid ef-mat-grid--home">@foreach ($latestMaterials as $r)@include('partials.material-card')@endforeach</div>
+        <p style="margin-top:14px"><a class="ef-btn ef-btn--ghost" href="{{ route('materials.index') }}">Tutti i materiali ({{ $materialsCount }}) →</a></p>
+    @endif
 </div>
 <div class="ef-block">
     <h2>Domande e risposte</h2>

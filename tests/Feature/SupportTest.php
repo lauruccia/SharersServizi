@@ -112,7 +112,7 @@ class SupportTest extends TestCase
     public function test_manager_publishes_a_resource_file_and_a_link_and_dealers_see_them(): void
     {
         $this->actingAs($this->manager)->post('/manager/materiali', [
-            'kind' => 'moduli', 'title' => 'Modulo recesso', 'file' => UploadedFile::fake()->create('recesso.pdf', 100, 'application/pdf'),
+            'kind' => 'moduli', 'title' => 'Modulo recesso', 'files' => [UploadedFile::fake()->create('recesso.pdf', 100, 'application/pdf')],
         ])->assertRedirect()->assertSessionHasNoErrors();
         $this->actingAs($this->manager)->post('/manager/materiali', [
             'kind' => 'video', 'title' => 'Come si attiva Optima', 'url' => 'https://www.youtube.com/watch?v=abc',
@@ -129,7 +129,7 @@ class SupportTest extends TestCase
 
     public function test_resource_needs_a_file_or_a_link_and_is_manager_only(): void
     {
-        $this->actingAs($this->manager)->post('/manager/materiali', ['kind' => 'moduli', 'title' => 'Vuoto'])->assertSessionHasErrors(['file', 'url']);
+        $this->actingAs($this->manager)->post('/manager/materiali', ['kind' => 'moduli', 'title' => 'Vuoto'])->assertSessionHasErrors(['files', 'url']);
         $this->actingAs($this->dealerUser)->get('/manager/materiali')->assertForbidden();
         $this->actingAs($this->dealerUser)->post('/manager/faq', ['question' => 'a', 'answer' => 'b'])->assertForbidden();
     }
