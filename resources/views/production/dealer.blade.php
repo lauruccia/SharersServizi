@@ -30,7 +30,8 @@
     @foreach (array_slice(array_reverse($range->months()), 0, 12) as $m)
         <span class="ef-invite-chip"><a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('invites.dealer', [$dealer, $m->format('Y-m')]) }}" title="Apri: stampa o salva in PDF">{{ $m->translatedFormat('M Y') }}</a>
             <a class="ef-link" href="{{ route('invites.dealer', [$dealer, $m->format('Y-m'), 'formato' => 'xlsx']) }}">Excel</a> ·
-            <a class="ef-link" href="{{ route('invites.dealer', [$dealer, $m->format('Y-m'), 'formato' => 'csv']) }}">CSV</a></span>
+            <a class="ef-link" href="{{ route('invites.dealer', [$dealer, $m->format('Y-m'), 'formato' => 'csv']) }}">CSV</a>
+            @if ($admin)· <a class="ef-link" href="{{ route('manager.billing-invites', ['mese' => $m->format('Y-m')]) }}">Invia</a>@endif</span>
     @endforeach
 </p>
 @endif

@@ -14,7 +14,8 @@
     @foreach (array_slice(array_reverse($range->months()), 0, 6) as $m)
         <span class="ef-invite-chip"><strong>{{ $m->translatedFormat('M Y') }}</strong>
             <a class="ef-link" href="{{ route('invites.dealers-month', [$m->format('Y-m'), 'formato' => 'xlsx']) }}">Excel</a> ·
-            <a class="ef-link" href="{{ route('invites.dealers-month', [$m->format('Y-m'), 'formato' => 'csv']) }}">CSV</a></span>
+            <a class="ef-link" href="{{ route('invites.dealers-month', [$m->format('Y-m'), 'formato' => 'csv']) }}">CSV</a>
+            @if (auth()->user()->isBackOffice())· <a class="ef-btn ef-btn--small" href="{{ route('manager.billing-invites', ['mese' => $m->format('Y-m')]) }}">Invia ai dealer</a>@endif</span>
     @endforeach
     <span class="ef-muted">Il singolo invito (anche in PDF) è nella pagina di ogni dealer.</span>
 </p>

@@ -68,6 +68,9 @@ class BillingInviteSendTest extends TestCase
 
     public function test_admin_checks_the_month_and_the_preview_shows_contracts_like_optima(): void
     {
+        // Dalla pagina Produzione si arriva all'invio del mese.
+        $this->actingAs($this->admin)->get(route('production.index', ['period' => 'month', 'month' => '2026-11']))->assertOk()
+            ->assertSee('Invia ai dealer')->assertSee(route('manager.billing-invites', ['mese' => '2026-11']), false);
         $this->actingAs($this->admin)->get(route('manager.billing-invites', ['mese' => '2026-11']))->assertOk()
             ->assertSee('4 Tacche')->assertSee('25,00 €')->assertSee('29,35 €')->assertSee('da inviare')->assertSee('+393331234567');
 
