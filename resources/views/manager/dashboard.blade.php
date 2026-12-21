@@ -26,19 +26,22 @@
 
 @if ($tab === 'optima')
 @php($q = $range->query())
-<a class="ef-hero-kpi ef-card--link ef-block" href="{{ route('manager.invoices') }}">
+{{-- I due riquadri verdi uno accanto all'altro (richiesta di Laura del 21/12/2026); su mobile uno sotto l'altro. --}}
+<div class="ef-cols2 ef-block">
+<a class="ef-hero-kpi ef-card--link" href="{{ route('manager.invoices') }}">
     <div class="ef-label">Fatturato totale del Master dal 1° gennaio (fatture Optima caricate)</div>
     <p class="ef-hero-kpi__value">{{ $eur($ytd['total']) }}</p>
     <div>@if ($ytd['last_month']) contratti stipulati fino a {{ $ytd['last_month']->translatedFormat('F Y') }}@if ($ytd['previous_year_same_period']) · {{ $ytd['total'] >= $ytd['previous_year_same_period'] ? '+' : '' }}{{ number_format(($ytd['total'] - $ytd['previous_year_same_period']) / $ytd['previous_year_same_period'] * 100, 1, ',', '.') }}% sullo stesso periodo dell'anno prima @endif
         @else nessun invito Optima caricato @endif</div>
     <span class="ef-go">{{ $ytd['last_month'] ? 'Vedi e importa le fatture Optima' : 'Importa le fatture Optima' }}</span>
 </a>
-<a class="ef-hero-kpi ef-card--link ef-block" href="{{ route('manager.master-earnings') }}">
+<a class="ef-hero-kpi ef-card--link" href="{{ route('manager.master-earnings') }}">
     <div class="ef-label">Guadagni del Master dal 1° gennaio, calcolati dal piano compensi del Master</div>
     <p class="ef-hero-kpi__value">{{ $eur($masterYtd['total']) }}</p>
-    <div>{{ ucfirst(now()->translatedFormat('F')) }} finora: {{ $eur($masterMonth['total']) }} su {{ array_sum($masterMonth['pieces']) }} pezzi attivi @if ($masterYtd['invoiced']) · fatture Optima caricate: {{ $eur($masterYtd['invoiced']) }}@endif</div>
+    <div>{{ ucfirst(now()->translatedFormat('F')) }} finora: {{ $eur($masterMonth['total']) }} su {{ array_sum($masterMonth['pieces']) }} pezzi attivi</div>
     <span class="ef-go">Vedi i guadagni del Master mese per mese</span>
 </a>
+</div>
 <div class="ef-cols2 ef-block">
     <a class="ef-card ef-card--dark ef-card--link" href="{{ route('manager.master-earnings') }}">
         <div class="ef-label">Guadagno del mese previsto, in base all'avanzamento di oggi</div>
