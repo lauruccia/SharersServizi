@@ -1,4 +1,5 @@
 @extends('layouts.base')
+@section('theme', 'cr-theme cr-theme--public')
 
 @section('body')
 <div class="ef-topbar"><div class="ef-topbar__in">

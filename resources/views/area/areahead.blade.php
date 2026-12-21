@@ -7,33 +7,76 @@
 @endphp
 
 @section('content')
-@include('partials.area-hello', ['name' => auth()->user()->name, 'note' => 'Vedi i tuoi agenti, i loro dealer e i loro ordini, in sola lettura.'])
+@php
+    $month = now()->translatedFormat('F');
+    $incomplete = $dealers->filter(fn ($d) => $d->registryState() === 'da_completare');
+    $atRisk = $agents->filter(fn ($a) => ($agentEarnings[$a->id]['month']['missed'] ?? 0) > 0);
+    $topAgents = $agents->take(5);
+    $maxAct = max(1, (int) $topAgents->map(fn ($a) => $byAgent->get($a->id)['derived']['activations'] ?? 0)->max());
+@endphp
+@include('partials.cr-welcome', [
+    'eyebrow' => 'Capoarea · La tua struttura',
+    'name' => auth()->user()->name,
+    'note' => 'Vedi i tuoi agenti, i loro dealer e i loro ordini, in sola lettura.',
+    'actions' => [['Ordini dei tuoi agenti ('.$ordersCount.')', route('orders.index'), 'ghost', false]],
+])
 
-<div class="ef-cols4 ef-block">
-    <a class="ef-card ef-card--link" href="{{ route('production.index', ['group' => 'agent']) }}">
-        <div class="ef-label">Compensi dei dealer a {{ now()->isoFormat('MMMM') }}</div>
-        <p class="ef-kpi ef-kpi--good">{{ $eur($totals['earnings']['total']) }}</p>
-        <div class="ef-muted">vedi la produzione per agente →</div>
+<div class="cr-kpis">
+    <a class="cr-kpi cr-kpi--accent" href="{{ route('production.index', ['group' => 'agent']) }}">
+        <small>Compensi dei dealer a {{ $month }}</small>
+        <strong class="is-good">{{ $eur($totals['earnings']['total']) }}</strong>
+        <em>vedi la produzione per agente →</em>
     </a>
-    <div class="ef-card">
-        <div class="ef-label">Attivazioni del mese</div>
-        <p class="ef-kpi">{{ $totals['derived']['activations'] }}</p>
-        <div class="ef-muted">oggi {{ $todayTotals['derived']['activations'] }} · {{ $totals['derived']['mnp'] }} in portabilità</div>
+    <div class="cr-kpi">
+        <small>Attivazioni del mese</small>
+        <strong>{{ $totals['derived']['activations'] }}</strong>
+        <em>oggi {{ $todayTotals['derived']['activations'] }} · {{ $totals['derived']['mnp'] }} in portabilità</em>
     </div>
-    <div class="ef-card">
-        <div class="ef-label">Agenti · dealer</div>
-        <p class="ef-kpi">{{ $agents->count() }} · {{ $dealers->count() }}</p>
-        <div class="ef-muted">{{ $totals['dealers'] }} dealer con contratti nel mese</div>
+    <div class="cr-kpi">
+        <small>Agenti · dealer</small>
+        <strong>{{ $agents->count() }} · {{ $dealers->count() }}</strong>
+        <em>{{ $totals['dealers'] }} dealer con contratti nel mese</em>
     </div>
-    <a class="ef-card ef-card--link" href="#dealer">
-        <div class="ef-label">Dealer fermi questo mese</div>
-        <p class="ef-kpi @if ($idle->isNotEmpty()) ef-kpi--risk @endif">{{ $idle->count() }}</p>
-        <div class="ef-muted">attivi ma senza contratti</div>
+    <a class="cr-kpi" href="#dealer">
+        <small>Dealer fermi questo mese</small>
+        <strong @if ($idle->isNotEmpty()) class="is-risk" @endif>{{ $idle->count() }}</strong>
+        <em>attivi ma senza contratti</em>
     </a>
 </div>
-<p class="ef-actions"><a class="ef-btn ef-btn--ghost ef-btn--small" href="{{ route('orders.index') }}">Ordini dei tuoi agenti ({{ $ordersCount }})</a></p>
 
-<div class="ef-block">
+<div class="cr-cols">
+    <section class="cr-panel" aria-labelledby="andamento">
+        <div class="cr-panel__head"><h2 id="andamento">Andamento della rete: agenti per attivazioni</h2><a href="#agenti">Tutti →</a></div>
+        @forelse ($topAgents as $agent)
+            @php($act = (int) ($byAgent->get($agent->id)['derived']['activations'] ?? 0))
+            <div class="cr-row">
+                <b>{{ $agent->user->name }}<small>{{ $agent->dealers_count }} dealer</small></b>
+                <div class="cr-track" role="img" aria-label="{{ $act }} attivazioni"><i style="--w:{{ round($act / $maxAct * 100) }}%"></i></div>
+                <b>{{ $act }}</b>
+            </div>
+        @empty
+            <p class="cr-note">Nessun agente assegnato a te: lo assegna il back office.</p>
+        @endforelse
+        <p class="cr-note">La barra confronta ogni agente con il primo della classifica del mese.</p>
+    </section>
+    <section class="cr-panel" aria-labelledby="prossimo-passo">
+        <h2 id="prossimo-passo">Il prossimo passo</h2>
+        @if ($idle->isNotEmpty())
+            <a class="cr-notice cr-notice--warn" href="#dealer"><b>Dealer da ricontattare: {{ $idle->count() }}</b>Attivi ma senza contratti a {{ $month }}.<br><span class="cr-go">Vedi i dealer →</span></a>
+        @endif
+        @if ($incomplete->isNotEmpty())
+            <a class="cr-notice" href="#dealer"><b>Anagrafiche da completare: {{ $incomplete->count() }}</b>Finché mancano, quei dealer non possono ordinare.<br><span class="cr-go">Vedi i dealer →</span></a>
+        @endif
+        @if ($atRisk->isNotEmpty())
+            <a class="cr-notice" href="#compensi-agenti"><b>Agenti sotto obiettivo: {{ $atRisk->count() }}</b>Perdono parte dei compensi se non raggiungono il target del mese.<br><span class="cr-go">Compensi dei tuoi agenti →</span></a>
+        @endif
+        @if ($idle->isEmpty() && $incomplete->isEmpty() && $atRisk->isEmpty())
+            <div class="cr-notice cr-notice--ok"><b>Tutto in ordine</b>Nessun dealer fermo e nessuna anagrafica da completare.</div>
+        @endif
+    </section>
+</div>
+
+<div class="ef-block" id="agenti">
 <h2 class="ef-h2-small">I tuoi agenti, per attivazioni del mese</h2>
 @if ($agents->isEmpty())
     <div class="ef-empty">Nessun agente assegnato a te: lo assegna il back office.</div>
@@ -81,9 +124,9 @@
 @endif
 </div>
 
-<div class="ef-block" id="dealer">
 @include('partials.closest-tiers', ['closest' => $closest])
 
+<div class="ef-block" id="dealer">
 <h2 class="ef-h2-small">Dealer</h2>
 @if ($dealers->isEmpty())
     <div class="ef-empty">Ancora nessun dealer sotto i tuoi agenti.</div>

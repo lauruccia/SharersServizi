@@ -9,75 +9,113 @@
 @endphp
 
 @section('content')
-@include('partials.area-hello', ['name' => $dealer->contact_name ?: $dealer->business_name])
+@php
+    $month = now()->translatedFormat('F');
+    $todayM = $todayLine['metrics'] ?? [];
+    $derived = $line['derived'] ?? [];
+    $newInvite = \App\Models\BillingInviteSend::query()->where('dealer_id', $dealer->id)->whereNull('viewed_at')->orderByDesc('month')->first();
+    $firstContest = $runningContests->first();
+    $simTarget = $nextTier ? $nextTier['current'] + $nextTier['missing'] : null;
+    $actions = [];
+    if ($canOrder) $actions[] = ['Ordina adesso', route('orders.create', 'optima'), null, false];
+    $actions[] = ['Vai a Optimaster', config('effepi.links.optimaster'), 'ghost', true];
+@endphp
+@include('partials.cr-welcome', ['eyebrow' => 'Dealer · '.$dealer->business_name, 'name' => $dealer->contact_name ?: $dealer->business_name, 'actions' => $actions])
 @include('partials.promo-strip', ['route' => 'dealer.area'])
 
 @include('partials.area-tabs', ['route' => 'dealer.area'])
 
 @if ($tab === 'optima')
-    @unless ($canOrder)<div class="ef-block">@include('partials.registry-steps')</div>@endunless
+    @unless ($canOrder)<div class="cr-panel ef-block">@include('partials.registry-steps')</div>@endunless
 
-    @php($newInvite = \App\Models\BillingInviteSend::query()->where('dealer_id', $dealer->id)->whereNull('viewed_at')->orderByDesc('month')->first())
-    @if ($newInvite)
-        <a class="ef-alert ef-card--link ef-block" style="display:block" href="{{ route('billing-invites.show', $newInvite) }}">
-            <strong>Nuovo invito a fatturare: {{ $newInvite->month->translatedFormat('F Y') }}</strong> · imponibile {{ $eur($newInvite->taxable_cents) }}, netto {{ $eur($newInvite->net_cents) }}. Apri l'invito per emettere la fattura →
+    {{-- I quattro numeri del mese in una riga (stile Control Room). --}}
+    <div class="cr-kpis">
+        <a class="cr-kpi cr-kpi--accent" href="{{ route('production.dealer', $dealer) }}">
+            <small>Stai guadagnando a {{ $month }}</small>
+            <strong class="is-good">{{ $eur($earn) }}</strong>
+            <em>sui contratti attivati, con il piano del mese · dettaglio →</em>
         </a>
-    @endif
-
-
-    <div class="ef-cols2 ef-block">
-        <a class="ef-card ef-card--link ef-card--hero" href="{{ route('production.dealer', $dealer) }}">
-            <div class="ef-label">Stai guadagnando a {{ now()->isoFormat('MMMM') }}</div>
-            <p class="ef-kpi ef-kpi--good">{{ $eur($earn) }}</p>
-            <div class="ef-muted">Calcolato sui contratti attivati, con il piano compensi del mese. Vedi il dettaglio →</div>
+        <a class="cr-kpi" href="{{ route('production.dealer', $dealer) }}">
+            <small>Attivazioni del mese</small>
+            <strong>{{ $derived['activations'] ?? 0 }}</strong>
+            <em @if (($todayLine['derived']['activations'] ?? 0) > 0) class="is-good" @endif>{{ ($todayLine['derived']['activations'] ?? 0) > 0 ? '+'.$todayLine['derived']['activations'].' oggi' : 'nessuna oggi' }} · {{ $derived['mnp'] ?? 0 }} in portabilità</em>
         </a>
-        <div class="ef-card">
-            <div class="ef-label">Prossimo scaglione SIM</div>
+        <a class="cr-kpi" href="{{ route('progress.index') }}">
+            <small>Prossimo scaglione SIM</small>
             @if ($nextTier)
-                <p class="ef-kpi">{{ $nextTier['missing'] }} SIM</p>
-                <div class="ef-progress" role="img" aria-label="{{ $nextTier['current'] }} SIM su {{ $nextTier['current'] + $nextTier['missing'] }}"><span style="width:{{ min(100, round($nextTier['current'] / max(1, $nextTier['current'] + $nextTier['missing']) * 100)) }}%"></span></div>
-                <div class="ef-muted">{{ $nextTier['missing'] === 1 ? 'Ti manca 1 SIM' : 'Ti mancano '.$nextTier['missing'].' SIM' }} per lo scaglione {{ $nextTier['range'] }}: l'attivazione passa a {{ number_format($nextTier['to'], 2, ',', '.') }} € su <strong>tutte</strong> le SIM del mese.</div>
+                <strong>{{ $nextTier['missing'] }} SIM</strong>
+                <em>al livello {{ $nextTier['range'] }}: {{ number_format($nextTier['to'], 2, ',', '.') }} € su tutte le SIM</em>
             @else
-                <p class="ef-kpi">Massimo</p>
-                <div class="ef-muted">Hai raggiunto lo scaglione SIM più alto del mese: complimenti.</div>
+                <strong>Massimo</strong>
+                <em>hai raggiunto lo scaglione SIM più alto</em>
             @endif
-            <p style="margin:8px 0 0"><a class="ef-link" href="{{ route('progress.index') }}">Tutti i tuoi scaglioni →</a></p>
-        </div>
+        </a>
+        <a class="cr-kpi" href="{{ route('contests.index') }}">
+            <small>Gare in corso</small>
+            <strong>{{ $runningContests->count() }}</strong>
+            <em>{{ $firstContest ? 'la prima termina il '.$firstContest->ends_on->format('d/m') : 'nessuna gara attiva ora' }}</em>
+        </a>
     </div>
 
-    <div class="ef-actions ef-actions--quick ef-block">
-        @if ($canOrder)<a class="ef-btn" href="{{ route('orders.create', 'optima') }}">Ordina adesso</a>@endif
-        <a class="ef-btn ef-btn--ghost" href="{{ route('orders.index') }}">I tuoi ordini</a>
-        <a class="ef-btn ef-btn--ghost" href="{{ config('effepi.links.optimaster') }}" target="_blank" rel="noopener">Vai a Optimaster</a>
-        <a class="ef-btn ef-btn--ghost" href="{{ config('effepi.links.comparatore') }}" target="_blank" rel="noopener">Comparatore bollette</a>
-    </div>
-
-    <div class="ef-block">
-        <h2 class="ef-h2-small">Il tuo mese</h2>
-        @include('partials.metric-tiles', ['m' => $m, 't' => $todayLine['metrics'] ?? null, 'd' => $line['derived'] ?? []])
-    </div>
-
-    @if ($runningContests->isNotEmpty())
-        <div class="ef-block">
-            <h2 class="ef-h2-small">Gare in corso</h2>
-            <div class="ef-cols2">
-                @foreach ($runningContests as $c)
-                    <a class="ef-card ef-card--link" href="{{ route('contests.index') }}"><strong>{{ $c->name }}</strong><div class="ef-muted">fino al {{ $c->ends_on->format('d/m/Y') }} · vedi la classifica →</div></a>
-                @endforeach
+    <div class="cr-cols">
+        <section class="cr-panel" aria-labelledby="il-tuo-mese">
+            <div class="cr-panel__head"><h2 id="il-tuo-mese">Il tuo mese</h2><a href="{{ route('progress.index') }}">Tutti i tuoi scaglioni →</a></div>
+            <div class="cr-row">
+                <b>SIM Optima<small>{{ $m['sim_mnp'] ?? 0 }} in portabilità</small></b>
+                @if ($simTarget)
+                    <div class="cr-track" role="img" aria-label="{{ $nextTier['current'] }} SIM su {{ $simTarget }}"><i style="--w:{{ min(100, round($nextTier['current'] / max(1, $simTarget) * 100)) }}%"></i></div>
+                    <b>{{ $m['sim'] ?? 0 }} / {{ $simTarget }}</b>
+                @else
+                    <div class="cr-track is-done"><i style="--w:100%"></i></div>
+                    <b>{{ $m['sim'] ?? 0 }}</b>
+                @endif
             </div>
-        </div>
-    @endif
-
-    <div class="ef-cols2 ef-block">
-        <div class="ef-card"><h3>Hai bisogno di aiuto?</h3><p class="ef-muted">Chiedi all'assistente o apri una segnalazione: ti risponde il back office, anche via email.</p><div class="ef-actions"><a class="ef-btn ef-btn--small" href="{{ route('tickets.create') }}">Nuova segnalazione</a><a class="ef-link" href="{{ route('tickets.index') }}">Le tue segnalazioni</a></div></div>
-        <div class="ef-card"><h3>Il tuo agente</h3>
-            @if ($dealer->agent)
-                <p><strong>{{ $dealer->agent->user->name }}</strong> è il tuo agente di riferimento.</p>
-            @else
-                <p class="ef-muted">Il back office ti assegnerà presto un agente di riferimento.</p>
+            @foreach ([['Luce', 'luce', null], ['Gas', 'gas', null], ['Fibra', 'fibra', ($m['fibra_mnp'] ?? 0).' con portabilità']] as [$label, $key, $sub])
+                <div class="cr-row">
+                    <b>{{ $label }}@if ($sub)<small>{{ $sub }}</small>@endif</b>
+                    <span class="ef-muted">@if (($todayM[$key] ?? 0) > 0)<span class="ef-up">+{{ $todayM[$key] }} oggi</span>@else nessuna oggi @endif</span>
+                    <b>{{ $m[$key] ?? 0 }}</b>
+                </div>
+            @endforeach
+            @if (($derived['pending'] ?? 0) > 0)
+                <p class="cr-note">In lavorazione: {{ $derived['pending'] }} {{ $derived['pending'] === 1 ? 'contratto' : 'contratti' }} (si contano quando vengono attivati).</p>
             @endif
-            <a class="ef-link" href="{{ route('appointments.index') }}">Prenota una call con Effepi</a>
-        </div>
+            @if ($nextTier)
+                <p class="cr-note">{{ $nextTier['missing'] === 1 ? 'Ti manca 1 SIM' : 'Ti mancano '.$nextTier['missing'].' SIM' }} per lo scaglione {{ $nextTier['range'] }}: l'attivazione passa a {{ number_format($nextTier['to'], 2, ',', '.') }} € su <strong>tutte</strong> le SIM del mese.</p>
+            @endif
+            <div class="cr-quick">
+                <a class="ef-btn ef-btn--ghost ef-btn--small" href="{{ route('orders.index') }}">I tuoi ordini</a>
+                <a class="ef-btn ef-btn--ghost ef-btn--small" href="{{ config('effepi.links.comparatore') }}" target="_blank" rel="noopener">Comparatore bollette</a>
+            </div>
+        </section>
+
+        <section class="cr-panel" aria-labelledby="prossimo-passo">
+            <h2 id="prossimo-passo">Il prossimo passo</h2>
+            @if ($newInvite)
+                <a class="cr-notice cr-notice--ok" href="{{ route('billing-invites.show', $newInvite) }}"><b>Nuovo invito a fatturare: {{ $newInvite->month->translatedFormat('F Y') }}</b>Imponibile {{ $eur($newInvite->taxable_cents) }}, netto {{ $eur($newInvite->net_cents) }}.<br><span class="cr-go">Apri l'invito ed emetti la fattura →</span></a>
+            @endif
+            @unless ($canOrder)
+                <div class="cr-notice cr-notice--warn"><b>Attivazione in corso</b>Potrai ordinare quando l'anagrafica sarà verificata dal back office.</div>
+            @endunless
+            @if (($activePromos ?? 0) > 0)
+                <a class="cr-notice cr-notice--promo" href="{{ route('dealer.area', ['scheda' => 'promo']) }}"><b>{{ $activePromos === 1 ? 'Una promo dedicata attiva' : $activePromos.' promo dedicate attive' }}</b>Scadono a breve.<br><span class="cr-go">Guarda le promo →</span></a>
+            @endif
+            @if ($nextTier)
+                <a class="cr-notice" href="{{ route('progress.index') }}"><b>Prossimo obiettivo</b>{{ $nextTier['missing'] === 1 ? 'Ti manca 1 SIM' : 'Ti mancano '.$nextTier['missing'].' SIM' }} per lo scaglione successivo.<br><span class="cr-go">Controlla i tuoi scaglioni →</span></a>
+            @endif
+            @foreach ($runningContests->take(2) as $c)
+                <a class="cr-notice" href="{{ route('contests.index') }}"><b>Gara: {{ $c->name }}</b>Fino al {{ $c->ends_on->format('d/m/Y') }}.<br><span class="cr-go">Vedi la classifica →</span></a>
+            @endforeach
+            <div class="cr-notice"><b>Il tuo agente</b>
+                @if ($dealer->agent)
+                    <strong>{{ $dealer->agent->user->name }}</strong> è il tuo agente di riferimento.
+                @else
+                    Il back office ti assegnerà presto un agente di riferimento.
+                @endif
+                <br><a class="cr-go ef-link" href="{{ route('appointments.index') }}">Prenota una call con Effepi →</a>
+            </div>
+            <a class="cr-notice" href="{{ route('tickets.create') }}"><b>Hai bisogno di aiuto?</b>Apri una segnalazione: ti risponde il back office, anche via email.<br><span class="cr-go">Nuova segnalazione →</span></a>
+        </section>
     </div>
 
     @include('partials.materials')

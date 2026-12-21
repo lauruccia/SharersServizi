@@ -11,82 +11,112 @@
 @endphp
 
 @section('content')
-@include('partials.area-hello', ['name' => auth()->user()->name, 'note' => 'Vedi solo il tuo portafoglio.'])
+@php
+    $month = now()->translatedFormat('F');
+@endphp
+@include('partials.cr-welcome', [
+    'eyebrow' => 'Agente · Il tuo portafoglio',
+    'name' => auth()->user()->name,
+    'note' => 'Vedi solo il tuo portafoglio.',
+    'actions' => [
+        ['＋ Nuova anagrafica dealer', route('registry.create'), null, false],
+        ['Ordina per un dealer', route('orders.create', 'optima'), 'ghost', false],
+    ],
+])
 @include('partials.promo-strip', ['route' => 'agent.area'])
 
 @include('partials.area-tabs', ['route' => 'agent.area'])
 
 @if ($tab === 'optima')
-    <h2 class="ef-dash__title">I tuoi compensi</h2>
-    <div class="ef-cols3 ef-block">
-        <div class="ef-card">
-            <div class="ef-label">Guadagnato dal 1° gennaio</div>
-            <p class="ef-kpi ef-kpi--good">{{ $eur($myYtd) }}</p>
-            <div class="ef-muted">fisso, provvigioni, bonus e premi</div>
+    {{-- I tuoi compensi e quelli del portafoglio in una riga. --}}
+    <div class="cr-kpis">
+        <div class="cr-kpi">
+            <small>Guadagnato dal 1° gennaio</small>
+            <strong class="is-good">{{ $eur($myYtd) }}</strong>
+            <em>fisso, provvigioni, bonus e premi</em>
         </div>
-        <div class="ef-card ef-card--dark">
-            <div class="ef-label">{{ ucfirst(now()->translatedFormat('F')) }}, finora</div>
-            <p class="ef-kpi">{{ $eur($myMonth['total']) }}</p>
-            <div class="ef-muted">@if ($myMonth['has_target']) target: @foreach (\App\Models\Target::AGENT_METRICS as $m){{ \App\Models\Target::METRICS[$m] }} {{ $myMonth['done'][$m] }}/{{ $myMonth['target'][$m] ?? '—' }}@if (! $loop->last) · @endif @endforeach @else target del mese non ancora assegnato @endif</div>
+        <div class="cr-kpi cr-kpi--accent">
+            <small>{{ ucfirst($month) }}, finora</small>
+            <strong>{{ $eur($myMonth['total']) }}</strong>
+            <em>il tuo compenso del mese</em>
         </div>
-        <div class="ef-card ef-card--risk">
-            <div class="ef-label">Perdi se non raggiungi l'obiettivo</div>
-            <p class="ef-kpi ef-kpi--risk">{{ $eur($myMonth['missed']) }}</p>
-            <div class="ef-muted">provvigioni alla fascia del 100% e bonus del mese</div>
+        <div class="cr-kpi">
+            <small>Perdi se non raggiungi l'obiettivo</small>
+            <strong class="is-risk">{{ $eur($myMonth['missed']) }}</strong>
+            <em>provvigioni alla fascia del 100% e bonus del mese</em>
         </div>
+        <a class="cr-kpi" href="{{ route('production.index') }}">
+            <small>Compensi dei tuoi dealer a {{ $month }}</small>
+            <strong>{{ $eur($totals['earnings']['total']) }}</strong>
+            <em>{{ $totals['dealers'] }} dealer con contratti · produzione →</em>
+        </a>
     </div>
-    <details class="ef-details ef-block"><summary>Dettaglio del mese</summary>@include('partials.agent-month', ['res' => $myMonth, 'agent' => $agent])</details>
+
+    <div class="cr-cols">
+        <section class="cr-panel" aria-labelledby="obiettivi">
+            <div class="cr-panel__head"><h2 id="obiettivi">I tuoi obiettivi di {{ $month }}</h2><a href="{{ route('progress.index') }}">Le tue fasce →</a></div>
+            @if ($myMonth['has_target'])
+                @foreach (\App\Models\Target::AGENT_METRICS as $mk)
+                    @php
+                        $done = (int) ($myMonth['done'][$mk] ?? 0);
+                        $tgt = $myMonth['target'][$mk] ?? null;
+                        $pct = $tgt ? min(100, round($done / max(1, $tgt) * 100)) : 0;
+                    @endphp
+                    <div class="cr-row">
+                        <b>{{ \App\Models\Target::METRICS[$mk] }}@if ($tgt)<small>{{ round($done / max(1, $tgt) * 100) }}% del target</small>@endif</b>
+                        <div class="cr-track @if ($pct >= 100) is-done @endif @unless ($tgt) cr-track--none @endunless"><i style="--w:{{ $pct }}%"></i></div>
+                        <b>{{ $done }} / {{ $tgt ?? '—' }}</b>
+                    </div>
+                @endforeach
+            @else
+                <p class="cr-note">Il target del mese non è ancora assegnato: lo imposta il back office.</p>
+            @endif
+            <div class="cr-row">
+                <b>Portafoglio<small>attivazioni del mese</small></b>
+                <span class="ef-muted">{{ $totals['derived']['mnp'] }} in portabilità · oggi {{ $todayTotals['derived']['activations'] }}</span>
+                <b>{{ $totals['derived']['activations'] }}</b>
+            </div>
+            <details class="ef-details" style="margin-top:12px"><summary>Dettaglio del mese</summary>@include('partials.agent-month', ['res' => $myMonth, 'agent' => $agent])</details>
+        </section>
+
+        <section class="cr-panel" aria-labelledby="prossimo-passo">
+            <h2 id="prossimo-passo">Il prossimo passo</h2>
+            @foreach ($returned as $r)
+                <a class="cr-notice cr-notice--warn" href="{{ route('registry.create', $r) }}"><b>Il back office ha rimandato l'anagrafica di {{ $r->business_name }}</b>Il {{ $r->registry_returned_at->format('d/m/Y') }}: «{{ $r->registry_return_note }}»<br><span class="cr-go">Correggi e invia di nuovo →</span></a>
+            @endforeach
+            @if ($incomplete->isNotEmpty())
+                <a class="cr-notice cr-notice--warn" href="#portafoglio"><b>Anagrafiche da completare: {{ $incomplete->count() }}</b>{{ $incomplete->count() === 1 ? 'Un dealer ha' : $incomplete->count().' dealer hanno' }} l'anagrafica da completare: finché manca non {{ $incomplete->count() === 1 ? 'può' : 'possono' }} ordinare.<br><span class="cr-go">Apri il portafoglio →</span></a>
+            @endif
+            @if ($inReview->isNotEmpty())
+                <div class="cr-notice"><b>In verifica dal back office: {{ $inReview->count() }}</b>Ti avvisiamo quando il dealer può ordinare.</div>
+            @endif
+            @if ($idle->isNotEmpty())
+                <a class="cr-notice" href="#portafoglio"><b>Dealer fermi questo mese: {{ $idle->count() }}</b>Attivi ma senza contratti a {{ $month }}.<br><span class="cr-go">Vedi chi sentire →</span></a>
+            @endif
+            @if ($unpaidOrders > 0)
+                <a class="cr-notice" href="{{ route('orders.index') }}"><b>Ordini in attesa di pagamento: {{ $unpaidOrders }}</b>Dei tuoi dealer.<br><span class="cr-go">Vedi gli ordini →</span></a>
+            @endif
+            @if (($activePromos ?? 0) > 0)
+                <a class="cr-notice cr-notice--promo" href="{{ route('agent.area', ['scheda' => 'promo']) }}"><b>{{ $activePromos === 1 ? 'Una promo dedicata attiva' : $activePromos.' promo dedicate attive' }}</b>Avvisa i tuoi dealer: scadono a breve.<br><span class="cr-go">Guarda le promo →</span></a>
+            @endif
+            @if ($returned->isEmpty() && $incomplete->isEmpty() && $idle->isEmpty() && $unpaidOrders === 0)
+                <div class="cr-notice cr-notice--ok"><b>Tutto in ordine</b>Nessuna anagrafica da sistemare, nessun dealer fermo e nessun ordine da incassare.</div>
+            @endif
+            <div class="cr-quick">
+                <a class="ef-btn ef-btn--ghost ef-btn--small" href="{{ config('effepi.links.comparatore') }}" target="_blank" rel="noopener">Comparatore bollette</a>
+            </div>
+        </section>
+    </div>
+
     @include('partials.closest-tiers', ['closest' => $closest])
-
-    <div class="ef-cols3 ef-todo ef-block">
-        <a class="ef-card ef-card--link" href="#portafoglio">
-            <div class="ef-label">Anagrafiche da completare</div>
-            <p class="ef-kpi @if ($incomplete->isNotEmpty()) ef-kpi--risk @endif">{{ $incomplete->count() }}</p>
-            <div class="ef-muted">{{ $inReview->count() }} in verifica dal back office</div>
-        </a>
-        <a class="ef-card ef-card--link" href="#portafoglio">
-            <div class="ef-label">Dealer fermi questo mese</div>
-            <p class="ef-kpi @if ($idle->isNotEmpty()) ef-kpi--risk @endif">{{ $idle->count() }}</p>
-            <div class="ef-muted">attivi ma senza contratti a {{ now()->isoFormat('MMMM') }}</div>
-        </a>
-        <a class="ef-card ef-card--link" href="{{ route('orders.index') }}">
-            <div class="ef-label">Ordini in attesa di pagamento</div>
-            <p class="ef-kpi">{{ $unpaidOrders }}</p>
-            <div class="ef-muted">dei tuoi dealer · vedi gli ordini →</div>
-        </a>
-    </div>
-
-    <div class="ef-actions ef-actions--quick ef-block">
-        <a class="ef-btn" href="{{ route('registry.create') }}">Nuova anagrafica dealer</a>
-        <a class="ef-btn ef-btn--ghost" href="{{ route('orders.create', 'optima') }}">Ordina per un dealer</a>
-        <a class="ef-btn ef-btn--ghost" href="{{ config('effepi.links.comparatore') }}" target="_blank" rel="noopener">Comparatore bollette</a>
-    </div>
 
     <div class="ef-block">
         <h2 class="ef-h2-small">Il mese del tuo portafoglio</h2>
-        <div class="ef-cols2" style="margin-bottom:16px">
-            <a class="ef-card ef-card--link ef-card--hero" href="{{ route('production.index') }}">
-                <div class="ef-label">Compensi dei tuoi dealer a {{ now()->isoFormat('MMMM') }}</div>
-                <p class="ef-kpi ef-kpi--good">{{ $eur($totals['earnings']['total']) }}</p>
-                <div class="ef-muted">{{ $totals['dealers'] }} dealer con contratti · vedi la produzione →</div>
-            </a>
-            <div class="ef-card">
-                <div class="ef-label">Attivazioni del mese</div>
-                <p class="ef-kpi">{{ $totals['derived']['activations'] }}</p>
-                <div class="ef-muted">{{ $totals['derived']['mnp'] }} in portabilità · oggi {{ $todayTotals['derived']['activations'] }}</div>
-            </div>
-        </div>
         @include('partials.metric-tiles', ['m' => $totals['metrics'], 't' => $todayTotals['metrics'], 'd' => $totals['derived']])
     </div>
 
     <div class="ef-block" id="portafoglio">
         <h2 class="ef-h2-small">I tuoi dealer</h2>
-        @foreach ($returned as $r)
-            <div class="ef-alert ef-alert--warn"><strong>Il back office ha rimandato l'anagrafica di {{ $r->business_name }}</strong> il {{ $r->registry_returned_at->format('d/m/Y') }}: «{{ $r->registry_return_note }}» <a class="ef-link" href="{{ route('registry.create', $r) }}">Correggi e invia di nuovo →</a></div>
-        @endforeach
-        @if ($incomplete->isNotEmpty())
-            <div class="ef-alert ef-alert--warn">{{ $incomplete->count() === 1 ? 'Un dealer ha' : $incomplete->count().' dealer hanno' }} l'anagrafica da completare: finché manca non {{ $incomplete->count() === 1 ? 'può' : 'possono' }} ordinare.</div>
-        @endif
         @if ($dealers->isEmpty())
             <div class="ef-empty">Non hai ancora dealer assegnati. Te li assegna il back office, oppure puoi inserirne uno nuovo.</div>
         @else

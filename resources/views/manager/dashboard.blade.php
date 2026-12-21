@@ -7,16 +7,16 @@
     $hour = now()->hour;
 @endphp
 @section('content')
-<div class="ef-dash__head">
-    <div>
-        <h1>{{ $hour < 13 ? 'Buongiorno' : ($hour < 18 ? 'Buon pomeriggio' : 'Buonasera') }}, {{ \Illuminate\Support\Str::before(auth()->user()->name, ' ') }}</h1>
-        <p class="ef-muted">Dati aggiornati al {{ $updatedAt ? $updatedAt->format('d/m/Y H:i') : '—' }} (ultimo ReportDealer). Vista amministratore: tutta la rete.</p>
-    </div>
-    <div class="ef-actions">
-        <a class="ef-btn ef-btn--small" href="{{ route('manager.production.import') }}">Importa report dealer</a>
-        <a class="ef-btn ef-btn--small" href="{{ route('manager.invoices') }}">Importa fatture</a>
-    </div>
-</div>
+@include('partials.cr-welcome', [
+    'eyebrow' => 'Back office · Panoramica Master',
+    'name' => \Illuminate\Support\Str::before(auth()->user()->name, ' '),
+    'updatedAt' => $updatedAt,
+    'note' => 'Vista amministratore: tutta la rete.',
+    'actions' => [
+        ['⇧ Importa report dealer', route('manager.production.import'), null, false],
+        ['Importa fatture', route('manager.invoices'), 'ghost', false],
+    ],
+])
 
 <nav class="ef-tabs" aria-label="Schede della panoramica">
     @foreach ($tabs as $key => $label)
@@ -25,7 +25,9 @@
 </nav>
 
 @if ($tab === 'optima')
-@php($q = $range->query())
+@php
+    $q = $range->query();
+@endphp
 {{-- I due riquadri verdi uno accanto all'altro (richiesta di Laura del 21/12/2026); su mobile uno sotto l'altro. --}}
 <div class="ef-cols2 ef-block">
 <a class="ef-hero-kpi ef-card--link" href="{{ route('manager.invoices') }}">
@@ -57,18 +59,34 @@
     </a>
 </div>
 
-<h2 class="ef-dash__title">Target totale del Master · {{ now()->translatedFormat('F Y') }}</h2>
-<div class="ef-cols4 ef-block">
-    @foreach (\App\Models\Target::MASTER_METRICS as $m)
-        @php($tg = $masterTarget[$m])
-        <a class="ef-card ef-card--link" href="{{ route('manager.targets') }}">
-            <div class="ef-label">{{ \App\Models\Target::METRICS[$m] }}</div>
-            <p class="ef-kpi">{{ $masterDone[$m] }} / {{ $tg ?? '—' }}</p>
-            <div class="ef-progress" aria-hidden="true"><span style="width:{{ $tg ? min(100, round($masterDone[$m] / $tg * 100)) : 0 }}%"></span></div>
-            <div class="ef-muted">@if ($tg) {{ round($masterDone[$m] / $tg * 100) }}% · a fine mese ~{{ $forecast['projected'][$m] }} @else target da assegnare @endif</div>
-            <span class="ef-go">{{ $tg ? 'Modifica il target' : 'Assegna il target' }}</span>
-        </a>
-    @endforeach
+{{-- Target del Master e cose da fare affiancati (stile Control Room): a sinistra l'avanzamento, a destra il prossimo passo. --}}
+<div class="cr-cols ef-block">
+    <section class="cr-panel" aria-labelledby="target-master">
+        <div class="cr-panel__head"><h2 id="target-master">Target totale del Master · {{ now()->translatedFormat('F Y') }}</h2><a href="{{ route('manager.targets') }}">Modifica i target →</a></div>
+        @foreach (\App\Models\Target::MASTER_METRICS as $m)
+            @php
+                $tg = $masterTarget[$m];
+                $pct = $tg ? min(100, round($masterDone[$m] / $tg * 100)) : 0;
+            @endphp
+            <div class="cr-row">
+                <b>{{ \App\Models\Target::METRICS[$m] }}<small>@if ($tg) {{ round($masterDone[$m] / $tg * 100) }}% · a fine mese ~{{ $forecast['projected'][$m] }} @else target da assegnare @endif</small></b>
+                <div class="cr-track @if ($pct >= 100) is-done @endif @unless ($tg) cr-track--none @endunless"><i style="--w:{{ $pct }}%"></i></div>
+                <b>{{ $masterDone[$m] }} / {{ $tg ?? '—' }}</b>
+            </div>
+        @endforeach
+    </section>
+    <section class="cr-panel" aria-labelledby="da-fare">
+        <h2 id="da-fare">Da fare</h2>
+        @foreach ([
+            ['Richieste in attesa', $pendingRequests, 'candidati da approvare o rifiutare', 'manager.requests'],
+            ['Anagrafiche da verificare', $registriesToCheck, 'dealer in attesa di attivazione', 'manager.registries'],
+            ['Ordini da incassare', $ordersUnpaid, 'bonifici non ancora segnati pagati', 'manager.orders'],
+            ['Segnalazioni aperte', $openTickets, 'in attesa di risposta', 'manager.tickets'],
+        ] as [$label, $n, $sub, $route])
+            <a class="cr-notice @if ($n) cr-notice--warn @endif" href="{{ route($route) }}"><b>{{ $label }}: {{ $n }}</b>{{ $sub }}<span class="cr-go" style="float:right;margin:0">Apri →</span></a>
+        @endforeach
+        <p class="cr-note">Ultimo ReportDealer: {{ $updatedAt ? $updatedAt->format('d/m/Y H:i') : 'non ancora caricato' }}.</p>
+    </section>
 </div>
 
 <h2 class="ef-dash__title">Produttività della rete · {{ now()->translatedFormat('F Y') }}</h2>
@@ -104,30 +122,6 @@
 <div class="ef-dash__head">
     <h2 class="ef-dash__title">Il periodo: {{ mb_strtolower($range->label()) }}</h2>
     @include('partials.date-filter', ['range' => $range, 'action' => route('manager.dashboard'), 'bare' => true])
-</div>
-
-<h2 class="ef-dash__title">Da fare</h2>
-<div class="ef-cols4 ef-block">
-    <a class="ef-card ef-card--link" href="{{ route('manager.requests') }}">
-        <div class="ef-label">Richieste in attesa</div>
-        <p class="ef-kpi @if ($pendingRequests) ef-kpi--risk @endif">{{ $pendingRequests }}</p>
-        <div class="ef-muted">candidati da approvare o rifiutare</div>
-    </a>
-    <a class="ef-card ef-card--link" href="{{ route('manager.registries') }}">
-        <div class="ef-label">Anagrafiche da verificare</div>
-        <p class="ef-kpi @if ($registriesToCheck) ef-kpi--risk @endif">{{ $registriesToCheck }}</p>
-        <div class="ef-muted">dealer in attesa di attivazione</div>
-    </a>
-    <a class="ef-card ef-card--link" href="{{ route('manager.orders') }}">
-        <div class="ef-label">Ordini da incassare</div>
-        <p class="ef-kpi @if ($ordersUnpaid) ef-kpi--risk @endif">{{ $ordersUnpaid }}</p>
-        <div class="ef-muted">bonifici non ancora segnati pagati</div>
-    </a>
-    <a class="ef-card ef-card--link" href="{{ route('manager.tickets') }}">
-        <div class="ef-label">Segnalazioni aperte</div>
-        <p class="ef-kpi @if ($openTickets) ef-kpi--risk @endif">{{ $openTickets }}</p>
-        <div class="ef-muted">in attesa di risposta</div>
-    </a>
 </div>
 
 <h2 class="ef-dash__title">Produzione del periodo</h2>

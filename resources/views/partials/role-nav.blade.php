@@ -1,17 +1,26 @@
-@php($u = auth()->user())
+@php
+    $u = auth()->user();
+@endphp
 @if ($u->isBackOffice())
     @include('partials.manager-nav')
 @else
-    @php($home = $u->homeRoute())
-    <a href="{{ route($home) }}" @if (request()->routeIs($home)) aria-current="page" @endif>Home</a>
-    <a href="{{ route('orders.index') }}" @if (request()->routeIs('orders.*')) aria-current="page" @endif>Ordini</a>
-    <a href="{{ route('production.index') }}" @if (request()->routeIs('production.*')) aria-current="page" @endif>Produzione</a>
-    <a href="{{ route('progress.index') }}" @if (request()->routeIs('progress.*')) aria-current="page" @endif>Scaglioni</a>
-    <a href="{{ route('contests.index') }}" @if (request()->routeIs('contests.*')) aria-current="page" @endif>Gare</a>
-    <a href="{{ route('materials.index') }}" @if (request()->routeIs('materials.*')) aria-current="page" @endif>Materiali</a>
-    <a href="{{ route('billing-invites.index') }}" @if (request()->routeIs('billing-invites.*')) aria-current="page" @endif>Inviti a fatturare</a>
-    @if (in_array($u->role, ['dealer', 'agent'], true))
-        <a href="{{ route('tickets.index') }}" @if (request()->routeIs('tickets.*')) aria-current="page" @endif>Assistenza</a>
-    @endif
-    <a href="{{ route('appointments.index') }}" @if (request()->routeIs('appointments.*')) aria-current="page" @endif>Prenota una call</a>
+    @php
+        $home = $u->homeRoute();
+        $links = [
+            ['Panoramica', route($home), request()->routeIs($home), 'home'],
+            ['Ordini', route('orders.index'), request()->routeIs('orders.*'), 'cart'],
+            ['Produzione', route('production.index'), request()->routeIs('production.*'), 'chart'],
+            ['Scaglioni', route('progress.index'), request()->routeIs('progress.*'), 'target'],
+            ['Gare', route('contests.index'), request()->routeIs('contests.*'), 'trophy'],
+            ['Materiali', route('materials.index'), request()->routeIs('materials.*'), 'folder'],
+            ['Inviti a fatturare', route('billing-invites.index'), request()->routeIs('billing-invites.*'), 'doc'],
+        ];
+        if (in_array($u->role, ['dealer', 'agent'], true)) {
+            $links[] = ['Assistenza', route('tickets.index'), request()->routeIs('tickets.*'), 'help'];
+        }
+        $links[] = ['Prenota una call', route('appointments.index'), request()->routeIs('appointments.*'), 'call'];
+    @endphp
+    @foreach ($links as [$label, $url, $on, $icon])
+        <a href="{{ $url }}" @if ($on) aria-current="page" @endif>@include('partials.nav-icon', ['i' => $icon])<span>{{ $label }}</span></a>
+    @endforeach
 @endif

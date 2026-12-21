@@ -1,4 +1,5 @@
 @extends('layouts.base')
+@section('theme', 'cr-theme cr-theme--auth')
 @section('noindex', '1')
 
 @section('body')

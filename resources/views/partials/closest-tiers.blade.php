@@ -1,5 +1,5 @@
 {{-- Dealer più vicini allo scaglione successivo nel mese. Riceve $closest (TierProgress::closest). --}}
-<div class="ef-card ef-block">
+<div class="ef-card ef-block cr-closest">
     <div class="ef-dash__head">
         <h3 style="margin:0">Vicini allo scaglione successivo</h3>
         <a class="ef-link" href="{{ route('progress.index', ['vicini' => 1]) }}">Tutti gli scaglioni →</a>

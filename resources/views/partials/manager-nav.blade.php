@@ -45,14 +45,18 @@
         $groups[] = ['Sistema', [['Manutenzione', 'manager.maintenance', 'manager.maintenance*']]];
     }
 @endphp
-<a href="{{ route('manager.dashboard') }}" @if (request()->routeIs('manager.dashboard')) aria-current="page" @endif>Panoramica</a>
+@php
+    $groupIcons = ['Rete' => 'net', 'Vendite' => 'cart', 'Produzione' => 'chart', 'Piani compensi e listini' => 'euro', 'Supporto' => 'help', 'Sistema' => 'gear'];
+@endphp
+<a href="{{ route('manager.dashboard') }}" @if (request()->routeIs('manager.dashboard')) aria-current="page" @endif>@include('partials.nav-icon', ['i' => 'home'])<span>Panoramica</span></a>
 @foreach ($groups as [$title, $items])
     @php
         $on = collect($items)->contains(fn ($i) => request()->routeIs(...explode('|', $i[2])));
         $groupBadge = collect($items)->sum(fn ($i) => $badges[$i[1]] ?? 0);
     @endphp
-    <details class="ef-dd @if ($on) ef-dd--on @endif">
-        <summary>{{ $title }}@if ($groupBadge)<span class="ef-count" aria-label="{{ $groupBadge }} da fare">{{ $groupBadge }}</span>@endif</summary>
+    {{-- Nel menu laterale il gruppo della pagina aperta resta aperto. --}}
+    <details class="ef-dd @if ($on) ef-dd--on @endif" @if ($on) open @endif>
+        <summary>@include('partials.nav-icon', ['i' => $groupIcons[$title] ?? 'list'])<span>{{ $title }}</span>@if ($groupBadge)<span class="ef-count" aria-label="{{ $groupBadge }} da fare">{{ $groupBadge }}</span>@endif</summary>
         <div class="ef-dd__menu">
             @foreach ($items as [$label, $route, $pattern])
                 <a href="{{ route($route) }}" @if (request()->routeIs(...explode('|', $pattern))) aria-current="page" @endif>{{ $label }}@if ($badges[$route] ?? 0)<span class="ef-count">{{ $badges[$route] }}</span>@endif</a>

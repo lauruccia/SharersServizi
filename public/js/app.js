@@ -66,10 +66,15 @@
       burger.setAttribute('aria-expanded', open ? 'true' : 'false');
       burger.setAttribute('aria-label', open ? 'Chiudi il menu' : 'Apri il menu');
     };
+    // Fondo scuro dietro al menu laterale delle aree riservate (stile Control Room).
+    var scrim = document.querySelector('[data-menu-close]');
+    var setMenu = (function (base) {
+      return function (open) { base(open); if (scrim) scrim.hidden = !open; };
+    })(setMenu);
     burger.addEventListener('click', function () { setMenu(!menu.classList.contains('is-open')); });
     menu.addEventListener('click', function (e) { if (e.target.closest('a')) setMenu(false); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { setMenu(false); burger.focus(); } });
-    document.addEventListener('click', function (e) { if (!e.target.closest('.ef-header')) setMenu(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && menu.classList.contains('is-open')) { setMenu(false); burger.focus(); } });
+    document.addEventListener('click', function (e) { if (!e.target.closest('.ef-header') && !e.target.closest('#ef-menu')) setMenu(false); });
   }
 
   // Moduli di registrazione: su schermi piccoli si vede un modulo alla volta (dealer o agente).
@@ -386,7 +391,8 @@
 // Menu a settori dell'area riservata: ne resta aperto uno solo, si chiude cliccando fuori o con Esc.
 (function () {
   'use strict';
-  var menus = document.querySelectorAll('.ef-dd');
+  // Nel menu laterale (stile Control Room) i gruppi sono a fisarmonica: restano aperti finché non li chiudi.
+  var menus = Array.prototype.filter.call(document.querySelectorAll('.ef-dd'), function (d) { return !d.closest('.cr-side'); });
   if (!menus.length) return;
   menus.forEach(function (d) {
     d.addEventListener('toggle', function () {
