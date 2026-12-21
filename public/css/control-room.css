@@ -388,3 +388,22 @@ a.cr-notice:hover,a.cr-notice:focus-visible{border-color:var(--cr-accent)}
   .cr-theme--public .ef-number__circle{font-size:1.7rem;width:auto;height:auto}
   .cr-theme--public #contatti>.ef-wrap{padding:26px 20px;margin:0 15px;width:auto}
 }
+
+/* Pagina Rete (21/12/2026, richiesta di Laura): righe più basse. Area e ambassador su una riga ciascuno
+   (testo lungo tagliato con i puntini, nome intero al passaggio del mouse), agente e Salva affiancati. */
+.cr-theme .ef-table--wrap{font-size:.86rem}
+.cr-theme .ef-table--wrap th,.cr-theme .ef-table--wrap td{padding:7px 12px;line-height:1.4;vertical-align:middle}
+.cr-theme .ef-table--wrap th{white-space:nowrap}
+.cr-theme .ef-table--wrap td.cr-col-name{min-width:0;max-width:230px}
+.cr-theme .ef-table--wrap td.cr-col-name .cr-clip{max-width:230px}
+.cr-theme .ef-table--wrap .cr-nowrap{white-space:nowrap}
+.cr-theme .ef-table--wrap .ef-col-area{min-width:0;max-width:190px}
+.cr-clip{display:block;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cr-theme .ef-table--wrap .ef-col-anag{white-space:nowrap}
+.cr-theme .ef-table--wrap .ef-col-anag .ef-link{margin-left:4px}
+.cr-theme .cr-assign{flex-wrap:nowrap;gap:6px}
+.cr-theme .cr-agent-select{width:150px;max-width:150px;min-width:0;padding:5px 8px;font-size:.84rem;border-bottom-width:1px}
+.cr-theme .ef-table--wrap .ef-btn--small{padding:5px 11px;font-size:.8rem}
+.cr-theme .ef-table--wrap .ef-badge{font-size:.72rem;padding:1px 8px}
+@media (min-width:1700px){.cr-theme .ef-table--wrap .ef-col-area{min-width:0}.cr-theme .ef-table--wrap .ef-col-anag{min-width:0}}
+.cr-theme .ef-area>.ef-wrap.ef-wrap--full{max-width:none}

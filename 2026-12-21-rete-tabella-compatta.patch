@@ -1,0 +1,59 @@
+diff --git a/public/css/control-room.css b/public/css/control-room.css
+index e9cdc73f..b84ed9e8 100644
+--- a/public/css/control-room.css
++++ b/public/css/control-room.css
+@@ -388,3 +388,22 @@ @media (max-width:560px){
+   .cr-theme--public .ef-number__circle{font-size:1.7rem;width:auto;height:auto}
+   .cr-theme--public #contatti>.ef-wrap{padding:26px 20px;margin:0 15px;width:auto}
+ }
++
++/* Pagina Rete (21/12/2026, richiesta di Laura): righe più basse. Area e ambassador su una riga ciascuno
++   (testo lungo tagliato con i puntini, nome intero al passaggio del mouse), agente e Salva affiancati. */
++.cr-theme .ef-table--wrap{font-size:.86rem}
++.cr-theme .ef-table--wrap th,.cr-theme .ef-table--wrap td{padding:7px 12px;line-height:1.4;vertical-align:middle}
++.cr-theme .ef-table--wrap th{white-space:nowrap}
++.cr-theme .ef-table--wrap td.cr-col-name{min-width:0;max-width:230px}
++.cr-theme .ef-table--wrap td.cr-col-name .cr-clip{max-width:230px}
++.cr-theme .ef-table--wrap .cr-nowrap{white-space:nowrap}
++.cr-theme .ef-table--wrap .ef-col-area{min-width:0;max-width:190px}
++.cr-clip{display:block;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
++.cr-theme .ef-table--wrap .ef-col-anag{white-space:nowrap}
++.cr-theme .ef-table--wrap .ef-col-anag .ef-link{margin-left:4px}
++.cr-theme .cr-assign{flex-wrap:nowrap;gap:6px}
++.cr-theme .cr-agent-select{width:150px;max-width:150px;min-width:0;padding:5px 8px;font-size:.84rem;border-bottom-width:1px}
++.cr-theme .ef-table--wrap .ef-btn--small{padding:5px 11px;font-size:.8rem}
++.cr-theme .ef-table--wrap .ef-badge{font-size:.72rem;padding:1px 8px}
++@media (min-width:1700px){.cr-theme .ef-table--wrap .ef-col-area{min-width:0}.cr-theme .ef-table--wrap .ef-col-anag{min-width:0}}
++.cr-theme .ef-area>.ef-wrap.ef-wrap--full{max-width:none}
+diff --git a/resources/views/manager/network.blade.php b/resources/views/manager/network.blade.php
+index b952a89f..1ad9a8c0 100644
+--- a/resources/views/manager/network.blade.php
++++ b/resources/views/manager/network.blade.php
+@@ -26,18 +26,21 @@
+         <div class="ef-empty">Nessun dealer trovato.</div>
+     @else
+     <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap">
+-        <thead><tr><th>Negozio</th><th>Codice report</th><th>Area · ambassador</th><th>Accesso</th><th>Anagrafica</th><th>Agente di riferimento</th><th></th></tr></thead>
++        <thead><tr><th>Negozio</th><th>Codice</th><th>Area · ambassador</th><th>Accesso</th><th>Anagrafica</th><th>Agente di riferimento</th><th></th></tr></thead>
+         <tbody>
+         @foreach ($items as $dealer)
+             <tr>
+-                <td><strong>{{ $dealer->business_name }}</strong>@if ($dealer->contact_name) <span class="ef-muted">· {{ $dealer->contact_name }}</span>@endif<br><span class="ef-muted">{{ collect([$dealer->region, $dealer->municipality])->filter()->implode(' · ') }}</span></td>
++                @php
++                    $dealerSub = collect([$dealer->contact_name, $dealer->region, $dealer->municipality])->filter()->implode(' · ');
++                @endphp
++                <td class="cr-col-name"><strong class="cr-clip" title="{{ $dealer->business_name }}">{{ $dealer->business_name }}</strong><span class="cr-clip ef-muted" title="{{ $dealerSub }}">{{ $dealerSub }}</span></td>
+                 <td>{{ $dealer->external_code }}</td>
+-                <td class="ef-col-area">{{ $dealer->area?->name }}<br><span class="ef-muted">{{ $dealer->ambassador?->name }}</span></td>
+-                <td>@include('partials.user-state', ['user' => $dealer->user, 'inline' => true])</td>
++                <td class="ef-col-area"><span class="cr-clip" title="{{ $dealer->area?->name }}">{{ $dealer->area?->name ?: '—' }}</span>@if ($dealer->ambassador)<span class="cr-clip ef-muted" title="{{ $dealer->ambassador->name }}">{{ $dealer->ambassador->name }}</span>@endif</td>
++                <td class="cr-nowrap">@include('partials.user-state', ['user' => $dealer->user, 'inline' => true])</td>
+                 <td class="ef-col-anag">@if ($dealer->registryState() === 'completa')<span class="ef-badge ef-badge--ok">completa</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Modifica dati</a>@elseif ($dealer->registryState() === 'in_verifica')<a class="ef-badge" href="{{ route('manager.registries') }}">da verificare</a>@else<span class="ef-badge ef-badge--warn">da completare</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Completa dati</a>@endif</td>
+                 <td>
+-                    <form class="ef-actions" method="post" action="{{ route('manager.network.assign', $dealer) }}">@csrf
+-                        <select class="ef-input" name="agent_id" aria-label="Agente di {{ $dealer->business_name }}" style="width:auto;min-width:170px">
++                    <form class="ef-actions cr-assign" method="post" action="{{ route('manager.network.assign', $dealer) }}">@csrf
++                        <select class="ef-input ef-input--small cr-agent-select" name="agent_id" aria-label="Agente di {{ $dealer->business_name }}">
+                             <option value="">Nessuno</option>
+                             @foreach ($agents as $agent)<option value="{{ $agent->id }}" @selected($dealer->agent_id === $agent->id)>{{ $agent->user->name }}</option>@endforeach
+                         </select>
