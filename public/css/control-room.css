@@ -407,3 +407,8 @@ a.cr-notice:hover,a.cr-notice:focus-visible{border-color:var(--cr-accent)}
 .cr-theme .ef-table--wrap .ef-badge{font-size:.72rem;padding:1px 8px}
 @media (min-width:1700px){.cr-theme .ef-table--wrap .ef-col-area{min-width:0}.cr-theme .ef-table--wrap .ef-col-anag{min-width:0}}
 .cr-theme .ef-area>.ef-wrap.ef-wrap--full{max-width:none}
+/* Accesso del dealer in una spunta (21/12/2026) */
+.cr-theme .ef-table--wrap .cr-col-dot{width:1%;text-align:center;white-space:nowrap}
+.cr-dot{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:.78rem;font-weight:700;line-height:1;cursor:help}
+.cr-dot--ok{background:#16382b;color:#8ce4ac;box-shadow:inset 0 0 0 1px #245c45}
+.cr-dot--no{background:#3a1d24;color:#ff8f99;box-shadow:inset 0 0 0 1px #6b2f38}

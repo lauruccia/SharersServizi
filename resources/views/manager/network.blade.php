@@ -26,7 +26,7 @@
         <div class="ef-empty">Nessun dealer trovato.</div>
     @else
     <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap">
-        <thead><tr><th>Negozio</th><th>Codice</th><th>Area · ambassador</th><th>Accesso</th><th>Anagrafica</th><th>Agente di riferimento</th><th></th></tr></thead>
+        <thead><tr><th>Negozio</th><th>Codice</th><th>Area · ambassador</th><th class="cr-col-dot" title="Verde: può entrare · Rosso: senza accesso o sospeso">Accesso</th><th>Anagrafica</th><th>Agente di riferimento</th><th></th></tr></thead>
         <tbody>
         @foreach ($items as $dealer)
             <tr>
@@ -36,7 +36,7 @@
                 <td class="cr-col-name"><strong class="cr-clip" title="{{ $dealer->business_name }}">{{ $dealer->business_name }}</strong><span class="cr-clip ef-muted" title="{{ $dealerSub }}">{{ $dealerSub }}</span></td>
                 <td>{{ $dealer->external_code }}</td>
                 <td class="ef-col-area"><span class="cr-clip" title="{{ $dealer->area?->name }}">{{ $dealer->area?->name ?: '—' }}</span>@if ($dealer->ambassador)<span class="cr-clip ef-muted" title="{{ $dealer->ambassador->name }}">{{ $dealer->ambassador->name }}</span>@endif</td>
-                <td class="cr-nowrap">@include('partials.user-state', ['user' => $dealer->user, 'inline' => true])</td>
+                <td class="cr-col-dot">@include('partials.user-dot', ['user' => $dealer->user])</td>
                 <td class="ef-col-anag">@if ($dealer->registryState() === 'completa')<span class="ef-badge ef-badge--ok">completa</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Modifica dati</a>@elseif ($dealer->registryState() === 'in_verifica')<a class="ef-badge" href="{{ route('manager.registries') }}">da verificare</a>@else<span class="ef-badge ef-badge--warn">da completare</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Completa dati</a>@endif</td>
                 <td>
                     <form class="ef-actions cr-assign" method="post" action="{{ route('manager.network.assign', $dealer) }}">@csrf
