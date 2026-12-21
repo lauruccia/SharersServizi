@@ -65,11 +65,18 @@ p{margin:0 0 1em;color:var(--ink2)}
 .ef-inline-form{display:inline}
 
 /* Hero */
-.ef-hero-band{background:var(--soft)}
-.ef-hero{display:grid;grid-template-columns:1.25fr 1fr;gap:40px;align-items:center;padding:56px 24px}
-.ef-hero__map{position:relative;text-align:center;background:#fff;border-radius:28px;padding:28px;box-shadow:var(--shadow)}
+.ef-hero-band{position:relative;overflow:hidden;background:radial-gradient(ellipse at 82% 48%,rgba(0,169,234,.09),transparent 36%),linear-gradient(135deg,#f7f8fb 0%,#eef3f8 100%)}
+.ef-hero{display:grid;grid-template-columns:1.1fr 1fr;gap:clamp(28px,5vw,68px);align-items:center;padding:clamp(48px,6vw,78px) 24px}
+.ef-hero__content{position:relative;z-index:1}
+.ef-hero__content .ef-eyebrow{font-size:.76rem;letter-spacing:.13em}
+.ef-hero h1{max-width:14em;margin-bottom:20px;font-size:clamp(2.15rem,4.2vw,3.55rem);line-height:1.08;letter-spacing:-.025em}
+.ef-hero__lead{font-size:1.08rem;line-height:1.75;max-width:35em}
+.ef-hero__actions{margin-top:26px;gap:12px}
+.ef-hero__actions .ef-btn{min-height:50px;display:inline-flex;align-items:center;justify-content:center}
+.ef-hero__map{position:relative;text-align:center;background:rgba(255,255,255,.88);border:1px solid rgba(0,134,200,.1);border-radius:28px;padding:28px;box-shadow:0 20px 55px rgba(0,60,100,.12)}
 .ef-hero__map img{max-height:380px}
-.ef-hero__lead{font-size:1.05rem;max-width:36em}
+.ef-micro{font-size:.82rem;line-height:1.55;color:var(--muted);margin:18px 0 0;max-width:39em}
+.ef-micro a{color:var(--blue-dark);font-weight:600;text-decoration-thickness:1px;text-underline-offset:3px}
 
 /* Numeri */
 .ef-numbers{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin-top:28px}
@@ -164,6 +171,8 @@ details.ef-details[open] summary{margin-bottom:10px}
   .ef-hero__map img{max-height:220px}
   .ef-section{padding:44px 0}
   .ef-number__circle{width:130px;height:130px;font-size:1.5rem}
+  .ef-hero{gap:28px}
+  .ef-hero h1{max-width:17em}
 }
 @media (max-width:560px){
   .ef-order-row{grid-template-columns:1fr 1fr}.ef-order-row .ef-field{grid-column:1/-1;margin-bottom:0}
@@ -171,6 +180,13 @@ details.ef-details[open] summary{margin-bottom:10px}
   .ef-nav{gap:8px 14px;font-size:.8rem}
   .ef-topbar__in{justify-content:center}
   .ef-logo img{height:44px}
+  .ef-hero{padding:34px 20px 40px;gap:24px}
+  .ef-hero h1{font-size:clamp(2rem,9vw,2.7rem)}
+  .ef-hero__lead{font-size:1rem}
+  .ef-hero__actions{display:grid;grid-template-columns:1fr;gap:10px;margin-top:22px}
+  .ef-hero__actions .ef-btn{width:100%}
+  .ef-hero__map{padding:20px 16px;border-radius:22px}
+  .ef-micro{font-size:.79rem}
   .ef-tab{padding:9px 14px;font-size:.88rem}
   .ef-btn{padding:11px 16px}
 }

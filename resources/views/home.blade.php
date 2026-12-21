@@ -10,14 +10,15 @@
 
 <div class="ef-hero-band">
 <section class="ef-wrap ef-hero">
-    <div>
-        <h1>Vicini ai negozi di prossimità: Effepi consiglia le scelte giuste</h1>
-        <p class="ef-hero__lead">Il tuo negozio presidia il territorio, noi ti aiutiamo a scegliere il miglior competitor per luce, gas e fibra, a presidiare il web a zero pensieri e farti diventare un hub di servizi digitali.</p>
-        <div class="ef-actions">
+    <div class="ef-hero__content">
+        <div class="ef-eyebrow">La rete Effepi · Centro Sud Italia</div>
+        <h1>Più servizi per il tuo negozio. Più valore per il territorio.</h1>
+        <p class="ef-hero__lead">Affianchiamo negozi di prossimità e agenti con soluzioni per energia, telefonia e servizi digitali. Tu conosci il territorio: noi ti aiutiamo a far crescere la tua attività.</p>
+        <div class="ef-actions ef-hero__actions">
             <a class="ef-btn" href="{{ route('appointments.index') }}">Prenota una call come dealer</a>
             <a class="ef-btn ef-btn--ghost" href="{{ route('appointments.index', ['profilo' => 'agente']) }}">Prenota una call come agente</a>
         </div>
-        <p class="ef-micro">Ti ricontattiamo per conoscerci e verificare la disponibilità nella tua zona. Preferisci parlarne subito? <a href="tel:+390773273136">Chiama lo 0773 273136</a></p>
+        <p class="ef-micro">Una prima conversazione per conoscerci e verificare la disponibilità nella tua zona. <a href="tel:+390773273136">Chiama lo 0773 273136</a></p>
     </div>
     @include('partials.home-map', ['regions' => $regions])
 </section>
