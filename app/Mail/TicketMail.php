@@ -8,10 +8,13 @@ use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** Notifica di segnalazione: al back office quando scrive l'utente, all'utente quando risponde il back office. */
+/**
+ * Notifica di segnalazione: al back office quando scrive l'utente, all'utente quando risponde il back office.
+ * Il messaggio si chiama $entry perché $message nelle viste email è riservato da Laravel.
+ */
 class TicketMail extends Mailable
 {
-    public function __construct(public Ticket $ticket, public TicketMessage $message, public bool $toStaff) {}
+    public function __construct(public Ticket $ticket, public TicketMessage $entry, public bool $toStaff) {}
 
     public function envelope(): Envelope
     {

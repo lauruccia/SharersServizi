@@ -1,0 +1,59 @@
+diff --git a/app/Mail/TicketMail.php b/app/Mail/TicketMail.php
+index d049a535..88132893 100644
+--- a/app/Mail/TicketMail.php
++++ b/app/Mail/TicketMail.php
+@@ -8,10 +8,13 @@
+ use Illuminate\Mail\Mailables\Content;
+ use Illuminate\Mail\Mailables\Envelope;
+ 
+-/** Notifica di segnalazione: al back office quando scrive l'utente, all'utente quando risponde il back office. */
++/**
++ * Notifica di segnalazione: al back office quando scrive l'utente, all'utente quando risponde il back office.
++ * Il messaggio si chiama $entry perché $message nelle viste email è riservato da Laravel.
++ */
+ class TicketMail extends Mailable
+ {
+-    public function __construct(public Ticket $ticket, public TicketMessage $message, public bool $toStaff) {}
++    public function __construct(public Ticket $ticket, public TicketMessage $entry, public bool $toStaff) {}
+ 
+     public function envelope(): Envelope
+     {
+diff --git a/resources/views/emails/ticket.blade.php b/resources/views/emails/ticket.blade.php
+index 9c5efb7d..e5001eeb 100644
+--- a/resources/views/emails/ticket.blade.php
++++ b/resources/views/emails/ticket.blade.php
+@@ -1,10 +1,10 @@
+ @extends('emails.layout')
+ @section('content')
+ @if ($toStaff)
+-<p><strong>{{ $message->user?->name }}</strong> ({{ $ticket->categoryLabel() }}@if ($ticket->dealer) · {{ $ticket->dealer->business_name }}@endif) ha scritto:</p>
++<p><strong>{{ $entry->user?->name }}</strong> ({{ $ticket->categoryLabel() }}@if ($ticket->dealer) · {{ $ticket->dealer->business_name }}@endif) ha scritto:</p>
+ @else
+ <p>Il back office ha risposto alla tua segnalazione:</p>
+ @endif
+-<p style="white-space:pre-line;border-left:4px solid #dfe2e8;padding-left:12px">{{ $message->body }}</p>
++<p style="white-space:pre-line;border-left:4px solid #dfe2e8;padding-left:12px">{{ $entry->body }}</p>
+ <p><a href="{{ route('tickets.show', $ticket) }}" style="display:inline-block;padding:12px 22px;background:#98c23a;color:#ffffff;text-decoration:none;border-radius:30px;font-weight:bold">Apri la segnalazione</a></p>
+ @endsection
+diff --git a/tests/Feature/SupportTest.php b/tests/Feature/SupportTest.php
+index 1145b85e..8afa268c 100644
+--- a/tests/Feature/SupportTest.php
++++ b/tests/Feature/SupportTest.php
+@@ -57,6 +57,17 @@ public function test_dealer_opens_a_ticket_and_back_office_is_notified(): void
+         Mail::assertSent(TicketMail::class, fn ($m) => $m->hasTo(config('effepi.mail.backoffice')) && $m->toStaff);
+     }
+ 
++    public function test_ticket_email_renders_with_the_message_text(): void
++    {
++        $ticket = $this->openTicket();
++
++        // Mail::fake non genera l'email: qui la si costruisce davvero, come fa il server.
++        $html = (new TicketMail($ticket, $ticket->messages()->first()->load('user'), true))->render();
++
++        $this->assertStringContainsString('Aspetto da una settimana.', $html);
++        $this->assertStringContainsString($this->dealerUser->name, $html);
++    }
++
+     public function test_manager_reply_notifies_the_author_and_marks_answered(): void
+     {
+         $ticket = $this->openTicket();

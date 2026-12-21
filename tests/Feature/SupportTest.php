@@ -57,6 +57,17 @@ class SupportTest extends TestCase
         Mail::assertSent(TicketMail::class, fn ($m) => $m->hasTo(config('effepi.mail.backoffice')) && $m->toStaff);
     }
 
+    public function test_ticket_email_renders_with_the_message_text(): void
+    {
+        $ticket = $this->openTicket();
+
+        // Mail::fake non genera l'email: qui la si costruisce davvero, come fa il server.
+        $html = (new TicketMail($ticket, $ticket->messages()->first()->load('user'), true))->render();
+
+        $this->assertStringContainsString('Aspetto da una settimana.', $html);
+        $this->assertStringContainsString($this->dealerUser->name, $html);
+    }
+
     public function test_manager_reply_notifies_the_author_and_marks_answered(): void
     {
         $ticket = $this->openTicket();
