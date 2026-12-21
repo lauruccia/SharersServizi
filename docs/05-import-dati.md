@@ -73,3 +73,41 @@ correggere qualsiasi dato di un contratto (dealer, servizio, data, stato, SIM e 
 inserire contratti a mano (`MAN-…`), eliminare (i contratti importati vengono esclusi e bloccati, perché un nuovo import non li riporti) e
 aggiungere rettifiche in euro (positive o negative) ai compensi di un dealer in un mese. Le righe corrette o inserite a mano sono *bloccate*: l'import non le sovrascrive.
 Ogni correzione è registrata (chi e quando) nel registro attività.
+
+## Guadagni del Master: piano compensi del Master (21/12/2026)
+
+Fonte: "PIANO COMPENSI EFFEPI MASTER.xlsx" (piano previsto da Optima per Effepi, Master canale negozio), caricato da Laura il 21/12/2026.
+Lo vedono **solo superadmin e admin** (*Area manager → Produzione → Guadagni del Master*, `/manager/guadagni-master`; richiesta di Laura:
+"superadmin, Roberto e Stefania devono vedere anche i guadagni del master"). Capoarea, agenti e dealer non lo vedono.
+
+**Tariffe (€ a pezzo)**, tre fasce secondo il raggiungimento del **target totale del Master** del mese (pagina Target):
+
+| Voce | Senza target | Target 100% | Target 135% |
+|---|---|---|---|
+| Energy (luce e gas) | 100 | 120 | 135 |
+| Fibra | 130 | 160 | 170 |
+| SIM 4,95 nuova attivazione | 10 | 20 | 20 |
+| SIM 4,95 MNP | 28 | 38 | 48 |
+| SIM 6,95 nuova attivazione | 11 | 21 | 21 |
+| SIM 6,95 MNP | 34 | 44 | 53 |
+
+**Ipotesi del file** (righe in alto): energy e fibra "inserito 100% / importato 85%", SIM "nuova attivazione 30% / MNP 70%" e
+"4,95 60% / 6,95 40%", "TGT CHURN MIN. 4%".
+
+**Come si calcola** (`MasterPlan`, `MasterEarnings`):
+- pezzi attivi di tutta la rete nel mese (ReportDealer, data di stipula, stesse regole dei conteggi: KO esclusi, flag "forza calcolo" rispettato);
+  SIM divise per tariffa (codici offerta 6,95, oggi `SMOB_5G_DE_0926`) e in nuova attivazione / MNP (`nSimPortabilita`);
+- tre linee misurate sul target del Master: energy su "Luce e gas", fibra su "Fibra", tutte le SIM su "SIM";
+  la fascia della linea vale per **tutti i pezzi** della linea; senza target del mese si paga la fascia "Senza target";
+- **previsto**: pezzi attivi + 85% delle pratiche in lavorazione ("inserito → importato"), proiettati sui giorni del mese in corso;
+- **perso**: quanto in più varrebbe arrivare almeno al 100% del target in ogni linea;
+- **valore del target**: il target raggiunto al 100% con le SIM ripartite secondo le ipotesi (30% NA, 40% a 6,95);
+- **margine**: guadagno del Master meno compensi dei dealer (piani dealer) e degli agenti (piano agenti) del mese;
+- confronto con il fatturato Optima caricato da *Fatture Optima* (inviti Optima → Effepi).
+
+Il piano si modifica da *Piani compensi e listini → Piano del Master* (`/manager/guadagni-master/piano`): tariffe, soglie delle fasce,
+ipotesi, codici 6,95. Ogni versione vale dal suo mese (salvata in `settings`, chiave `master_plan`); i mesi precedenti restano con la
+versione di allora. Nessuna modifica al database. In Panoramica: guadagni del Master dal 1° gennaio, previsto e perso del mese.
+
+Interpretazioni da confermare (vedi `10-domande-aperte.md`): "inserito/importato" letto come tasso di conversione delle pratiche;
+energy = luce + gas; churn minimo 4% riportato ma non usato.

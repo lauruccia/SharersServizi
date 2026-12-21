@@ -12,6 +12,7 @@ use App\Models\Target;
 use App\Models\Ticket;
 use App\Services\AreaSummary;
 use App\Services\DateRange;
+use App\Services\MasterEarnings;
 use App\Services\MasterRevenue;
 use App\Services\OtherOperatorsReport;
 use App\Services\ProductionReport;
@@ -38,7 +39,7 @@ class DashboardController extends Controller
         return array_diff_key(self::TABS, array_flip((array) config('effepi.hidden_dashboard_tabs', [])));
     }
 
-    public function index(Request $request, ProductionReport $report, MasterRevenue $revenue, OtherOperatorsReport $others)
+    public function index(Request $request, ProductionReport $report, MasterRevenue $revenue, OtherOperatorsReport $others, MasterEarnings $earnings)
     {
         $tabs = self::tabs();
         $tab = array_key_exists($request->query('scheda'), $tabs) ? $request->query('scheda') : 'optima';
@@ -61,7 +62,7 @@ class DashboardController extends Controller
 
         $orders = Order::query()->whereBetween('order_date', [$range->from->toDateString(), $range->to->toDateString()]);
 
-        return view('manager.dashboard', $common + $this->master($request, $report, $revenue) + [
+        return view('manager.dashboard', $common + $this->master($request, $report, $revenue, $earnings) + [
             'range' => $range,
             'totals' => $report->totals($lines),
             'topDealers' => $lines->sortByDesc(fn ($l) => $l['derived']['activations'])->take(5)->values(),
@@ -80,7 +81,7 @@ class DashboardController extends Controller
     }
 
     /** Fatturato del Master, target del mese e stima di fine mese. */
-    private function master(Request $request, ProductionReport $report, MasterRevenue $revenue): array
+    private function master(Request $request, ProductionReport $report, MasterRevenue $revenue, MasterEarnings $earnings): array
     {
         $now = now();
         $month = new DateRange('month', $now->copy()->startOfMonth(), $now->copy()->endOfMonth()->startOfDay(), ['month' => $now->format('Y-m')]);
@@ -99,6 +100,9 @@ class DashboardController extends Controller
             'masterTarget' => $targetValues,
             'hasMasterTarget' => $target !== null,
             'forecast' => $revenue->forecast($done, $targetValues, $now),
+            // Guadagni del Master dal piano compensi del Master (21/12/2026): mese in corso e dal 1° gennaio.
+            'masterMonth' => $earnings->month($now),
+            'masterYtd' => $earnings->yearToDate($now),
             'monthAgents' => $report->groupBy($lines, 'agent')->sortByDesc(fn ($g) => $g['derived']['activations'])->take(8)->values(),
             'monthHeads' => $report->groupBy($lines, 'areahead')->sortByDesc(fn ($g) => $g['derived']['activations'])->values(),
         ];

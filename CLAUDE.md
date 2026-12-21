@@ -126,6 +126,14 @@ Fatto e coperto da test (66 test):
   e non ricompaiono. IVA da `effepi.invoicing` (art. 74 per Optima e altri operatori). Dettagli in `docs/04`.
   SQL per cPanel: `database/sql/2026_12_16_ordini_esportati_fatturazione.sql`.
 
+- **guadagni del Master** (21/12): piano compensi del Master dal file "PIANO COMPENSI EFFEPI MASTER.xlsx" (Optima → Effepi, canale
+  negozio): energy, fibra, SIM 4,95/6,95 in nuova attivazione e MNP, tre fasce (senza target, 100%, 135%) sul target totale del Master
+  del mese, linea per linea, applicate a tutti i pezzi. `MasterPlan` (versioni per mese in `settings.master_plan`, modificabili in
+  *Piani compensi e listini → Piano del Master*) e `MasterEarnings` (pezzi di tutta la rete, previsto con l'85% delle pratiche in
+  lavorazione, perso sotto il 100%, margine dopo i compensi di dealer e agenti, confronto con le fatture Optima). Pagina
+  `/manager/guadagni-master` (*Produzione → Guadagni del Master*) e Panoramica: **solo superadmin e admin**. Dettagli e
+  interpretazioni da confermare in `docs/05` e `docs/10`. Nessuna modifica al database.
+
 Non ancora fatto (i pulsanti portano a una pagina "in preparazione"):
 pagamento con carta (Stripe), invio contratto, segnalazioni, materiali e FAQ,
 assistente, dati Sharers, Fidelity Card, inviti a fatturare in PDF, compensi del capoarea,

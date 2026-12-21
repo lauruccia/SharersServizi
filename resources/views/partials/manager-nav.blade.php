@@ -19,6 +19,7 @@
         ]],
         ['Produzione', [
             ['Produzione', 'production.index', 'production.*'],
+            ['Guadagni del Master', 'manager.master-earnings', 'manager.master-*'],
             ['Avanzamento scaglioni', 'progress.index', 'progress.*'],
             ['Import ReportDealer', 'manager.production.import', 'manager.production.*'],
             ['Fatture Optima', 'manager.invoices', 'manager.invoices*'],

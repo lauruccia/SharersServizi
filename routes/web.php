@@ -16,6 +16,7 @@ use App\Http\Controllers\Manager\DirectoryController;
 use App\Http\Controllers\Manager\GoogleController;
 use App\Http\Controllers\Manager\ImpersonationController;
 use App\Http\Controllers\Manager\MaintenanceController;
+use App\Http\Controllers\Manager\MasterEarningsController;
 use App\Http\Controllers\Manager\MasterInvoiceController;
 use App\Http\Controllers\Manager\NetworkController;
 use App\Http\Controllers\Manager\OptimaInviteController;
@@ -203,6 +204,10 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/fatture', [MasterInvoiceController::class, 'index'])->name('invoices');
         Route::post('/fatture', [MasterInvoiceController::class, 'store'])->middleware('throttle:10,10')->name('invoices.store');
         Route::post('/fatture/{import}/elimina', [MasterInvoiceController::class, 'destroy'])->whereNumber('import')->name('invoices.destroy');
+        Route::get('/guadagni-master', [MasterEarningsController::class, 'index'])->name('master-earnings');
+        Route::get('/guadagni-master/piano', [MasterEarningsController::class, 'plan'])->name('master-plan');
+        Route::post('/guadagni-master/piano', [MasterEarningsController::class, 'update'])->name('master-plan.update');
+        Route::post('/guadagni-master/piano/elimina', [MasterEarningsController::class, 'destroy'])->name('master-plan.destroy');
         Route::get('/inviti-a-fatturare', [BillingInviteSendController::class, 'index'])->name('billing-invites');
         Route::post('/inviti-a-fatturare/invia', [BillingInviteSendController::class, 'send'])->middleware('throttle:20,10')->name('billing-invites.send');
         Route::post('/inviti-a-fatturare/{send}/whatsapp', [BillingInviteSendController::class, 'whatsapp'])->whereNumber('send')->name('billing-invites.whatsapp');

@@ -27,23 +27,29 @@
 @if ($tab === 'optima')
 @php($q = $range->query())
 <a class="ef-hero-kpi ef-card--link ef-block" href="{{ route('manager.invoices') }}">
-    <div class="ef-label">Fatturato totale del Master dal 1° gennaio</div>
+    <div class="ef-label">Fatturato totale del Master dal 1° gennaio (fatture Optima caricate)</div>
     <p class="ef-hero-kpi__value">{{ $eur($ytd['total']) }}</p>
     <div>@if ($ytd['last_month']) contratti stipulati fino a {{ $ytd['last_month']->translatedFormat('F Y') }}@if ($ytd['previous_year_same_period']) · {{ $ytd['total'] >= $ytd['previous_year_same_period'] ? '+' : '' }}{{ number_format(($ytd['total'] - $ytd['previous_year_same_period']) / $ytd['previous_year_same_period'] * 100, 1, ',', '.') }}% sullo stesso periodo dell'anno prima @endif
         @else nessun invito Optima caricato @endif</div>
     <span class="ef-go">{{ $ytd['last_month'] ? 'Vedi e importa le fatture Optima' : 'Importa le fatture Optima' }}</span>
 </a>
+<a class="ef-hero-kpi ef-card--link ef-block" href="{{ route('manager.master-earnings') }}">
+    <div class="ef-label">Guadagni del Master dal 1° gennaio, calcolati dal piano compensi del Master</div>
+    <p class="ef-hero-kpi__value">{{ $eur($masterYtd['total']) }}</p>
+    <div>{{ ucfirst(now()->translatedFormat('F')) }} finora: {{ $eur($masterMonth['total']) }} su {{ array_sum($masterMonth['pieces']) }} pezzi attivi @if ($masterYtd['invoiced']) · fatture Optima caricate: {{ $eur($masterYtd['invoiced']) }}@endif</div>
+    <span class="ef-go">Vedi i guadagni del Master mese per mese</span>
+</a>
 <div class="ef-cols2 ef-block">
-    <a class="ef-card ef-card--dark ef-card--link" href="{{ route('production.index') }}">
-        <div class="ef-label">Fatturato del mese previsto, in base all'avanzamento di oggi</div>
-        <p class="ef-kpi">{{ $forecast['forecast'] === null ? '—' : $eur($forecast['forecast']) }}</p>
-        <div class="ef-muted">Stima: pezzi del ReportDealer proiettati a fine mese × valore medio a pezzo degli ultimi inviti Optima.</div>
-        <span class="ef-go">Vedi la produzione del mese</span>
+    <a class="ef-card ef-card--dark ef-card--link" href="{{ route('manager.master-earnings') }}">
+        <div class="ef-label">Guadagno del mese previsto, in base all'avanzamento di oggi</div>
+        <p class="ef-kpi">{{ $eur($masterMonth['forecast']['cents']) }}</p>
+        <div class="ef-muted">Dal piano del Master: pezzi attivi più il {{ number_format($masterMonth['plan']['import_rate'], 0, ',', '.') }}% delle pratiche in lavorazione, proiettati a fine mese, alla fascia che raggiungerebbero.</div>
+        <span class="ef-go">Vedi i guadagni del Master</span>
     </a>
     <a class="ef-card ef-card--risk ef-card--link" href="{{ route('manager.targets') }}">
-        <div class="ef-label">Fatturato perso se non raggiungi il target</div>
-        <p class="ef-kpi ef-kpi--risk">{{ $forecast['lost'] === null ? '—' : $eur($forecast['lost']) }}</p>
-        <div class="ef-muted">@if (! $hasMasterTarget) Il target del mese non è ancora assegnato. @else Stima: pezzi che mancano al target × valore medio a pezzo. @endif</div>
+        <div class="ef-label">Guadagno perso se non raggiungi il target</div>
+        <p class="ef-kpi ef-kpi--risk">{{ $masterMonth['forecast']['lost'] === null ? '—' : $eur($masterMonth['forecast']['lost']) }}</p>
+        <div class="ef-muted">@if (! $hasMasterTarget) Il target del mese non è ancora assegnato. @else Quanto in più varrebbe arrivare almeno al {{ number_format($masterMonth['plan']['thresholds']['base'], 0, ',', '.') }}% del target in ogni linea, con le tariffe del piano del Master. @endif</div>
         <span class="ef-go">{{ $hasMasterTarget ? 'Imposta e modifica i target' : 'Assegna il target del mese' }}</span>
     </a>
 </div>

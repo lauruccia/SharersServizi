@@ -15,6 +15,14 @@
 
 ## Da chiedere a Effepi (Roberto e Stefania)
 
+**Piano compensi del Master (file del 21/12/2026)**
+- "INSERITO 100% / IMPORTATO 85%" su energy e fibra: è il tasso di pratiche inserite che arrivano all'import (così usato per il previsto) o una riduzione del compenso per i contratti importati?
+- "TGT CHURN MIN. 4%": è una condizione per avere le fasce 100%/135% (churn massimo?) o un obiettivo? Oggi non cambia il calcolo.
+- "ENERGY" comprende luce e gas insieme? (Calcolato così, sul target "Luce e gas".)
+- La fascia si misura linea per linea (energy, fibra, SIM) sul target del Master, o serve il 100% di tutte le linee? (Calcolata linea per linea.)
+- Il target SIM MNP del Master conta per la fascia delle SIM MNP? (Oggi tutte le SIM si misurano sul target "SIM".)
+
+
 **Dati e calcoli**
 6. I file reali: report dealer, target, gare, analisi punti vendita Sharers, dati Rapicom.
    Con quale codice è identificato un dealer?

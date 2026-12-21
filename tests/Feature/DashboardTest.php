@@ -39,9 +39,9 @@ class DashboardTest extends TestCase
         $admin = User::factory()->create(['role' => 'admin']);
         $html = $this->actingAs($admin)->get('/manager/panoramica')->assertOk()->getContent();
 
-        // Fatturato totale -> Fatture Optima, previsto -> produzione, perso e target -> Target.
+        // Fatturato totale -> Fatture Optima, previsto -> guadagni del Master, perso e target -> Target.
         $this->assertMatchesRegularExpression('#<a class="ef-hero-kpi ef-card--link[^"]*" href="'.preg_quote(route('manager.invoices'), '#').'">#', $html);
-        $this->assertMatchesRegularExpression('#<a class="ef-card ef-card--dark ef-card--link" href="'.preg_quote(route('production.index'), '#').'">#', $html);
+        $this->assertMatchesRegularExpression('#<a class="ef-card ef-card--dark ef-card--link" href="'.preg_quote(route('manager.master-earnings'), '#').'">#', $html);
         $this->assertMatchesRegularExpression('#<a class="ef-card ef-card--risk ef-card--link" href="'.preg_quote(route('manager.targets'), '#').'">#', $html);
         $this->assertStringContainsString('Assegna il target del mese', $html);
         // Niente link annidati dentro i riquadri cliccabili.
