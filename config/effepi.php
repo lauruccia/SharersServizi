@@ -90,8 +90,29 @@ return [
         'iban' => env('EFFEPI_BANK_IBAN'),
     ],
 
-    // Carta (Stripe) si aggiunge qui quando l'account è collegato.
-    'payment_methods' => ['bonifico'],
+    // Carta (Stripe Checkout): compare da sola quando nel .env c'è STRIPE_SECRET (docs/06-integrazioni.md).
+    'payment_methods' => env('STRIPE_SECRET') ? ['bonifico', 'carta'] : ['bonifico'],
+
+    'stripe' => [
+        'secret' => env('STRIPE_SECRET'),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+    ],
+
+    // Carrello unico degli ordini (21/12/2026). Con single_shipping = true un carrello con SIM Optima e
+    // SIM altri operatori paga un solo trasporto (il più alto) invece di uno per tipo: da decidere con Effepi.
+    'cart' => [
+        'single_shipping' => (bool) env('EFFEPI_CART_SINGLE_SHIPPING', false),
+        'max_promo_pieces' => 999,
+        'max_generic_quantity' => 9999,
+    ],
+
+    // Stati della spedizione di un ordine (il pagamento ha il suo stato a parte).
+    'order_statuses' => [
+        'ricevuto' => 'Ricevuto',
+        'spedito' => 'Spedito',
+        'consegnato' => 'Consegnato',
+        'annullato' => 'Annullato',
+    ],
 
     'vat_note_art74' => 'Operazione non soggetta a IVA ai sensi dell\'art. 74 DPR 633/72.',
 

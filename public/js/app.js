@@ -143,61 +143,108 @@
     setInterval(tick, 1000);
   }
 
-  // Moduli d'ordine: anteprima di prezzi e totale. Il totale valido lo ricalcola il server.
-  var order = document.querySelector('[data-order]');
-  if (order) {
-    var P = JSON.parse(order.dataset.pricing);
+  // Negozio ordini (21/12/2026): anteprima di prezzi e totale del carrello, pulsanti − e +.
+  // Il totale valido lo ricalcola il server alla cassa e all'invio.
+  var shop = document.querySelector('[data-shop]');
+  if (shop) {
+    var P = JSON.parse(shop.dataset.pricing);
     var euro = function (n) { return n.toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €'; };
-    var out = function (key, text) { var el = order.querySelector('[data-out="' + key + '"]'); if (el) el.textContent = text; };
+    var out = function (key, text) { var el = shop.querySelector('[data-out="' + key + '"]'); if (el) el.textContent = text; };
     var num = function (el) { return el ? parseFloat(String(el.value).replace(',', '.')) || 0 : 0; };
+    var checked = function (name) { return shop.querySelector('[name="' + name + '"]:checked'); };
+    var go = shop.querySelector('[data-cart-go]');
     var recalc = function () {
-      var total = 0, shipping = 0, type = order.dataset.order;
-      if (type === 'optima') {
-        var plafond = num(order.querySelector('[name="plafond"]'));
-        if (plafond > 0) {
-          var pct = plafond <= P.plafond.threshold ? P.plafond.discount_low : P.plafond.discount_high;
-          var cost = plafond - plafond * pct / 100;
-          out('plafond-discount', pct + '%'); out('plafond-cost', euro(cost)); total += cost;
-        } else { out('plafond-discount', '–'); out('plafond-cost', euro(0)); }
-        var sims = num(order.querySelector('[name="sim_quantity"]'));
-        if (sims > 0 && sims % P.sim_optima.multiple === 0) {
-          var unit = sims <= P.sim_optima.threshold ? P.sim_optima.price_low_qty : P.sim_optima.price_high_qty;
-          out('sim-unit', euro(unit)); out('sim-cost', euro(sims * unit)); total += sims * unit; shipping = P.sim_optima.shipping;
-        } else { out('sim-unit', sims > 0 ? 'solo multipli di ' + P.sim_optima.multiple : '–'); out('sim-cost', euro(0)); }
-      } else if (type === 'altri_operatori') {
-        var any = false;
-        order.querySelectorAll('[data-package]').forEach(function (sel) {
-          var pieces = parseInt(sel.value, 10) || 0, i = sel.dataset.package, price = 0;
-          var op = (P.sim_altri.operators || []).filter(function (o) { return String(o.id) === String(i); })[0];
-          // Scaglione: il più alto con "da" <= pezzi; il suo prezzo vale per tutte le SIM del pacchetto.
-          if (op && op.quantities.indexOf(pieces) !== -1) {
-            op.tiers.forEach(function (t, k) { if (k === 0 || t.min <= pieces) price = t.price; });
-          }
-          if (pieces && price) { any = true; out('package-unit-' + i, euro(price)); out('package-cost-' + i, euro(pieces * price)); total += pieces * price; }
-          else { out('package-unit-' + i, '–'); out('package-cost-' + i, euro(0)); }
-        });
-        if (any) shipping = P.sim_altri.shipping;
-      } else if (type === 'promo') {
-        order.querySelectorAll('[data-promo-price]').forEach(function (inp) { total += Math.max(0, Math.floor(num(inp))) * parseFloat(inp.dataset.promoPrice); });
-      } else {
-        order.querySelectorAll('[data-row-qty]').forEach(function (inp) {
-          total += Math.max(0, Math.floor(num(inp))) * num(order.querySelector('[data-row-price="' + inp.dataset.rowQty + '"]'));
-        });
-      }
-      out('shipping', euro(shipping));
+      var total = 0, ship = [], count = 0, unknown = false;
+      var plafond = num(checked('plafond'));
+      if (plafond > 0) {
+        var pct = plafond <= P.plafond.threshold ? P.plafond.discount_low : P.plafond.discount_high;
+        var cost = plafond - plafond * pct / 100;
+        out('plafond', euro(cost) + ' (−' + pct + '%)'); total += cost; count++;
+      } else out('plafond', '');
+      var sims = num(shop.querySelector('[name="sim_quantity"]'));
+      if (sims > 0 && sims % P.sim_optima.multiple === 0 && sims <= P.sim_optima.max_quantity) {
+        var unit = sims <= P.sim_optima.threshold ? P.sim_optima.price_low_qty : P.sim_optima.price_high_qty;
+        out('sim', sims + ' × ' + euro(unit) + ' = ' + euro(sims * unit)); total += sims * unit; ship.push(P.sim_optima.shipping); count++;
+      } else out('sim', sims > 0 ? 'solo multipli di ' + P.sim_optima.multiple : '');
+      var anyPack = false;
+      (P.sim_altri.operators || []).forEach(function (op) {
+        var sel = checked('packages[' + op.id + ']'), pieces = sel ? parseInt(sel.value, 10) || 0 : 0, price = 0;
+        // Scaglione: il più alto con "da" <= pezzi; il suo prezzo vale per tutte le SIM del pacchetto.
+        if (op.quantities.indexOf(pieces) !== -1) op.tiers.forEach(function (t, k) { if (k === 0 || t.min <= pieces) price = t.price; });
+        if (pieces && price) { anyPack = true; count++; total += pieces * price; out('package-' + op.id, pieces + ' × ' + euro(price) + ' = ' + euro(pieces * price)); }
+        else out('package-' + op.id, '');
+      });
+      if (anyPack) ship.push(P.sim_altri.shipping);
+      shop.querySelectorAll('[data-promo-price]').forEach(function (inp) {
+        var q = Math.max(0, Math.floor(num(inp)));
+        if (q) { count++; unknown = true; total += q * parseFloat(inp.dataset.promoPrice); }
+      });
+      shop.querySelectorAll('[data-row-qty]').forEach(function (inp) {
+        var q = Math.max(0, Math.floor(num(inp))), price = num(shop.querySelector('[data-row-price="' + inp.dataset.rowQty + '"]'));
+        if (q && price) { count++; unknown = true; total += q * price; }
+      });
+      var shipping = P.single_shipping ? Math.max.apply(null, [0].concat(ship)) : ship.reduce(function (a, b) { return a + b; }, 0);
+      out('count', count ? (count === 1 ? '1 prodotto' : count + ' prodotti') : 'Carrello vuoto');
       out('total', euro(total + shipping));
+      out('shipnote', !count ? 'Scegli i prodotti qui sopra' : (shipping ? 'trasporto ' + euro(shipping) + ' compreso' : '') + (unknown ? (shipping ? ' · ' : '') + 'trasporto promo a parte' : ''));
+      if (go) go.disabled = !count;
     };
-    order.querySelectorAll('[data-calc]').forEach(function (el) { el.addEventListener('input', recalc); el.addEventListener('change', recalc); });
+    shop.addEventListener('input', function (e) { if (e.target.matches('[data-calc]')) recalc(); });
+    shop.addEventListener('change', function (e) { if (e.target.matches('[data-calc]')) recalc(); });
     recalc();
-    // L'agente cambia dealer: ragione sociale, indirizzo ed email seguono la scelta.
-    var pick = order.querySelector('[data-dealer-select]');
-    if (pick) pick.addEventListener('change', function () {
-      var o = pick.options[pick.selectedIndex];
-      order.querySelector('[name="business_name"]').value = o.dataset.name || '';
-      order.querySelector('[name="delivery_address"]').value = o.dataset.address || '';
-      order.querySelector('[name="customer_email"]').value = o.dataset.email || '';
+  }
+
+  // Campo quantità con − e +: passo e limiti dal campo stesso.
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-step]');
+    if (!btn) return;
+    var input = document.getElementById(btn.getAttribute('aria-controls'));
+    if (!input) return;
+    var step = parseInt(btn.dataset.step, 10) || 0, max = parseInt(input.max, 10) || Infinity, size = Math.abs(step) || 1;
+    var now = parseInt(input.value, 10) || 0;
+    // Da un valore "storto" (es. 30 SIM) si torna al multiplo più vicino nella direzione scelta.
+    var next = step > 0 ? Math.floor(now / size) * size + size : Math.ceil(now / size) * size - size;
+    input.value = Math.min(max, Math.max(0, next));
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+
+  // Select che cambia pagina da sola (scelta del dealer nel negozio).
+  document.querySelectorAll('form[data-autosubmit] select').forEach(function (sel) {
+    sel.addEventListener('change', function () { sel.form.submit(); });
+  });
+
+  // Copia (IBAN, causale): compare solo dove il browser sa copiare.
+  if (navigator.clipboard && window.isSecureContext) {
+    document.querySelectorAll('[data-copy]').forEach(function (btn) {
+      btn.hidden = false;
+      btn.addEventListener('click', function () {
+        navigator.clipboard.writeText(btn.dataset.copy).then(function () {
+          var text = btn.textContent; btn.textContent = 'Copiato!';
+          setTimeout(function () { btn.textContent = text; }, 1600);
+        });
+      });
     });
   }
+
+  // Invio una volta sola: dopo il primo tocco i pulsanti si bloccano (anche quelli fuori dal form con form="...").
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!form.matches('form[data-once]')) return;
+    setTimeout(function () {
+      if (e.defaultPrevented) return;
+      Array.prototype.forEach.call(form.elements, function (el) {
+        if (el.type === 'submit') { el.disabled = true; el.dataset.label = el.textContent; el.textContent = 'Invio in corso…'; }
+      });
+    }, 0);
+  });
+  // Tornando indietro col browser la pagina può riaprirsi dalla cache con i pulsanti ancora bloccati.
+  window.addEventListener('pageshow', function () {
+    document.querySelectorAll('form[data-once]').forEach(function (form) {
+      Array.prototype.forEach.call(form.elements, function (el) {
+        if (el.type === 'submit' && el.dataset.label) { el.disabled = false; el.textContent = el.dataset.label; }
+      });
+    });
+  });
 
   // Moduli con scelta del ruolo: compaiono solo i campi del ruolo scelto (dealer o agente).
   document.querySelectorAll('[data-role-form]').forEach(function (form) {

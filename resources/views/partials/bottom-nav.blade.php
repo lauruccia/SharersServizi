@@ -15,9 +15,12 @@
         'help' => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.4 2.3c-.6.3-.9.8-.9 1.5v.7"/><circle cx="12" cy="17" r=".6"/>',
         'call' => '<rect x="3" y="6" width="13" height="12" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
     ];
+    // Numerino sul carrello: quante voci ci sono già (il carrello vive nella sessione).
+    $cartData = $canOrder ? session(\App\Services\OrderCart::SESSION_KEY) : null;
+    $cartCount = is_array($cartData) ? app(\App\Services\OrderCart::class)->count($cartData) : 0;
     $items = [['Home', route($home), request()->routeIs($home), 'home']];
     $items[] = $canOrder
-        ? ['Ordina', route('orders.create', 'optima'), request()->routeIs('orders.*'), 'order']
+        ? ['Ordina', route('orders.shop'), request()->routeIs('orders.*'), 'order']
         : ['Ordini', route('orders.index'), request()->routeIs('orders.*'), 'list'];
     $items[] = ['Produzione', route('production.index'), request()->routeIs('production.*'), 'chart'];
     $items[] = in_array($u->role, ['dealer', 'agent'], true)
@@ -29,6 +32,7 @@
         <a href="{{ $url }}" @if ($on) aria-current="page" @endif>
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{!! $icons[$icon] !!}</svg>
             <span>{{ $label }}</span>
+            @if ($icon === 'order' && $cartCount)<b class="ef-bottomnav__badge" aria-label="{{ $cartCount }} nel carrello">{{ $cartCount }}</b>@endif
         </a>
     @endforeach
 </nav>

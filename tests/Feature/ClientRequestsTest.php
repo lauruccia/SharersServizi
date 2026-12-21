@@ -290,11 +290,15 @@ class ClientRequestsTest extends TestCase
 
     public function test_back_office_can_buy_for_a_dealer(): void
     {
-        $this->actingAs($this->admin)->get('/ordini/nuovo/sim')->assertOk()->assertSee('Negozio Uno');
-        $this->actingAs($this->admin)->post('/ordini/nuovo/sim', [
-            'dealer_id' => $this->dealer->id, 'business_name' => 'Negozio Uno', 'delivery_address' => 'Via Roma 1',
-            'customer_email' => 'negozio@example.com', 'order_date' => now()->toDateString(), 'payment_method' => 'bonifico',
+        $this->actingAs($this->admin)->get('/ordini/nuovo/sim')->assertRedirect(route('orders.shop').'#sim');
+        $this->actingAs($this->admin)->get('/ordini/nuovo')->assertOk()->assertSee('Negozio Uno')->assertSee('Ordine libero');
+        $this->actingAs($this->admin)->post('/ordini/carrello', [
+            'dealer_id' => $this->dealer->id,
             'packages' => [OtherOperator::query()->where('name', 'Iliad')->value('id') => 50],
+        ])->assertRedirect(route('orders.checkout'));
+        $this->actingAs($this->admin)->post('/ordini/cassa', [
+            'token' => session('order_cart.token'), 'delivery_address' => 'Via Roma 1', 'delivery_zip' => '00100',
+            'delivery_city' => 'Roma', 'delivery_province' => 'RM', 'delivery_phone' => '333 1234567', 'payment_method' => 'bonifico',
         ])->assertRedirect();
         $order = Order::query()->sole();
         $this->assertSame($this->agent->id, $order->agent_id);

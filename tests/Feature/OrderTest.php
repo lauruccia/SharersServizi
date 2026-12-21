@@ -10,6 +10,7 @@ use App\Models\OtherOperator;
 use App\Models\Promo;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -36,50 +37,157 @@ class OrderTest extends TestCase
         ]);
     }
 
-    private function payload(array $extra = []): array
+    private function delivery(array $extra = []): array
     {
         return array_merge([
-            'dealer_id' => $this->dealer->id,
-            'business_name' => 'Telefonia Rossi',
-            'delivery_address' => 'Via Roma 1, Reggio Calabria',
-            'customer_email' => 'rossi@example.com',
-            'order_date' => now()->toDateString(),
+            'delivery_contact' => 'Mario Rossi',
+            'delivery_address' => 'Via Roma 1',
+            'delivery_zip' => '89100',
+            'delivery_city' => 'Reggio Calabria',
+            'delivery_province' => 'rc',
+            'delivery_phone' => '333 1234567',
             'payment_method' => 'bonifico',
         ], $extra);
     }
 
-    public function test_all_four_order_forms_open(): void
+    /** Carrello → cassa → conferma, come farebbe chi ordina dal telefono. */
+    private function order(User $user, array $cart, array $delivery = [], ?int $dealerId = null)
     {
-        foreach (['optima', 'sim', 'promo', 'altro'] as $slug) {
-            $this->actingAs($this->dealerUser)->get('/ordini/nuovo/'.$slug)->assertOk();
-            $this->actingAs($this->agentUser)->get('/ordini/nuovo/'.$slug)->assertOk()->assertSee('Dealer per cui ordini');
+        $this->actingAs($user)->post('/ordini/carrello', ['dealer_id' => $dealerId ?? $this->dealer->id] + $cart)->assertRedirect(route('orders.checkout'));
+        $this->actingAs($user)->get('/ordini/cassa')->assertOk();
+
+        return $this->actingAs($user)->post('/ordini/cassa', ['token' => session('order_cart.token')] + $this->delivery($delivery));
+    }
+
+    public function test_shop_shows_every_product_in_one_page_and_old_links_jump_to_the_right_section(): void
+    {
+        foreach (['optima' => 'optima', 'sim' => 'sim', 'promo' => 'promo', 'altro' => 'altro'] as $slug => $anchor) {
+            $this->actingAs($this->dealerUser)->get('/ordini/nuovo/'.$slug)->assertRedirect(route('orders.shop').'#'.$anchor);
         }
+        $this->actingAs($this->dealerUser)->get('/ordini/nuovo')->assertOk()
+            ->assertSee('Cosa vuoi ordinare?')->assertSee('Plafond ricariche')->assertSee('SIM Optima')->assertSee('Iliad')
+            ->assertDontSee('Ordine libero')->assertDontSee('Ordini per il dealer');
+        $this->actingAs($this->agentUser)->get('/ordini/nuovo')->assertOk()->assertSee('Ordini per il dealer')->assertDontSee('Ordine libero');
     }
 
     public function test_optima_order_is_priced_by_the_server_and_emailed_with_copy_to_the_customer(): void
     {
-        $this->actingAs($this->dealerUser)
-            ->post('/ordini/nuovo/optima', $this->payload(['plafond' => 400, 'sim_quantity' => 60, 'total' => 1]))
-            ->assertRedirect();
+        $this->order($this->dealerUser, ['plafond' => 400, 'sim_quantity' => 60, 'total' => 1, 'price' => 0.01])->assertRedirect();
 
         $order = Order::query()->with('items')->sole();
         $this->assertSame('ORD-'.now()->year.'-00001', $order->number);
+        $this->assertSame($order->number, $order->cart_ref);
         $this->assertSame('optima', $order->type);
         $this->assertSame('376.00', $order->items[0]->amount); // 400 € - 6%
+        $this->assertSame('plafond', $order->items[0]->kind);
         $this->assertSame('150.00', $order->items[1]->amount); // 60 SIM a 2,50 €
         $this->assertSame('6.00', $order->shipping_cost);
         $this->assertSame('532.00', $order->total);
         $this->assertSame('Anna Bianchi', $order->agent_name);
         $this->assertSame('in_attesa', $order->payment_status);
+        $this->assertSame('ricevuto', $order->status);
+        $this->assertSame('RC', $order->delivery_province);
+        $this->assertSame('Via Roma 1, 89100 Reggio Calabria (RC)', $order->fullAddress());
+        $this->assertNotNull($order->emailed_at);
 
         Mail::assertSent(OrderPlacedMail::class, fn (OrderPlacedMail $m) => $m->hasTo('gestioneordini@sharers.it')
             && $m->hasCc('rossi@example.com') && str_contains($m->render(), '532,00'));
-        $this->actingAs($this->dealerUser)->get('/ordini/'.$order->id)->assertOk()->assertSee($order->number)->assertSee('532,00');
+        $this->actingAs($this->dealerUser)->get('/ordini/'.$order->id)->assertRedirect(route('orders.group', $order->number).'#ord-'.$order->id);
+        $this->actingAs($this->dealerUser)->get(route('orders.group', $order->number))->assertOk()->assertSee($order->number)->assertSee('532,00')->assertSee('Riordina');
+        // Il carrello si svuota dopo l'invio.
+        $this->assertNull(session('order_cart'));
+    }
+
+    public function test_one_cart_with_three_kinds_of_products_becomes_one_order_in_three_parts(): void
+    {
+        $promo = Promo::query()->create(['name' => 'Smart TV', 'price' => 279, 'duration_hours' => 24, 'starts_at' => now(), 'ends_at' => now()->addDay()]);
+        $iliad = OtherOperator::query()->where('name', 'Iliad')->value('id');
+
+        $this->order($this->dealerUser, ['sim_quantity' => 20, 'packages' => [$iliad => 50], 'promos' => [$promo->id => 2]])->assertRedirect();
+
+        $orders = Order::query()->orderBy('id')->get();
+        $this->assertSame(['optima', 'altri_operatori', 'promo'], $orders->pluck('type')->all());
+        $this->assertSame([$orders[0]->number], $orders->pluck('cart_ref')->unique()->values()->all());
+        $this->assertSame(['76.00', '633.00', '558.00'], $orders->pluck('total')->all()); // 20 × 3,50 + 6 · 50 × 12,50 + 8 · 2 × 279
+        Mail::assertSent(OrderPlacedMail::class, 1);
+
+        $page = $this->actingAs($this->dealerUser)->get(route('orders.group', $orders[0]->number))->assertOk();
+        $page->assertSee('3 parti')->assertSee('1.267,00 €');
+        // Nell'elenco è un ordine solo.
+        $this->actingAs($this->dealerUser)->get('/ordini')->assertOk()->assertSee($orders[0]->number)->assertDontSee($orders[1]->number);
+
+        // Il bonifico è uno: "Segna pagato" vale per tutte le parti.
+        $manager = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($manager)->post("/manager/ordini/{$orders[2]->id}/pagato")->assertRedirect();
+        $this->assertSame(3, Order::query()->where('payment_status', 'pagato')->count());
+    }
+
+    public function test_single_shipping_option_charges_one_shipment_for_the_whole_cart(): void
+    {
+        config(['effepi.cart.single_shipping' => true]);
+        $iliad = OtherOperator::query()->where('name', 'Iliad')->value('id');
+        $this->order($this->dealerUser, ['sim_quantity' => 20, 'packages' => [$iliad => 50]]);
+
+        $this->assertSame(['0.00', '8.00'], Order::query()->orderBy('id')->pluck('shipping_cost')->all());
+        $this->assertSame('70.00', Order::query()->where('type', 'optima')->value('total'));
+    }
+
+    public function test_second_tap_on_confirm_does_not_create_a_duplicate(): void
+    {
+        $this->actingAs($this->dealerUser)->post('/ordini/carrello', ['dealer_id' => $this->dealer->id, 'plafond' => 100]);
+        $token = session('order_cart.token');
+        $this->actingAs($this->dealerUser)->post('/ordini/cassa', ['token' => $token] + $this->delivery())->assertRedirect();
+        $ref = Order::query()->sole()->number;
+
+        $this->actingAs($this->dealerUser)->post('/ordini/cassa', ['token' => $token] + $this->delivery())
+            ->assertRedirect(route('orders.group', $ref));
+        $this->assertSame(1, Order::query()->count());
+        Mail::assertSent(OrderPlacedMail::class, 1);
+    }
+
+    public function test_order_is_saved_even_if_the_email_fails_and_back_office_can_resend_it(): void
+    {
+        Mail::shouldReceive('to')->andThrow(new \RuntimeException('SMTP giù'));
+        $this->order($this->dealerUser, ['plafond' => 100])->assertRedirect()->assertSessionHas('status');
+        $order = Order::query()->sole();
+        $this->assertNull($order->emailed_at);
+
+        $manager = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($manager)->get('/manager/ordini')->assertOk()->assertSee('email non inviata');
+    }
+
+    public function test_order_date_is_set_by_the_server(): void
+    {
+        $this->order($this->dealerUser, ['plafond' => 100], ['order_date' => '2020-01-01']);
+        $this->assertSame(now()->toDateString(), Order::query()->sole()->order_date->toDateString());
+    }
+
+    public function test_copy_goes_to_the_dealer_email_not_to_an_address_typed_in_the_form(): void
+    {
+        $this->order($this->dealerUser, ['plafond' => 100], ['customer_email' => 'spam@example.net']);
+        $this->assertSame('rossi@example.com', Order::query()->sole()->customer_email);
+        Mail::assertSent(OrderPlacedMail::class, fn (OrderPlacedMail $m) => ! $m->hasCc('spam@example.net'));
+    }
+
+    public function test_delivery_needs_a_real_cap_province_and_phone(): void
+    {
+        $this->actingAs($this->dealerUser)->post('/ordini/carrello', ['dealer_id' => $this->dealer->id, 'plafond' => 100]);
+        $token = session('order_cart.token');
+        $this->actingAs($this->dealerUser)->post('/ordini/cassa', ['token' => $token] + $this->delivery(['delivery_zip' => '891', 'delivery_province' => 'Reggio', 'delivery_phone' => 'chiamami']))
+            ->assertSessionHasErrors(['delivery_zip', 'delivery_province', 'delivery_phone']);
+        $this->assertSame(0, Order::query()->count());
+    }
+
+    public function test_checkout_proposes_the_delivery_of_the_last_order(): void
+    {
+        $this->order($this->dealerUser, ['plafond' => 100], ['delivery_address' => 'Corso Garibaldi 9', 'delivery_zip' => '89125']);
+        $this->actingAs($this->dealerUser)->post('/ordini/carrello', ['dealer_id' => $this->dealer->id, 'plafond' => 200]);
+        $this->actingAs($this->dealerUser)->get('/ordini/cassa')->assertOk()->assertSee('Corso Garibaldi 9')->assertSee('89125');
     }
 
     public function test_plafond_only_has_no_shipping(): void
     {
-        $this->actingAs($this->dealerUser)->post('/ordini/nuovo/optima', $this->payload(['plafond' => 100]));
+        $this->order($this->dealerUser, ['plafond' => 100]);
         $order = Order::query()->sole();
         $this->assertSame('0.00', $order->shipping_cost);
         $this->assertSame('96.00', $order->total);
@@ -88,29 +196,32 @@ class OrderTest extends TestCase
     public function test_invalid_optima_orders_are_refused(): void
     {
         $this->actingAs($this->dealerUser);
-        $this->post('/ordini/nuovo/optima', $this->payload())->assertSessionHasErrors('order');
-        $this->post('/ordini/nuovo/optima', $this->payload(['sim_quantity' => 30]))->assertSessionHasErrors('order');
-        $this->post('/ordini/nuovo/optima', $this->payload(['plafond' => 250]))->assertSessionHasErrors('order');
-        $this->post('/ordini/nuovo/optima', $this->payload(['plafond' => 100, 'payment_method' => 'carta']))->assertSessionHasErrors('payment_method');
+        $this->post('/ordini/carrello', ['dealer_id' => $this->dealer->id])->assertSessionHasErrors('order');
+        $this->post('/ordini/carrello', ['dealer_id' => $this->dealer->id, 'sim_quantity' => 30])->assertSessionHasErrors('order');
+        $this->post('/ordini/carrello', ['dealer_id' => $this->dealer->id, 'plafond' => 250])->assertSessionHasErrors('order');
+        // Il carrello sbagliato resta (si corregge senza ricominciare), ma la cassa non si apre.
+        $this->get('/ordini/cassa')->assertRedirect();
+
+        $this->post('/ordini/carrello', ['dealer_id' => $this->dealer->id, 'plafond' => 100])->assertRedirect(route('orders.checkout'));
+        $this->post('/ordini/cassa', ['token' => session('order_cart.token')] + $this->delivery(['payment_method' => 'carta']))->assertSessionHasErrors('payment_method');
         $this->assertSame(0, Order::query()->count());
         Mail::assertNothingSent();
     }
 
-    public function test_other_operators_form_lists_five_operators_without_effepi_costs(): void
+    public function test_other_operators_section_lists_five_operators_without_effepi_costs(): void
     {
-        $this->actingAs($this->dealerUser)->get('/ordini/nuovo/sim')->assertOk()
+        $this->actingAs($this->dealerUser)->get('/ordini/nuovo')->assertOk()
             ->assertSee('Iliad')->assertSee('1mobile')->assertSee('NS74')
-            ->assertDontSee('margins')->assertDontSee('agent_margin');
+            ->assertDontSee('margins')->assertDontSee('agent_margin')->assertDontSee('"cost"', false);
     }
 
     public function test_other_operators_order(): void
     {
-        $this->actingAs($this->dealerUser)
-            ->post('/ordini/nuovo/sim', $this->payload(['packages' => [
-                OtherOperator::query()->where('name', 'Daily Telecom')->value('id') => 50,
-                OtherOperator::query()->where('name', 'E-mobile')->value('id') => 200,
-                OtherOperator::query()->where('name', 'Iliad')->value('id') => 0,
-            ]]))->assertRedirect();
+        $this->order($this->dealerUser, ['packages' => [
+            OtherOperator::query()->where('name', 'Daily Telecom')->value('id') => 50,
+            OtherOperator::query()->where('name', 'E-mobile')->value('id') => 200,
+            OtherOperator::query()->where('name', 'Iliad')->value('id') => 0,
+        ]])->assertRedirect();
         $order = Order::query()->with('items')->sole();
         $this->assertCount(2, $order->items);
         $this->assertSame('8.00', $order->shipping_cost);
@@ -120,39 +231,48 @@ class OrderTest extends TestCase
         $this->assertSame('200.00', $order->items[1]->agent_margin);
     }
 
-    public function test_promo_order_uses_the_promo_price_and_refuses_expired_promos(): void
+    public function test_promo_order_uses_the_promo_price_caps_pieces_and_refuses_expired_promos(): void
     {
         $promo = Promo::query()->create(['name' => 'Smart TV', 'price' => 279, 'duration_hours' => 24, 'starts_at' => now(), 'ends_at' => now()->addDay()]);
 
-        $this->actingAs($this->dealerUser)
-            ->post('/ordini/nuovo/promo', $this->payload(['promos' => [$promo->id => 2]]))->assertRedirect();
+        $this->actingAs($this->dealerUser)->post('/ordini/carrello', ['dealer_id' => $this->dealer->id, 'promos' => [$promo->id => 5000]])->assertSessionHasErrors('order');
+
+        $this->order($this->dealerUser, ['promos' => [$promo->id => 2]])->assertRedirect();
         $order = Order::query()->with('items')->sole();
         $this->assertSame('558.00', $order->total);
         $this->assertNull($order->shipping_cost);
         $this->assertSame($promo->id, $order->items[0]->promo_id);
 
+        // Scaduta tra carrello e conferma: la cassa la rifiuta.
+        $this->actingAs($this->dealerUser)->post('/ordini/carrello', ['dealer_id' => $this->dealer->id, 'promos' => [$promo->id => 1]]);
+        $token = session('order_cart.token');
         $this->travel(25)->hours();
-        $this->actingAs($this->dealerUser)
-            ->post('/ordini/nuovo/promo', $this->payload(['promos' => [$promo->id => 1]]))->assertSessionHasErrors('order');
+        $this->actingAs($this->dealerUser)->post('/ordini/cassa', ['token' => $token] + $this->delivery())->assertSessionHasErrors('order');
         $this->assertSame(1, Order::query()->count());
     }
 
-    public function test_generic_order_needs_complete_rows_and_goods_type(): void
+    public function test_free_price_order_is_only_for_the_back_office(): void
     {
-        $this->actingAs($this->dealerUser);
         $rows = [['quantity' => 2, 'description' => 'Espositore da banco', 'unit_price' => '35.50'], ['quantity' => '', 'description' => '', 'unit_price' => '']];
 
-        $this->post('/ordini/nuovo/altro', $this->payload(['rows' => $rows]))->assertSessionHasErrors('goods_type');
-        $this->post('/ordini/nuovo/altro', $this->payload(['goods_type' => 'Materiale', 'rows' => [['quantity' => 2, 'description' => '', 'unit_price' => 5]]]))->assertSessionHasErrors('order');
-        $this->post('/ordini/nuovo/altro', $this->payload(['goods_type' => 'Materiale', 'rows' => $rows]))->assertRedirect();
-        $this->assertSame('71.00', Order::query()->sole()->total);
+        // Il dealer non può scriversi i prezzi: le righe libere si ignorano.
+        $this->actingAs($this->dealerUser)->post('/ordini/carrello', ['dealer_id' => $this->dealer->id, 'goods_type' => 'Materiale', 'rows' => $rows])->assertSessionHasErrors('order');
+
+        $manager = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($manager)->post('/ordini/carrello', ['dealer_id' => $this->dealer->id, 'rows' => $rows])->assertSessionHasErrors('order'); // manca il tipo di merce
+        $this->actingAs($manager)->post('/ordini/carrello', ['dealer_id' => $this->dealer->id, 'goods_type' => 'Materiale', 'rows' => [['quantity' => 2, 'description' => '', 'unit_price' => 5]]])->assertSessionHasErrors('order');
+        $this->order($manager, ['goods_type' => 'Materiale', 'rows' => $rows])->assertRedirect();
+        $order = Order::query()->sole();
+        $this->assertSame('71.00', $order->total);
+        $this->assertSame('generico', $order->type);
+        $this->assertSame($manager->id, $order->user_id);
     }
 
     public function test_dealer_without_complete_registry_cannot_order_even_by_posting_directly(): void
     {
         $this->dealer->update(['registry_completed_at' => null]);
-        $this->actingAs($this->dealerUser)->get('/ordini/nuovo/optima')->assertRedirect('/dealer');
-        $this->actingAs($this->dealerUser)->post('/ordini/nuovo/optima', $this->payload(['plafond' => 100]))->assertSessionHasErrors('dealer_id');
+        $this->actingAs($this->dealerUser)->get('/ordini/nuovo')->assertRedirect('/dealer');
+        $this->actingAs($this->dealerUser)->post('/ordini/carrello', ['dealer_id' => $this->dealer->id, 'plafond' => 100])->assertSessionHasErrors('dealer_id');
         $this->assertSame(0, Order::query()->count());
     }
 
@@ -162,31 +282,112 @@ class OrderTest extends TestCase
         $otherAgent = Agent::query()->create(['user_id' => $otherAgentUser->id]);
         $foreign = Dealer::query()->create(['agent_id' => $otherAgent->id, 'business_name' => 'Negozio Altrui', 'registry_completed_at' => now()]);
 
-        $this->actingAs($this->agentUser)->post('/ordini/nuovo/optima', $this->payload(['dealer_id' => $foreign->id, 'plafond' => 100]))
-            ->assertSessionHasErrors('dealer_id');
-        $this->actingAs($this->agentUser)->post('/ordini/nuovo/optima', $this->payload(['plafond' => 100]))->assertRedirect();
+        $this->actingAs($this->agentUser)->post('/ordini/carrello', ['dealer_id' => $foreign->id, 'plafond' => 100])->assertSessionHasErrors('dealer_id');
+        $this->order($this->agentUser, ['plafond' => 100])->assertRedirect();
 
         $order = Order::query()->sole();
         $this->assertSame($this->dealer->id, $order->dealer_id);
         $this->assertSame($this->agentUser->id, $order->user_id);
 
         // Chi vede l'ordine: il dealer, il suo agente, non gli altri.
-        $this->actingAs($this->dealerUser)->get('/ordini/'.$order->id)->assertOk();
+        $this->actingAs($this->dealerUser)->get(route('orders.group', $order->number))->assertOk();
         $this->actingAs($this->agentUser)->get('/ordini')->assertOk()->assertSee($order->number);
         $this->actingAs($otherAgentUser)->get('/ordini/'.$order->id)->assertForbidden();
+        $this->actingAs($otherAgentUser)->get(route('orders.group', $order->number))->assertForbidden();
         $this->actingAs($otherAgentUser)->get('/ordini')->assertOk()->assertDontSee($order->number);
+        $this->actingAs($otherAgentUser)->post(route('orders.reorder', $order->number))->assertForbidden();
     }
 
-    public function test_manager_sees_all_orders_and_marks_them_paid(): void
+    public function test_cart_of_another_dealer_cannot_be_placed_by_swapping_the_dealer(): void
     {
-        $this->actingAs($this->dealerUser)->post('/ordini/nuovo/optima', $this->payload(['plafond' => 100]));
+        $otherAgentUser = User::factory()->create(['role' => 'agent']);
+        Agent::query()->create(['user_id' => $otherAgentUser->id]);
+        // Il carrello è della sessione di chi l'ha fatto: un altro agente non ha nulla da confermare.
+        $this->actingAs($otherAgentUser)->post('/ordini/cassa', ['token' => 'x'] + $this->delivery())->assertRedirect(route('orders.shop'));
+        $this->assertSame(0, Order::query()->count());
+    }
+
+    public function test_reorder_fills_the_cart_with_todays_prices(): void
+    {
+        $iliad = OtherOperator::query()->where('name', 'Iliad')->value('id');
+        $this->order($this->dealerUser, ['plafond' => 400, 'sim_quantity' => 60, 'packages' => [$iliad => 50]]);
+        $ref = Order::query()->orderBy('id')->value('number');
+
+        $this->actingAs($this->dealerUser)->post(route('orders.reorder', $ref))->assertRedirect()->assertSessionHas('status');
+        $cart = session('order_cart');
+        $this->assertSame(400, $cart['plafond']);
+        $this->assertSame(60, $cart['sim_quantity']);
+        $this->assertSame([$iliad => 50], $cart['packages']);
+        $this->actingAs($this->dealerUser)->get('/ordini/nuovo')->assertOk()->assertSee('value="60"', false);
+    }
+
+    public function test_manager_filters_ships_cancels_and_marks_paid(): void
+    {
+        $this->order($this->dealerUser, ['plafond' => 100]);
         $order = Order::query()->sole();
         $manager = User::factory()->create(['role' => 'admin']);
 
         $this->actingAs($manager)->get('/manager/ordini')->assertOk()->assertSee($order->number);
+        $this->actingAs($manager)->get('/manager/ordini?q=Rossi&pagamento=in_attesa')->assertOk()->assertSee($order->number);
+        $this->actingAs($manager)->get('/manager/ordini?pagamento=pagato')->assertOk()->assertDontSee($order->number);
+
         $this->actingAs($manager)->post("/manager/ordini/{$order->id}/pagato")->assertRedirect();
         $this->assertTrue($order->fresh()->isPaid());
         $this->assertSame($manager->id, $order->fresh()->paid_marked_by);
         $this->actingAs($this->dealerUser)->post("/manager/ordini/{$order->id}/pagato")->assertForbidden();
+        $this->actingAs($this->dealerUser)->post("/manager/ordini/{$order->id}/stato", ['status' => 'annullato', 'cancel_reason' => 'x'])->assertForbidden();
+
+        $this->actingAs($manager)->post("/manager/ordini/{$order->id}/stato", ['status' => 'spedito', 'carrier' => 'BRT', 'tracking_number' => 'ABC123'])->assertRedirect();
+        $this->assertSame('spedito', $order->fresh()->status);
+        $this->actingAs($this->dealerUser)->get(route('orders.group', $order->number))->assertOk()->assertSee('BRT')->assertSee('ABC123');
+        $this->actingAs($this->dealerUser)->get('/ordini?vista=in-viaggio')->assertOk()->assertSee($order->number);
+
+        $this->actingAs($manager)->post("/manager/ordini/{$order->id}/stato", ['status' => 'annullato'])->assertSessionHasErrors('cancel_reason');
+        $this->actingAs($manager)->post("/manager/ordini/{$order->id}/stato", ['status' => 'annullato', 'cancel_reason' => 'Doppione'])->assertRedirect();
+        $this->assertTrue($order->fresh()->isCancelled());
+        // Un ordine annullato non va in fatturazione.
+        $this->assertSame(0, app(\App\Services\OrderInvoiceExport::class)->query(['from' => now()->startOfYear(), 'to' => now()->endOfYear()])->count());
+    }
+
+    public function test_card_payment_goes_through_stripe_and_is_verified_by_the_server(): void
+    {
+        config(['effepi.stripe.secret' => 'sk_test_x', 'effepi.stripe.webhook_secret' => 'whsec_x', 'effepi.payment_methods' => ['bonifico', 'carta']]);
+        Http::fake([
+            'api.stripe.com/v1/checkout/sessions' => Http::response(['id' => 'cs_1', 'url' => 'https://checkout.stripe.com/c/pay/cs_1']),
+            'api.stripe.com/v1/checkout/sessions/cs_1' => Http::response(['id' => 'cs_1', 'payment_status' => 'paid', 'amount_total' => 9600, 'metadata' => ['cart_ref' => 'ORD-'.now()->year.'-00001']]),
+        ]);
+
+        $this->order($this->dealerUser, ['plafond' => 100], ['payment_method' => 'carta'])->assertRedirect('https://checkout.stripe.com/c/pay/cs_1');
+        $order = Order::query()->sole();
+        $this->assertSame('cs_1', $order->stripe_session_id);
+        $this->assertFalse($order->isPaid());
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'checkout/sessions') && $r['line_items'][0]['price_data']['unit_amount'] === 9600);
+
+        // Indirizzo di ritorno contraffatto con un'altra sessione: non paga niente.
+        Http::fake(['api.stripe.com/v1/checkout/sessions/cs_falso' => Http::response(['id' => 'cs_falso', 'payment_status' => 'paid', 'amount_total' => 9600, 'metadata' => ['cart_ref' => $order->number]])]);
+        $this->actingAs($this->dealerUser)->get(route('orders.group', $order->number).'?session_id=cs_falso')->assertOk();
+        $this->assertFalse($order->fresh()->isPaid());
+
+        $this->actingAs($this->dealerUser)->get(route('orders.group', $order->number).'?pagamento=ok&session_id=cs_1')->assertOk()->assertSee('Pagamento con carta ricevuto');
+        $this->assertTrue($order->fresh()->isPaid());
+    }
+
+    public function test_stripe_webhook_needs_a_valid_signature(): void
+    {
+        config(['effepi.stripe.secret' => 'sk_test_x', 'effepi.stripe.webhook_secret' => 'whsec_x']);
+        $order = Order::query()->create([
+            'number' => 'ORD-2026-00042', 'cart_ref' => 'ORD-2026-00042', 'type' => 'optima', 'dealer_id' => $this->dealer->id, 'business_name' => 'Telefonia Rossi',
+            'delivery_address' => 'Via Roma 1', 'customer_email' => 'rossi@example.com', 'order_date' => now(), 'total' => 96,
+            'payment_method' => 'carta', 'stripe_session_id' => 'cs_9',
+        ]);
+        $payload = json_encode(['type' => 'checkout.session.completed', 'data' => ['object' => ['id' => 'cs_9', 'payment_status' => 'paid', 'amount_total' => 9600, 'metadata' => ['cart_ref' => 'ORD-2026-00042']]]]);
+
+        $this->call('POST', '/stripe/webhook', [], [], [], ['HTTP_STRIPE_SIGNATURE' => 't='.time().',v1=sbagliata', 'CONTENT_TYPE' => 'application/json'], $payload)->assertStatus(400);
+        $this->assertFalse($order->fresh()->isPaid());
+
+        $t = time();
+        $sig = hash_hmac('sha256', $t.'.'.$payload, 'whsec_x');
+        $this->call('POST', '/stripe/webhook', [], [], [], ['HTTP_STRIPE_SIGNATURE' => "t={$t},v1={$sig}", 'CONTENT_TYPE' => 'application/json'], $payload)->assertOk();
+        $this->assertTrue($order->fresh()->isPaid());
     }
 }

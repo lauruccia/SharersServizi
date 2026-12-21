@@ -94,7 +94,7 @@ class RegistryTest extends TestCase
         $this->assertTrue($dealer->fresh()->canOrder());
         $this->assertSame($dealerUser->id, $dealer->fresh()->user_id);
         Mail::assertNotSent(CredentialsMail::class); // aveva già il suo accesso
-        $this->actingAs($dealerUser)->get('/ordini/nuovo/optima')->assertOk();
+        $this->actingAs($dealerUser)->get('/ordini/nuovo')->assertOk()->assertSee('Cosa vuoi ordinare?');
     }
 
     public function test_registry_validation(): void

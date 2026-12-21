@@ -163,7 +163,7 @@ class AgentEarnings
     /** Margine agente sulle SIM altri operatori degli ordini del mese (valore salvato sulla riga, o listino attuale per gli ordini vecchi). */
     private function otherOperators(Agent $agent, Carbon $month): int
     {
-        $orders = Order::query()->where('agent_id', $agent->id)->where('type', 'altri_operatori')
+        $orders = Order::query()->where('agent_id', $agent->id)->where('type', 'altri_operatori')->notCancelled()
             ->whereDate('order_date', '>=', $month->toDateString())->whereDate('order_date', '<=', $month->copy()->endOfMonth()->toDateString())
             ->with('items')->get();
         if ($orders->isEmpty()) {

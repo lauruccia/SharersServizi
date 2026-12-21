@@ -35,6 +35,7 @@ class OrderBuilder
         $items = [];
         if ($p = $calc['plafond']) {
             $items[] = [
+                'kind' => 'plafond', 'face_value' => $p['amount'],
                 'description' => 'Plafond ricariche Optima '.$this->money($p['amount']),
                 'quantity' => 1,
                 'unit_price' => $p['cost'],
@@ -43,7 +44,7 @@ class OrderBuilder
             ];
         }
         if ($s = $calc['sims']) {
-            $items[] = ['description' => 'SIM Optima', 'quantity' => $s['quantity'], 'unit_price' => $s['unit_price'], 'amount' => $s['cost']];
+            $items[] = ['kind' => 'sim_optima', 'description' => 'SIM Optima', 'quantity' => $s['quantity'], 'unit_price' => $s['unit_price'], 'amount' => $s['cost']];
         }
 
         return ['items' => $items, 'shipping' => $calc['shipping'], 'total' => $calc['total'], 'vat_note' => config('effepi.vat_note_art74'), 'goods_type' => null];
@@ -55,6 +56,7 @@ class OrderBuilder
         $calc = $this->pricing->otherOperatorsOrder($packages);
         // Costo Effepi e margine agente restano sulla riga: i conteggi non cambiano se poi cambia il listino.
         $items = array_map(fn (array $l) => [
+            'kind' => 'other_operator',
             'description' => 'SIM '.$l['operator'].' (pacchetto da '.$l['quantity'].' pezzi)',
             'quantity' => $l['quantity'], 'unit_price' => $l['unit_price'], 'amount' => $l['cost'],
             'other_operator_id' => $l['operator_id'], 'cost' => $l['effepi_cost'], 'agent_margin' => $l['agent_margin'],
@@ -66,9 +68,13 @@ class OrderBuilder
     /** Prodotto e prezzo arrivano dalla promo: dal modulo si leggono solo i pezzi. */
     private function promo(array $input): array
     {
-        $wanted = array_filter(array_map('intval', $input['promos'] ?? []), fn (int $q) => $q > 0);
+        $wanted = array_filter(array_map('intval', (array) ($input['promos'] ?? [])), fn (int $q) => $q > 0);
         if (! $wanted) {
             throw new InvalidArgumentException('Indica i pezzi di almeno un\'offerta.');
+        }
+        $max = (int) config('effepi.cart.max_promo_pieces', 999);
+        if (max($wanted) > $max) {
+            throw new InvalidArgumentException("Per ogni offerta si possono ordinare al massimo {$max} pezzi.");
         }
         // Solo offerte ancora in corso in questo momento.
         $promos = Promo::query()->active()->whereIn('id', array_keys($wanted))->get()->keyBy('id');
@@ -79,6 +85,7 @@ class OrderBuilder
         foreach ($wanted as $id => $quantity) {
             $promo = $promos[$id];
             $items[] = [
+                'kind' => 'promo',
                 'description' => $promo->name.' ('.$promo->label().')',
                 'quantity' => $quantity, 'unit_price' => (float) $promo->price,
                 'amount' => round($quantity * (float) $promo->price, 2), 'promo_id' => $promo->id,
@@ -91,7 +98,10 @@ class OrderBuilder
     private function generic(array $input): array
     {
         $items = [];
-        foreach ($input['rows'] ?? [] as $row) {
+        foreach (array_slice((array) ($input['rows'] ?? []), 0, 5) as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
             $quantity = (int) ($row['quantity'] ?? 0);
             $description = trim((string) ($row['description'] ?? ''));
             $price = (float) str_replace(',', '.', (string) ($row['unit_price'] ?? 0));
@@ -101,7 +111,10 @@ class OrderBuilder
             if ($quantity <= 0 || $description === '' || $price <= 0) {
                 throw new InvalidArgumentException('Ogni riga compilata deve avere quantità, descrizione e importo.');
             }
-            $items[] = ['description' => $description, 'quantity' => $quantity, 'unit_price' => $price, 'amount' => round($quantity * $price, 2)];
+            if ($quantity > (int) config('effepi.cart.max_generic_quantity', 9999) || $price > 100000) {
+                throw new InvalidArgumentException('Quantità o importo fuori misura in una riga dell\'ordine.');
+            }
+            $items[] = ['kind' => 'generic', 'description' => mb_substr($description, 0, 255), 'quantity' => $quantity, 'unit_price' => $price, 'amount' => round($quantity * $price, 2)];
         }
         if (! $items) {
             throw new InvalidArgumentException('Compila almeno una riga dell\'ordine.');

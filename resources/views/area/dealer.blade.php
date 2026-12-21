@@ -17,7 +17,7 @@
     $firstContest = $runningContests->first();
     $simTarget = $nextTier ? $nextTier['current'] + $nextTier['missing'] : null;
     $actions = [];
-    if ($canOrder) $actions[] = ['Ordina adesso', route('orders.create', 'optima'), null, false];
+    if ($canOrder) $actions[] = ['Ordina adesso', route('orders.shop'), null, false];
     $actions[] = ['Vai a Optimaster', config('effepi.links.optimaster'), 'ghost', true];
 @endphp
 @include('partials.cr-welcome', ['eyebrow' => 'Dealer · '.$dealer->business_name, 'name' => $dealer->contact_name ?: $dealer->business_name, 'actions' => $actions])
@@ -123,7 +123,7 @@
 @elseif ($tab === 'sharers')
     <div class="ef-actions">
         <a class="ef-btn ef-btn--ghost" href="{{ config('effepi.links.sharers') }}" target="_blank" rel="noopener">Vai su sharers.it</a>
-        @if ($canOrder)<a class="ef-btn" href="{{ route('orders.create', 'altro') }}">Ordina adesso</a>@endif
+        @if ($canOrder)<a class="ef-btn" href="{{ route('orders.shop') }}">Ordina adesso</a>@endif
     </div>
     <div class="ef-block">
         <h2>Il tuo sito Sharers</h2>

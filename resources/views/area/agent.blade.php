@@ -20,7 +20,7 @@
     'note' => 'Vedi solo il tuo portafoglio.',
     'actions' => [
         ['＋ Nuova anagrafica dealer', route('registry.create'), null, false],
-        ['Ordina per un dealer', route('orders.create', 'optima'), 'ghost', false],
+        ['Ordina per un dealer', route('orders.shop'), 'ghost', false],
     ],
 ])
 @include('partials.promo-strip', ['route' => 'agent.area'])
@@ -145,7 +145,7 @@
                         <td class="ef-td-actions">
                             <div class="ef-actions">
                                 @if ($state === 'completa')
-                                    <a class="ef-btn ef-btn--small" href="{{ route('orders.create', ['slug' => 'optima', 'dealer' => $dealer->id]) }}">Ordina</a>
+                                    <a class="ef-btn ef-btn--small" href="{{ route('orders.shop', ['dealer' => $dealer->id]) }}">Ordina</a>
                                     <a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('production.dealer', $dealer) }}">Dettaglio</a>
                                 @elseif ($state === 'in_verifica')
                                     <a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('registry.create', $dealer) }}">Vedi anagrafica</a>

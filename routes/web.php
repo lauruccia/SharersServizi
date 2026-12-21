@@ -82,6 +82,9 @@ Route::middleware('auth')->group(function () {
 });
 
 // --- Aree riservate (solo dopo aver cambiato la password provvisoria) ---------
+// Webhook di Stripe: senza login e senza CSRF (bootstrap/app.php), verificato con la firma.
+Route::post('/stripe/webhook', \App\Http\Controllers\StripeWebhookController::class)->middleware('throttle:120,1')->name('stripe.webhook');
+
 Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::get('/dealer', [AreaController::class, 'dealer'])->middleware('role:dealer')->name('dealer.area');
     Route::get('/agente', [AreaController::class, 'agent'])->middleware('role:agent')->name('agent.area');
@@ -91,10 +94,18 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::get('/ordini', [OrderController::class, 'index'])->middleware('role:dealer,agent,capoarea')->name('orders.index');
     // "Acquista adesso" (richiesta del cliente 11/12/2026): anche il back office ordina per un dealer.
     // Il capoarea resta in sola lettura (decisione del 26/11/2026).
+    // Negozio (21/12/2026): catalogo unico → carrello → cassa → conferma. I vecchi /ordini/nuovo/{slug} portano al catalogo.
     Route::middleware('role:dealer,agent,admin,superadmin')->group(function () {
+        Route::get('/ordini/nuovo', [OrderController::class, 'shop'])->name('orders.shop');
         Route::get('/ordini/nuovo/{slug}', [OrderController::class, 'create'])->whereIn('slug', array_keys(OrderController::SLUGS))->name('orders.create');
-        Route::post('/ordini/nuovo/{slug}', [OrderController::class, 'store'])->whereIn('slug', array_keys(OrderController::SLUGS))->middleware('throttle:20,10')->name('orders.store');
+        Route::post('/ordini/carrello', [OrderController::class, 'updateCart'])->middleware('throttle:60,10')->name('orders.cart.update');
+        Route::post('/ordini/carrello/svuota', [OrderController::class, 'clearCart'])->name('orders.cart.clear');
+        Route::get('/ordini/cassa', [OrderController::class, 'checkout'])->name('orders.checkout');
+        Route::post('/ordini/cassa', [OrderController::class, 'place'])->middleware('throttle:20,10')->name('orders.place');
+        Route::post('/ordini/gruppo/{ref}/riordina', [OrderController::class, 'reorder'])->name('orders.reorder');
+        Route::post('/ordini/gruppo/{ref}/paga', [OrderController::class, 'pay'])->middleware('throttle:10,10')->name('orders.pay');
     });
+    Route::get('/ordini/gruppo/{ref}', [OrderController::class, 'group'])->name('orders.group');
     Route::get('/ordini/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
 
     // Nuova anagrafica dealer: solo l'agente.
@@ -170,6 +181,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
         Route::get('/ordini', [ManagerOrderController::class, 'index'])->name('orders');
         Route::post('/ordini/{order}/pagato', [ManagerOrderController::class, 'markPaid'])->name('orders.paid');
+        Route::post('/ordini/{order}/stato', [ManagerOrderController::class, 'updateStatus'])->name('orders.status');
+        Route::post('/ordini/{order}/email', [ManagerOrderController::class, 'resendEmail'])->name('orders.email');
         Route::get('/ordini/fatturazione', [OrderExportController::class, 'index'])->name('orders.export');
         Route::post('/ordini/fatturazione', [OrderExportController::class, 'download'])->name('orders.export.download');
         Route::post('/ordini/{order}/da-esportare', [OrderExportController::class, 'reset'])->name('orders.export.reset');

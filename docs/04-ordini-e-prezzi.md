@@ -99,3 +99,32 @@ Gli ordini scaricati prendono `invoice_exported_at`/`invoice_exported_by` (si po
 Avvisi in elenco: manca P.IVA, mancano SDI e PEC, manca sede legale, trasporto da quantificare.
 Il programma di fatturazione di Effepi non è ancora noto: quando lo è, si adatta il tracciato delle colonne.
 SQL per cPanel: `database/sql/2026_12_16_ordini_esportati_fatturazione.sql`.
+
+## Negozio con carrello unico (21/12/2026)
+
+Richiesta di Laura: gli ordini devono funzionare come un vero negozio online, soprattutto da telefono.
+
+- **Catalogo unico** `/ordini/nuovo` ("Cosa vuoi ordinare?"): Optima (tagli del plafond a pillole con il prezzo scontato,
+  SIM con − e + a multipli di 20), SIM altri operatori (pacchetti a pillole), Promo Dedicate (foto, conto alla rovescia,
+  − e +). Barra in fondo allo schermo con numero di prodotti e totale. I vecchi `/ordini/nuovo/{optima|sim|promo|altro}`
+  portano alla sezione giusta. Agenti e back office scelgono il dealer in cima.
+- **Carrello** in sessione (`OrderCart`): contiene solo le scelte, mai i prezzi. "Vai alla cassa" lo salva solo se i prezzi
+  del server tornano; se no resta com'è e compare l'errore.
+- **Cassa** `/ordini/cassa`: riepilogo con i prezzi del server, consegna strutturata (presso, via, CAP, città, provincia,
+  telefono per il corriere; proposta quella dell'ultimo ordine del dealer), pagamento, note, "Conferma e invia".
+- All'invio ogni tipo di prodotto diventa **un ordine a sé con lo stesso `cart_ref`** (il numero del primo): IVA, trasporto,
+  export per la fatturazione e margini agenti restano quelli di sempre. Per chi ordina è un ordine solo
+  (pagina `/ordini/gruppo/{ref}`, una email, un bonifico con causale `ref`); "Segna pagato" vale per tutte le parti.
+- Trasporto: come prima, uno per tipo (6 € SIM Optima, 8 € altri operatori, promo da quantificare). Con
+  `EFFEPI_CART_SINGLE_SHIPPING=true` un carrello con SIM Optima e altri operatori paga solo il trasporto più alto (da decidere con Effepi).
+- **Sicurezza**: data dell'ordine messa dal server; copia dell'email sempre all'indirizzo del dealer (nessun campo libero);
+  doppio invio bloccato (token del carrello + blocco di 30 secondi + pulsanti che si disattivano al primo tocco); pezzi delle
+  promo al massimo 999 anche lato server; ordine con prezzi liberi ("Ordine libero") **solo per il back office**; se l'email non
+  parte l'ordine resta salvato e dall'area manager si può reinviare.
+- **Stati della spedizione** (`orders.status`): ricevuto, spedito (corriere e tracking), consegnato, annullato (con motivo).
+  Li cambia il back office dalla pagina dell'ordine; dealer e agenti li vedono con il tracking. Gli annullati non vanno in
+  export, margini agenti, "da pagare" e Panoramica.
+- **Riordina**: rimette nel carrello le stesse righe ai prezzi di oggi (promo scadute e operatori spenti restano fuori).
+- Elenco ordini a schede con viste Tutti / Da pagare / In viaggio; area manager con ricerca, filtri per pagamento, spedizione,
+  date e pagine da 50.
+- SQL per cPanel: `database/sql/2026_12_21_ordini_carrello.sql`.

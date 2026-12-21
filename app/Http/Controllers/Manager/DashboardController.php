@@ -60,7 +60,7 @@ class DashboardController extends Controller
         $range = DateRange::fromRequest($request);
         $lines = $report->build($request->user(), $range);
 
-        $orders = Order::query()->whereBetween('order_date', [$range->from->toDateString(), $range->to->toDateString()]);
+        $orders = Order::query()->notCancelled()->whereBetween('order_date', [$range->from->toDateString(), $range->to->toDateString()]);
 
         return view('manager.dashboard', $common + $this->master($request, $report, $revenue, $earnings) + [
             'range' => $range,
@@ -72,7 +72,7 @@ class DashboardController extends Controller
             'dealersTotal' => Dealer::query()->count(),
             'ordersCount' => (clone $orders)->count(),
             'ordersTotal' => (float) (clone $orders)->sum('total'),
-            'ordersUnpaid' => Order::query()->where('payment_status', '!=', 'pagato')->count(),
+            'ordersUnpaid' => Order::query()->where('payment_status', '!=', 'pagato')->notCancelled()->count(),
             'latestOrders' => Order::query()->with('dealer')->latest('id')->limit(5)->get(),
             'openTickets' => Ticket::query()->where('status', Ticket::OPEN)->count(),
             'activePromos' => Promo::query()->active()->count(),

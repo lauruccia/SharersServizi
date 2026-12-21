@@ -4,7 +4,7 @@
     $badges = [
         'manager.requests' => \App\Models\RegistrationRequest::query()->where('status', \App\Models\RegistrationRequest::PENDING)->count(),
         'manager.registries' => \App\Models\Dealer::query()->whereNotNull('registry_submitted_at')->whereNull('registry_completed_at')->count(),
-        'manager.orders' => \App\Models\Order::query()->where('payment_status', '!=', 'pagato')->count(),
+        'manager.orders' => \App\Models\Order::query()->where('payment_status', '!=', 'pagato')->notCancelled()->count(),
         'manager.tickets' => \App\Models\Ticket::query()->where('status', \App\Models\Ticket::OPEN)->count(),
     ];
     $groups = [
@@ -14,7 +14,8 @@
             ['Rete', 'manager.network', 'manager.network*'],
         ]],
         ['Vendite', [
-            ['Ordini', 'manager.orders', 'manager.orders*'],
+            ['Ordini', 'manager.orders', 'manager.orders*|orders.group'],
+            ['Nuovo ordine per un dealer', 'orders.shop', 'orders.shop|orders.checkout'],
             ['Promo Dedicate', 'manager.promos', 'manager.promos*'],
         ]],
         ['Produzione', [

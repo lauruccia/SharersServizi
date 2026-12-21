@@ -3,40 +3,68 @@
 @section('nav')@include('partials.manager-nav')@endsection
 
 @section('content')
-<h1>Ordini</h1>
-<p>Tutti gli ordini inviati da dealer e agenti. Quando arriva il bonifico, segna l'ordine come pagato.</p>
-<p><a class="ef-btn ef-btn--ghost" href="{{ route('manager.orders.export') }}">Esporta per la fatturazione</a></p>
+<div class="ef-co-sumhead">
+    <h1>Ordini</h1>
+    <span>
+        <a class="ef-btn" href="{{ route('orders.shop') }}">Nuovo ordine per un dealer</a>
+        <a class="ef-btn ef-btn--ghost" href="{{ route('manager.orders.export') }}">Esporta per la fatturazione</a>
+    </span>
+</div>
+<p>Tutti gli ordini inviati da dealer, agenti e back office. Un carrello con più tipi di prodotto arriva in più parti con lo stesso riferimento: "Segna pagato" vale per tutte.</p>
 <nav class="ef-tabs" aria-label="Tipo di ordine">
-    <a class="ef-tab" href="{{ route('manager.orders') }}" @if (! $type) aria-current="page" @endif>Tutti</a>
+    <a class="ef-tab" href="{{ route('manager.orders', array_filter($filters)) }}" @if (! $type) aria-current="page" @endif>Tutti</a>
     @foreach (['optima' => 'Optima', 'altri_operatori' => 'SIM altri operatori', 'promo' => 'Promo Dedicate', 'generico' => 'Generici'] as $key => $label)
-        <a class="ef-tab" href="{{ route('manager.orders', ['tipo' => $key]) }}" @if ($type === $key) aria-current="page" @endif>{{ $label }}</a>
+        <a class="ef-tab" href="{{ route('manager.orders', array_filter($filters + ['tipo' => $key])) }}" @if ($type === $key) aria-current="page" @endif>{{ $label }}</a>
     @endforeach
 </nav>
+
+<form class="ef-card ef-filters" method="get" action="{{ route('manager.orders') }}">
+    @if ($type)<input type="hidden" name="tipo" value="{{ $type }}">@endif
+    <div class="ef-field"><label for="f-q">Cerca</label><input class="ef-input" id="f-q" type="search" name="q" value="{{ $filters['q'] }}" placeholder="Numero o dealer"></div>
+    <div class="ef-field"><label for="f-p">Pagamento</label>
+        <select class="ef-input" id="f-p" name="pagamento"><option value="">Tutti</option>
+            <option value="in_attesa" @selected($filters['pagamento'] === 'in_attesa')>Da incassare</option>
+            <option value="pagato" @selected($filters['pagamento'] === 'pagato')>Pagati</option></select></div>
+    <div class="ef-field"><label for="f-s">Spedizione</label>
+        <select class="ef-input" id="f-s" name="stato"><option value="">Tutti</option>
+            @foreach (config('effepi.order_statuses') as $key => $label)<option value="{{ $key }}" @selected($filters['stato'] === $key)>{{ $label }}</option>@endforeach</select></div>
+    <div class="ef-field"><label for="f-d">Dal</label><input class="ef-input" id="f-d" type="date" name="dal" value="{{ $filters['dal'] }}"></div>
+    <div class="ef-field"><label for="f-a">Al</label><input class="ef-input" id="f-a" type="date" name="al" value="{{ $filters['al'] }}"></div>
+    <div class="ef-filters__go"><button class="ef-btn ef-btn--small" type="submit">Filtra</button>
+        @if (array_filter($filters))<a class="ef-link ef-small" href="{{ route('manager.orders', array_filter(['tipo' => $type])) }}">Azzera</a>@endif</div>
+</form>
+
 @if ($orders->isEmpty())
-    <div class="ef-empty">{{ $type ? 'Nessun ordine di questo tipo.' : 'Ancora nessun ordine.' }}</div>
+    <div class="ef-empty">{{ $type || array_filter($filters) ? 'Nessun ordine con questi filtri.' : 'Ancora nessun ordine.' }}</div>
 @else
 <div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
-    <thead><tr><th>Data</th><th>Ordine</th><th>Dealer</th><th>Inserito da</th><th>Tipo</th><th>Totale</th><th>Pagamento</th><th>Fatturazione</th></tr></thead>
+    <thead><tr><th>Data</th><th>Ordine</th><th>Dealer</th><th>Inserito da</th><th>Tipo</th><th>Totale</th><th>Pagamento</th><th>Spedizione</th><th>Fatturazione</th></tr></thead>
     <tbody>
     @foreach ($orders as $order)
         <tr>
             <td>{{ $order->order_date->format('d/m/Y') }}</td>
-            <td><a class="ef-link" href="{{ route('orders.show', $order) }}">{{ $order->number }}</a></td>
+            <td><a class="ef-link" href="{{ route('orders.show', $order) }}">{{ $order->number }}</a>@if ($order->cart_ref && $order->cart_ref !== $order->number)<br><span class="ef-muted ef-small">carrello {{ $order->cart_ref }}</span>@endif
+                @if (! $order->emailed_at)<br><span class="ef-badge ef-badge--warn">email non inviata</span>@endif</td>
             <td>{{ $order->business_name }}</td>
             <td>{{ $order->user?->name ?? '—' }}</td>
             <td>{{ $order->typeLabel() }}</td>
             <td>{{ number_format($order->total, 2, ',', '.') }} €@if ($order->shipping_cost === null)<br><span class="ef-muted">+ trasporto</span>@endif</td>
             <td>
                 @if ($order->isPaid())
-                    <span class="ef-badge ef-badge--ok">pagato il {{ $order->paid_at->format('d/m') }}</span>
+                    <span class="ef-badge ef-badge--ok">pagato il {{ $order->paid_at->format('d/m') }}</span>@if ($order->payment_method === 'carta')<br><span class="ef-muted ef-small">carta</span>@endif
+                @elseif ($order->isCancelled())
+                    <span class="ef-muted">—</span>
                 @else
-                    <form method="post" action="{{ route('manager.orders.paid', $order) }}" data-confirm="Segnare pagato l'ordine {{ $order->number }} di {{ number_format($order->total, 2, ',', '.') }} €?">@csrf<button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Segna pagato</button></form>
+                    <form method="post" action="{{ route('manager.orders.paid', $order) }}" data-confirm="Segnare pagato l'ordine {{ $order->groupRef() }}{{ $order->cart_ref && $order->cart_ref !== $order->number ? ' (tutte le parti del carrello)' : '' }}?">@csrf<button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Segna pagato</button></form>
                 @endif
             </td>
+            <td><span class="ef-badge {{ $order->isCancelled() ? 'ef-badge--warn' : (($order->status ?? 'ricevuto') === 'ricevuto' ? '' : 'ef-badge--ok') }}">{{ $order->statusLabel() }}</span>
+                @if ($order->tracking_number)<br><span class="ef-muted ef-small">{{ $order->tracking_number }}</span>@endif</td>
             <td>@if ($order->isInvoiceExported())<span class="ef-muted">esportato il {{ $order->invoice_exported_at->format('d/m') }}</span>@else<span class="ef-muted">da esportare</span>@endif</td>
         </tr>
     @endforeach
     </tbody>
 </table></div>
+{{ $orders->links('vendor.pagination.ef') }}
 @endif
 @endsection

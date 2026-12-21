@@ -134,8 +134,13 @@ Fatto e coperto da test (66 test):
   `/manager/guadagni-master` (*Produzione → Guadagni del Master*) e Panoramica: **solo superadmin e admin**. Dettagli e
   interpretazioni da confermare in `docs/05` e `docs/10`. Nessuna modifica al database.
 
+- **ordini come negozio online** (21/12): catalogo unico `/ordini/nuovo`, carrello in sessione (`OrderCart`), cassa con
+  consegna strutturata e riepilogo, un ordine per tipo con lo stesso `cart_ref`, stati di spedizione, Riordina, filtri manager,
+  protezione dai doppi invii, Stripe Checkout spento senza `STRIPE_SECRET`. Dettagli in `docs/04` e `docs/06`.
+  SQL per cPanel: `database/sql/2026_12_21_ordini_carrello.sql`.
+
 Non ancora fatto (i pulsanti portano a una pagina "in preparazione"):
-pagamento con carta (Stripe), invio contratto, segnalazioni, materiali e FAQ,
+invio contratto, segnalazioni, materiali e FAQ,
 assistente, dati Sharers, Fidelity Card, inviti a fatturare in PDF, compensi del capoarea,
 agente diverso per Optima e per gli altri prodotti,
 supplemento SIM Optima oltre le 40 nel piano compensi.

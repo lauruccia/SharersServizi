@@ -412,3 +412,145 @@ a.cr-notice:hover,a.cr-notice:focus-visible{border-color:var(--cr-accent)}
 .cr-dot{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:.78rem;font-weight:700;line-height:1;cursor:help}
 .cr-dot--ok{background:#16382b;color:#8ce4ac;box-shadow:inset 0 0 0 1px #245c45}
 .cr-dot--no{background:#3a1d24;color:#ff8f99;box-shadow:inset 0 0 0 1px #6b2f38}
+
+/* ===== Negozio ordini (21/12/2026): catalogo, carrello, cassa, conferma. Pensato prima per il telefono. ===== */
+.ef-small{font-size:.84rem}
+.ef-btn--block{display:block;width:100%}
+.ef-btn:disabled{opacity:.55;cursor:not-allowed}
+.ef-shop{max-width:1120px}
+.ef-shop h1{margin-bottom:.25em}
+.ef-shop__head{margin-bottom:14px}
+.ef-shop__dealer{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:14px 18px;margin-bottom:14px}
+.ef-shop__dealer .ef-input{flex:1 1 260px;max-width:420px}
+.ef-shop__dealer .ef-muted{flex:1 1 100%;font-size:.82rem}
+.ef-shop__cats{display:flex;gap:8px;overflow-x:auto;padding:10px 0;margin:0 0 6px;background:var(--cr-bg);scrollbar-width:none}
+.ef-shop__cats::-webkit-scrollbar{display:none}
+.ef-shop__cats a{flex:0 0 auto;padding:9px 16px;border:1px solid var(--line);border-radius:999px;background:var(--cr-surface);color:var(--ink);text-decoration:none;font-weight:600;font-size:.9rem}
+.ef-shop__cats a:hover{border-color:var(--cr-accent)}
+.ef-shop__cats b{display:inline-block;min-width:20px;margin-left:4px;padding:0 6px;border-radius:999px;background:var(--cr-accent);color:var(--cr-btntext);font-size:.75rem;text-align:center}
+.ef-shop__sec{scroll-margin-top:64px;margin:18px 0 26px}
+.ef-shop__sec>h2{font-size:1.25rem;margin-bottom:10px}
+.ef-prod{background:var(--cr-surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin-bottom:12px}
+.ef-prod h3{margin:0;font-size:1.05rem}
+.ef-prod p{margin:6px 0 10px}
+.ef-prod__head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.ef-prod__out{color:var(--cr-accent);font-weight:600;font-variant-numeric:tabular-nums}
+.ef-prod__price{font-size:1.15rem;font-weight:700;color:var(--ink)}
+.ef-prod--promo{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:start}
+.ef-prod__photo{width:96px;height:96px;border-radius:10px;background:var(--soft);overflow:hidden}
+.ef-prod__photo img{width:100%;height:100%;object-fit:cover;display:block}
+.ef-prod [data-clock]{color:var(--warn);font-variant-numeric:tabular-nums}
+
+/* Scelte a "pillole" (taglio plafond, pacchetti): radio veri, grandi da toccare */
+.ef-picks{display:flex;flex-wrap:wrap;gap:8px}
+.ef-pick{position:relative;cursor:pointer}
+.ef-pick input{position:absolute;opacity:0;width:1px;height:1px}
+.ef-pick span{display:flex;flex-direction:column;align-items:center;justify-content:center;min-width:78px;min-height:46px;padding:7px 12px;border:1px solid var(--line);border-radius:10px;background:#0f1c25;color:var(--ink);font-weight:600;font-size:.95rem;line-height:1.2;transition:border-color .12s,background .12s}
+.ef-pick small{font-weight:500;font-size:.72rem;color:var(--muted);white-space:nowrap}
+.ef-pick small i{font-style:normal}
+.ef-pick:hover span{border-color:#3a5260}
+.ef-pick input:checked+span{background:var(--cr-active);border-color:var(--cr-accent);box-shadow:0 0 0 1px var(--cr-accent) inset}
+.ef-pick input:checked+span small{color:var(--cr-accent-2)}
+.ef-pick input:focus-visible+span{outline:2px solid var(--cr-accent);outline-offset:2px}
+
+/* Quantità con − e + */
+.ef-stepper{display:inline-flex;align-items:stretch;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0f1c25}
+.ef-stepper__btn{width:52px;min-height:48px;border:0;background:var(--cr-raise);color:var(--ink);font-size:1.5rem;line-height:1;cursor:pointer}
+.ef-stepper__btn:hover{background:var(--cr-active);color:var(--cr-accent)}
+.cr-theme .ef-stepper__input{width:84px;border:0;border-radius:0;text-align:center;font-size:1.1rem;font-weight:600;-moz-appearance:textfield;appearance:textfield}
+.ef-stepper__input::-webkit-outer-spin-button,.ef-stepper__input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.ef-free-row{display:grid;grid-template-columns:90px 1fr 110px;gap:8px;margin-top:8px}
+
+/* Barra del carrello: resta in fondo allo schermo mentre si scorre il catalogo o la cassa */
+.ef-cartbar{position:sticky;bottom:12px;z-index:30;display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px;padding:12px 14px 12px 18px;background:rgba(21,35,45,.97);border:1px solid #2f4a57;border-radius:14px;box-shadow:0 12px 34px rgba(0,0,0,.45);backdrop-filter:blur(6px)}
+.ef-cartbar__sum{display:flex;flex-direction:column;line-height:1.25;min-width:0}
+.ef-cartbar__sum span{font-size:.82rem;color:var(--muted)}
+.ef-cartbar__sum strong{font-size:1.35rem;color:var(--ink);font-variant-numeric:tabular-nums}
+.ef-cartbar__sum small{font-size:.74rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ef-cartbar .ef-btn{flex:0 0 auto;padding:13px 22px}
+.ef-cartbar--checkout{display:none}
+
+/* Cassa e pagina dell'ordine */
+.ef-co-steps{list-style:none;display:flex;gap:6px;padding:0;margin:8px 0 18px;counter-reset:st}
+.ef-co-steps li{flex:1;counter-increment:st;padding:8px 10px;border-top:3px solid var(--line);color:var(--muted);font-size:.82rem;font-weight:600}
+.ef-co-steps li::before{content:counter(st) ". "}
+.ef-co-steps li.is-done{border-color:var(--green);color:var(--ink2)}
+.ef-co-steps li.is-on{border-color:var(--cr-accent);color:var(--ink)}
+.ef-co-steps--track li::before{content:"○ "}
+.ef-co-steps--track li.is-done::before{content:"✓ ";color:var(--green)}
+.ef-checkout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:18px;align-items:start}
+.ef-checkout__side{position:sticky;top:12px;display:flex;flex-direction:column;gap:12px}
+.ef-co-box{margin-bottom:12px}
+.ef-checkout__side .ef-co-box{margin-bottom:0}
+.ef-co-box h2{font-size:1.08rem;margin:0 0 10px}
+.ef-co-grid{display:grid;grid-template-columns:110px 1fr 80px;gap:10px}
+.ef-co-sumhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.ef-co-sumhead h2,.ef-co-sumhead h1{margin:0}
+.ef-co-part{font-size:.9rem;margin:14px 0 4px;color:var(--cr-accent)}
+.ef-co-total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:14px 0 12px;padding-top:12px;border-top:1px solid var(--line)}
+.ef-co-total strong{font-size:1.5rem;font-variant-numeric:tabular-nums}
+.ef-lines,.cr-theme .ef-card ul.ef-lines{list-style:none;margin:0;padding:0}
+.ef-lines li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--soft)}
+.ef-lines__what small{display:block;color:var(--muted);font-size:.8rem}
+.ef-lines__amount{white-space:nowrap;font-variant-numeric:tabular-nums}
+.ef-lines__ship{color:var(--ink2);font-size:.9rem}
+.ef-lines__total{font-weight:700;border-bottom:0!important}
+.ef-pay{display:grid;gap:8px}
+.ef-pay__opt{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;cursor:pointer;background:#0f1c25}
+.ef-pay__opt input{margin-top:4px;accent-color:var(--cr-accent);width:18px;height:18px}
+.ef-pay__opt small{display:block;color:var(--muted);font-size:.82rem;margin-top:2px}
+.ef-pay__opt:has(input:checked){border-color:var(--cr-accent);background:var(--cr-active)}
+.ef-done{display:flex;gap:14px;align-items:flex-start;border-left:3px solid var(--green);margin-bottom:16px}
+.ef-done h2{margin:0 0 4px;font-size:1.2rem}
+.ef-done p{margin:0}
+.ef-done__icon{flex:0 0 40px;height:40px;border-radius:50%;background:#16382b;color:#8ce4ac;display:flex;align-items:center;justify-content:center;font-size:1.3rem;font-weight:700}
+.ef-paybox{border-left:3px solid var(--warn)}
+.ef-paybox__data{display:grid;gap:8px;margin:0 0 10px}
+.ef-paybox__data div{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center}
+.ef-paybox__data dt{color:var(--muted);font-size:.85rem}
+.ef-paybox__data dd{margin:0;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ef-paybox code,.ef-co-box code{font-size:.95rem;letter-spacing:.02em;word-break:break-all;color:var(--ink)}
+.ef-manage{margin-top:12px;border-top:1px dashed var(--line);padding-top:10px}
+.ef-manage summary{cursor:pointer;color:var(--cr-accent);font-weight:600}
+.ef-manage__form{margin-top:10px}
+.ef-manage .ef-co-grid{grid-template-columns:150px 1fr 1fr}
+@media (max-width:560px){.ef-manage .ef-co-grid{grid-template-columns:1fr}}
+
+/* Elenco ordini a schede */
+.ef-orders{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.ef-orders__item{display:flex;justify-content:space-between;gap:12px;padding:14px 16px;background:var(--cr-surface);border:1px solid var(--line);border-radius:var(--radius);color:var(--ink);text-decoration:none}
+.ef-orders__item:hover{border-color:var(--cr-accent)}
+.ef-orders__main,.ef-orders__side{display:flex;flex-direction:column;gap:3px}
+.ef-orders__side{align-items:flex-end;text-align:right}
+.ef-filters{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-end;padding:14px 16px;margin-bottom:14px}
+.ef-filters .ef-field{margin:0;flex:1 1 150px}
+.ef-filters__go{display:flex;gap:10px;align-items:center;padding-bottom:4px}
+.ef-bottomnav a{position:relative}
+.ef-bottomnav__badge{position:absolute;top:4px;left:calc(50% + 6px);min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--magenta);color:#fff;font-size:.68rem;line-height:18px;text-align:center}
+
+@media (max-width:1000px){
+  .ef-checkout{grid-template-columns:1fr}
+  .ef-checkout__side{position:static}
+}
+@media (max-width:860px){
+  .ef-area--bottomnav .ef-cartbar{bottom:calc(74px + env(safe-area-inset-bottom))}
+  .ef-cartbar--checkout{display:flex}
+  .ef-co-desk{display:none}
+  .ef-checkout--cassa .ef-checkout__side{order:-1}
+}
+@media (max-width:560px){
+  .ef-prod{padding:14px}
+  .ef-prod--promo{grid-template-columns:64px 1fr;gap:10px}
+  .ef-prod__photo{width:64px;height:64px}
+  .ef-pick span{min-width:0;flex:1}
+  .ef-pick small i{display:none}
+  .ef-picks{display:grid;grid-template-columns:repeat(3,1fr)}
+  .ef-stepper{display:flex;width:100%}
+  .cr-theme .ef-stepper__input{flex:1;width:auto}
+  .ef-co-grid{grid-template-columns:90px 1fr 64px;gap:8px}
+  .ef-free-row{grid-template-columns:64px 1fr 84px}
+  .ef-paybox__data div{grid-template-columns:1fr}
+  .ef-cartbar{padding:10px 10px 10px 14px}
+  .ef-cartbar .ef-btn{padding:13px 16px}
+  .ef-co-steps li{font-size:.72rem;padding:6px 4px}
+}

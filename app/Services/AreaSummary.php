@@ -37,7 +37,7 @@ class AreaSummary
             'today' => $today,
             'todayTotals' => $this->report->totals($today),
             'updatedAt' => self::lastImportAt(),
-            'unpaidOrders' => Order::query()->visibleTo($user)->where('payment_status', '!=', 'pagato')->count(),
+            'unpaidOrders' => Order::query()->visibleTo($user)->where('payment_status', '!=', 'pagato')->notCancelled()->count(),
         ];
     }
 

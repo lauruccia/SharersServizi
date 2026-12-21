@@ -1,27 +1,52 @@
 @extends('layouts.area')
 @section('title', 'Ordini')
 
+@php
+    $euro = fn ($v) => number_format((float) $v, 2, ',', '.').' €';
+@endphp
+
 @section('content')
-<p><a class="ef-link" href="{{ route(auth()->user()->homeRoute()) }}">← Torna all'area riservata</a></p>
-<h1>Ordini</h1>
-<p>{{ ['agent' => 'Gli ordini dei dealer del tuo portafoglio.', 'capoarea' => 'Gli ordini dei dealer dei tuoi agenti.'][auth()->user()->role] ?? 'Gli ordini del tuo negozio.' }}</p>
-@if ($orders->isEmpty())
-    <div class="ef-empty">Ancora nessun ordine.</div>
-@else
-<div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
-    <thead><tr><th>Data</th><th>Ordine</th>@if (auth()->user()->role !== 'dealer')<th>Dealer</th>@endif<th>Tipo</th><th>Totale</th><th>Pagamento</th></tr></thead>
-    <tbody>
-    @foreach ($orders as $order)
-        <tr>
-            <td>{{ $order->order_date->format('d/m/Y') }}</td>
-            <td><a class="ef-link" href="{{ route('orders.show', $order) }}">{{ $order->number }}</a></td>
-            @if (auth()->user()->role !== 'dealer')<td>{{ $order->business_name }}</td>@endif
-            <td>{{ $order->typeLabel() }}</td>
-            <td>{{ number_format($order->total, 2, ',', '.') }} €</td>
-            <td>@if ($order->isPaid())<span class="ef-badge ef-badge--ok">pagato</span>@else<span class="ef-badge ef-badge--warn">in attesa</span>@endif</td>
-        </tr>
-    @endforeach
-    </tbody>
-</table></div>
-@endif
+<div class="ef-shop">
+    <div class="ef-co-sumhead">
+        <h1>Ordini</h1>
+        @if ($canOrder)<a class="ef-btn" href="{{ route('orders.shop') }}">Nuovo ordine</a>@endif
+    </div>
+    <p class="ef-muted">{{ ['agent' => 'Gli ordini dei dealer del tuo portafoglio.', 'capoarea' => 'Gli ordini dei dealer dei tuoi agenti.'][auth()->user()->role] ?? 'Gli ordini del tuo negozio.' }}</p>
+
+    <nav class="ef-tabs" aria-label="Filtra gli ordini">
+        <a class="ef-tab" href="{{ route('orders.index') }}" @if (! $filter) aria-current="page" @endif>Tutti</a>
+        <a class="ef-tab" href="{{ route('orders.index', ['vista' => 'da-pagare']) }}" @if ($filter === 'da-pagare') aria-current="page" @endif>Da pagare</a>
+        <a class="ef-tab" href="{{ route('orders.index', ['vista' => 'in-viaggio']) }}" @if ($filter === 'in-viaggio') aria-current="page" @endif>In viaggio</a>
+    </nav>
+
+    @if ($groups->isEmpty())
+        <div class="ef-empty">{{ $filter ? 'Nessun ordine in questa vista.' : 'Ancora nessun ordine.' }}@if ($canOrder && ! $filter) <a class="ef-link" href="{{ route('orders.shop') }}">Fai il primo ordine →</a>@endif</div>
+    @else
+        <ul class="ef-orders">
+            @foreach ($groups as $ref => $group)
+                @php
+                    $first = $group->first();
+                    $live = $group->reject->isCancelled();
+                    $paid = $live->isNotEmpty() && $live->every->isPaid();
+                    $status = $live->isEmpty() ? 'Annullato' : ($live->every(fn ($o) => $o->status === 'consegnato') ? 'Consegnato' : ($live->contains(fn ($o) => in_array($o->status, ['spedito', 'consegnato'], true)) ? 'Spedito' : 'Ricevuto'));
+                    $pieces = $group->flatMap->items->sum('quantity');
+                @endphp
+                <li>
+                    <a class="ef-orders__item" href="{{ route('orders.group', $ref) }}">
+                        <span class="ef-orders__main">
+                            <strong>{{ $ref }}</strong>
+                            <span class="ef-muted">{{ $first->order_date->format('d/m/Y') }}@if (auth()->user()->role !== 'dealer') · {{ $first->business_name }}@endif</span>
+                            <span class="ef-small">{{ $group->map->typeLabel()->unique()->implode(' + ') }} · {{ $pieces }} {{ $pieces === 1 ? 'pezzo' : 'pezzi' }}</span>
+                        </span>
+                        <span class="ef-orders__side">
+                            <strong>{{ $euro($live->sum(fn ($o) => (float) $o->total)) }}</strong>
+                            <span class="ef-badge {{ $paid ? 'ef-badge--ok' : 'ef-badge--warn' }}">{{ $paid ? 'pagato' : ($live->isEmpty() ? 'annullato' : 'da pagare') }}</span>
+                            <span class="ef-muted ef-small">{{ $status }}</span>
+                        </span>
+                    </a>
+                </li>
+            @endforeach
+        </ul>
+    @endif
+</div>
 @endsection

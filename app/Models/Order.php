@@ -27,6 +27,9 @@ class Order extends Model
             'paid_at' => 'datetime',
             'invoice_exported_at' => 'datetime',
             'emailed_at' => 'datetime',
+            'shipped_at' => 'datetime',
+            'delivered_at' => 'datetime',
+            'cancelled_at' => 'datetime',
             'shipping_cost' => 'decimal:2',
             'total' => 'decimal:2',
         ];
@@ -50,6 +53,47 @@ class Order extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function statusChanger(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'status_changed_by');
+    }
+
+    /** Riferimento del carrello: più ordini (uno per tipo) inviati insieme. Gli ordini di prima del 21/12 sono soli. */
+    public function groupRef(): string
+    {
+        return $this->cart_ref ?: (string) $this->number;
+    }
+
+    /** Gli ordini dello stesso carrello (per gli ordini di prima del 21/12: solo l'ordine stesso). */
+    public function scopeInGroup(Builder $query, string $ref): Builder
+    {
+        return $query->where(fn ($q) => $q->where('cart_ref', $ref)->orWhere(fn ($q) => $q->whereNull('cart_ref')->where('number', $ref)));
+    }
+
+    /** Gli ordini annullati non contano in fatturazione, margini e "da pagare". */
+    public function scopeNotCancelled(Builder $query): Builder
+    {
+        return $query->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'annullato'));
+    }
+
+    public function isCancelled(): bool
+    {
+        return $this->status === 'annullato';
+    }
+
+    public function statusLabel(): string
+    {
+        return config('effepi.order_statuses')[$this->status ?? 'ricevuto'] ?? 'Ricevuto';
+    }
+
+    /** Indirizzo di consegna su una riga: via, CAP, città e provincia (gli ordini di prima avevano solo la via). */
+    public function fullAddress(): string
+    {
+        $city = trim(implode(' ', array_filter([$this->delivery_zip, $this->delivery_city, $this->delivery_province ? '('.$this->delivery_province.')' : null])));
+
+        return implode(', ', array_filter([$this->delivery_address, $city]));
     }
 
     public function typeLabel(): string

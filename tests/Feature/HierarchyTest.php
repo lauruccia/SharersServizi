@@ -102,10 +102,12 @@ class HierarchyTest extends TestCase
         $foreign = Order::query()->where('number', 'ORD-a3')->first();
         $this->actingAs($this->headUser)->get('/ordini/'.$foreign->id)->assertForbidden();
         $this->actingAs($this->agents['a1'][0])->get('/ordini/'.$foreign->id)->assertForbidden();
-        $this->actingAs($this->otherHeadUser)->get('/ordini/'.$foreign->id)->assertOk();
+        $this->actingAs($this->otherHeadUser)->get('/ordini/'.$foreign->id)->assertRedirect(route('orders.group', 'ORD-a3').'#ord-'.$foreign->id);
+        $this->actingAs($this->otherHeadUser)->get(route('orders.group', 'ORD-a3'))->assertOk()->assertSee('ORD-a3');
+        $this->actingAs($this->headUser)->get(route('orders.group', 'ORD-a3'))->assertForbidden();
         // Il capoarea vede l'ordine di un dealer sotto di lui.
         $own = Order::query()->where('number', 'ORD-a2')->first();
-        $this->actingAs($this->headUser)->get('/ordini/'.$own->id)->assertOk();
+        $this->actingAs($this->headUser)->get(route('orders.group', 'ORD-a2'))->assertOk()->assertDontSee('Riordina');
     }
 
     public function test_area_head_is_read_only_and_stays_out_of_other_areas(): void
@@ -114,6 +116,8 @@ class HierarchyTest extends TestCase
         $this->actingAs($this->headUser)->get('/agente')->assertForbidden();
         $this->actingAs($this->headUser)->get('/dealer')->assertForbidden();
         $this->actingAs($this->headUser)->get('/ordini/nuovo/optima')->assertForbidden();
+        $this->actingAs($this->headUser)->get('/ordini/nuovo')->assertForbidden();
+        $this->actingAs($this->headUser)->post('/ordini/cassa', [])->assertForbidden();
         $this->actingAs($this->agents['a1'][0])->get('/capoarea')->assertForbidden();
         $this->actingAs($this->admin)->get('/capoarea')->assertForbidden();
     }

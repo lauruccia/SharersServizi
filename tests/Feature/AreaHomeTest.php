@@ -90,7 +90,7 @@ class AreaHomeTest extends TestCase
             ->assertSee('42,00 €')
             ->assertDontSee('Negozio a2')
             ->assertDontSee('Negozio a3')
-            ->assertSee(route('orders.create', ['slug' => 'optima', 'dealer' => $this->dealers['a1'][1]->id]), false);
+            ->assertSee(route('orders.shop', ['dealer' => $this->dealers['a1'][1]->id]), false);
 
         // a2 non ha contratti: il suo dealer risulta fermo e i compensi sono zero.
         $this->actingAs($this->agents['a2'][0])->get(route('agent.area'))
@@ -113,8 +113,10 @@ class AreaHomeTest extends TestCase
         $foreign = $this->dealers['a3'][1];
 
         $this->actingAs($agent)->get(route('orders.create', ['slug' => 'optima', 'dealer' => $mine->id]))
-            ->assertOk()->assertSee('value="Negozio a1"', false);
-        $this->actingAs($agent)->get(route('orders.create', ['slug' => 'optima', 'dealer' => $foreign->id]))
+            ->assertRedirect(route('orders.shop', ['dealer' => $mine->id]).'#optima');
+        $this->actingAs($agent)->get(route('orders.shop', ['dealer' => $mine->id]))
+            ->assertOk()->assertSee('value="'.$mine->id.'" selected', false);
+        $this->actingAs($agent)->get(route('orders.shop', ['dealer' => $foreign->id]))
             ->assertOk()->assertDontSee('Negozio a3');
     }
 

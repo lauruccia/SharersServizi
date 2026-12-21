@@ -24,7 +24,7 @@ class OtherOperatorsReport
         $empty = ['pieces' => 0, 'amount' => 0, 'cost' => 0, 'agent_margin' => 0, 'orders' => 0];
         $out = ['totals' => $empty, 'brands' => [], 'dealers' => [], 'agents' => []];
 
-        $orders = Order::query()->visibleTo($user)->where('type', 'altri_operatori')
+        $orders = Order::query()->visibleTo($user)->where('type', 'altri_operatori')->notCancelled()
             ->whereDate('order_date', '>=', $from->toDateString())->whereDate('order_date', '<=', $to->toDateString())
             ->with(['items', 'dealer', 'agent.user'])->get();
 

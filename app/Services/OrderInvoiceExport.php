@@ -40,6 +40,7 @@ class OrderInvoiceExport
     {
         return Order::query()
             ->with(['items', 'dealer', 'agent.user'])
+            ->notCancelled() // gli ordini annullati non si fatturano
             ->whereDate('order_date', '>=', $filters['from']->toDateString())
             ->whereDate('order_date', '<=', $filters['to']->toDateString())
             ->when($filters['only_new'] ?? false, fn ($q) => $q->whereNull('invoice_exported_at'))
