@@ -35,6 +35,7 @@
 @endforeach
 @empty($areaHead)
 <div class="ef-order-line"><span>SIM altri operatori (ordini del mese)</span><strong>{{ $eur($res['other_operators'] ?? 0) }}</strong></div>
+<div class="ef-order-line"><span>Acquisti Sharers dei tuoi dealer ({{ \App\Services\SharersReport::rateLabel() }} dell'imponibile)</span><strong>{{ $eur($res['sharers'] ?? 0) }}</strong></div>
 @endempty
 <div class="ef-order-line"><span>Totale del mese (imponibile)</span><strong class="ef-kpi--good">{{ $eur($res['total']) }}</strong></div>
 @isset($agent)

@@ -6,13 +6,16 @@ use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BillingInviteController;
 use App\Http\Controllers\ContestController;
+use App\Http\Controllers\ContractRequestController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Manager\AgentPlanController;
 use App\Http\Controllers\Manager\AreaHeadPlanController;
 use App\Http\Controllers\Manager\BillingInviteSendController;
 use App\Http\Controllers\Manager\CompensationOperatorController;
 use App\Http\Controllers\Manager\ContentController;
+use App\Http\Controllers\Manager\ContractRequestController as ManagerContractController;
 use App\Http\Controllers\Manager\DashboardController;
+use App\Http\Controllers\Manager\DataImportController;
 use App\Http\Controllers\Manager\DirectoryController;
 use App\Http\Controllers\Manager\GoogleController;
 use App\Http\Controllers\Manager\ImpersonationController;
@@ -30,6 +33,7 @@ use App\Http\Controllers\Manager\ProductionRowController;
 use App\Http\Controllers\Manager\PromoController;
 use App\Http\Controllers\Manager\RegistryController as ManagerRegistryController;
 use App\Http\Controllers\Manager\RequestController;
+use App\Http\Controllers\Manager\ReversalController;
 use App\Http\Controllers\Manager\TargetController;
 use App\Http\Controllers\Manager\TicketController as ManagerTicketController;
 use App\Http\Controllers\MaterialController;
@@ -40,6 +44,7 @@ use App\Http\Controllers\RegistrationController;
 use App\Http\Controllers\RegistryController;
 use App\Http\Controllers\TicketController;
 use App\Http\Controllers\TierProgressController;
+use App\Services\DataFileImporter;
 use Illuminate\Support\Facades\Route;
 
 // --- Sito pubblico ---------------------------------------------------------
@@ -140,6 +145,19 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/segnalazioni', [TicketController::class, 'store'])->middleware('throttle:10,10')->name('tickets.store');
     });
 
+    // Comparatore bollette del cliente (pagina unica), quando nel .env non c'è un altro indirizzo.
+    Route::get('/comparatore-bollette', fn () => response()->file(resource_path('tools/comparatore-bollette.html'), ['Content-Type' => 'text/html; charset=UTF-8']))->name('tools.comparatore');
+
+    // Invio documenti per contratti: il dealer manda la pratica, il back office la lavora (sotto /manager).
+    Route::get('/documenti-contratti/file/{file}', [ContractRequestController::class, 'file'])->whereNumber('file')->middleware('role:dealer,admin,superadmin')->name('contracts.file');
+    Route::middleware('role:dealer')->group(function () {
+        Route::get('/documenti-contratti', [ContractRequestController::class, 'index'])->name('contracts.index');
+        Route::get('/documenti-contratti/nuovo', [ContractRequestController::class, 'create'])->name('contracts.create');
+        Route::post('/documenti-contratti', [ContractRequestController::class, 'store'])->middleware('throttle:20,10')->name('contracts.store');
+        Route::get('/documenti-contratti/{contract}', [ContractRequestController::class, 'show'])->whereNumber('contract')->name('contracts.show');
+        Route::post('/documenti-contratti/{contract}/documenti', [ContractRequestController::class, 'addFiles'])->whereNumber('contract')->middleware('throttle:20,10')->name('contracts.files');
+    });
+
     // Produzione, compensi ed extra gare: ognuno vede i dealer che stanno sotto di lui.
     Route::middleware('role:dealer,agent,capoarea,admin,superadmin')->group(function () {
         Route::get('/produzione', [ProductionController::class, 'index'])->name('production.index');
@@ -218,6 +236,26 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/fatture', [MasterInvoiceController::class, 'index'])->name('invoices');
         Route::post('/fatture', [MasterInvoiceController::class, 'store'])->middleware('throttle:10,10')->name('invoices.store');
         Route::post('/fatture/{import}/elimina', [MasterInvoiceController::class, 'destroy'])->whereNumber('import')->name('invoices.destroy');
+        Route::get('/storni', [ReversalController::class, 'index'])->name('reversals');
+        Route::get('/documenti-contratti', [ManagerContractController::class, 'index'])->name('contracts');
+        Route::get('/documenti-contratti/{contract}', [ManagerContractController::class, 'show'])->whereNumber('contract')->name('contracts.show');
+        Route::post('/documenti-contratti/{contract}', [ManagerContractController::class, 'update'])->whereNumber('contract')->name('contracts.update');
+        Route::post('/documenti-contratti/{contract}/cancella-documenti', [ManagerContractController::class, 'purge'])->whereNumber('contract')->name('contracts.purge');
+
+        // Dati di Sharers e Fidelity Card (22/12/2026): file con scelta delle colonne o inserimento a mano.
+        Route::prefix('dati')->name('data')->group(function () {
+            Route::get('/{area}', [DataImportController::class, 'index'])->whereIn('area', array_keys(DataImportController::AREAS));
+            Route::post('/{area}/abbina', [DataImportController::class, 'match'])->whereIn('area', array_keys(DataImportController::AREAS))->name('.match');
+            Route::post('/file/{kind}', [DataImportController::class, 'upload'])->whereIn('kind', array_keys(DataFileImporter::KINDS))->middleware('throttle:20,10')->name('.upload');
+            Route::get('/file/{kind}/colonne', [DataImportController::class, 'mapping'])->whereIn('kind', array_keys(DataFileImporter::KINDS))->name('.mapping');
+            Route::post('/file/{kind}/importa', [DataImportController::class, 'import'])->whereIn('kind', array_keys(DataFileImporter::KINDS))->name('.import');
+            Route::post('/caricamenti/{import}/elimina', [DataImportController::class, 'destroy'])->whereNumber('import')->name('.destroy');
+            Route::post('/sharers/acquisti', [DataImportController::class, 'storePurchase'])->name('.purchase');
+            Route::post('/sharers/acquisti/{purchase}/elimina', [DataImportController::class, 'destroyPurchase'])->whereNumber('purchase')->name('.purchase.destroy');
+            Route::post('/sharers/rivenditori', [DataImportController::class, 'reseller'])->name('.reseller');
+            Route::post('/fidelity/carte', [DataImportController::class, 'storeCard'])->name('.card');
+            Route::post('/fidelity/punti', [DataImportController::class, 'storeMovement'])->name('.movement');
+        });
         Route::get('/guadagni-master', [MasterEarningsController::class, 'index'])->name('master-earnings');
         Route::get('/guadagni-master/piano', [MasterEarningsController::class, 'plan'])->name('master-plan');
         Route::post('/guadagni-master/piano', [MasterEarningsController::class, 'update'])->name('master-plan.update');

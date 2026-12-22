@@ -70,7 +70,9 @@ suo agente. Il blocco va applicato dal server, non solo nascondendo il pulsante.
 | Nuovo ordine | gestioneordini@sharers.it + copia all'email cliente | sistema |
 | Nuova anagrafica dealer (con allegati) | affiliazioni@effepimaster.it | sistema |
 | Segnalazione dealer | backoffice@effepimaster.it | sistema |
-| Invio contratto al back office | backoffice@ (da confermare) | sistema |
+| Ordine pagato (bonifico segnato o carta) | gestioneordini@sharers.it | sistema |
+| Documenti per un contratto (solo avviso, senza dati del cliente) | backoffice@effepimaster.it | sistema |
+| Pratica aggiornata dal back office | dealer | sistema |
 
 Caselle da creare sul dominio: info@, backoffice@, affiliazioni@ (più eventuale noreply@).
 Sul dominio vanno configurati SPF e DKIM, altrimenti le email finiscono in spam.

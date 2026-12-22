@@ -265,15 +265,14 @@ class ClientRequestsTest extends TestCase
             ->assertSee('Iliad')->assertSee('625,00 €')->assertSee('400,00 €')->assertSee('100,00 €'); // costo 50 × 8, margine 50 × 2
         $this->actingAs($this->admin)->get(route('manager.dashboard', ['scheda' => 'promo']))->assertOk();
 
-        // Punti Fidelity Card nascosta: niente scheda, e l'indirizzo diretto torna su Optima.
-        $this->actingAs($this->admin)->get(route('manager.dashboard'))->assertDontSee('Punti Fidelity Card')->assertSee('scheda=sharers', false);
-        $this->actingAs($this->admin)->get(route('manager.dashboard', ['scheda' => 'fidelity']))->assertOk()->assertSee('Target totale del Master');
-
-        // Riattivarle è solo una riga di configurazione.
-        config(['effepi.hidden_dashboard_tabs' => []]);
+        // Tutte le schede sono visibili (22/12/2026).
         foreach (['sharers', 'fidelity'] as $tab) {
-            $this->actingAs($this->admin)->get(route('manager.dashboard', ['scheda' => $tab]))->assertOk()->assertSee('Punti Fidelity Card');
+            $this->actingAs($this->admin)->get(route('manager.dashboard', ['scheda' => $tab]))->assertOk()->assertSee('Punti Fidelity Card')->assertDontSee('Target totale del Master');
         }
+
+        // Nasconderne una è solo una riga di configurazione: niente scheda, e l'indirizzo diretto torna su Optima.
+        config(['effepi.hidden_dashboard_tabs' => ['fidelity']]);
+        $this->actingAs($this->admin)->get(route('manager.dashboard', ['scheda' => 'fidelity']))->assertOk()->assertSee('Target totale del Master')->assertDontSee('Punti Fidelity Card');
     }
 
     public function test_agent_billing_regime_is_saved(): void

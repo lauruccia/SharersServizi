@@ -26,7 +26,7 @@
         <div class="ef-empty">Nessun dealer trovato.</div>
     @else
     <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap">
-        <thead><tr><th>Negozio</th><th>Codice</th><th>Area · ambassador</th><th class="cr-col-dot" title="Verde: può entrare · Rosso: senza accesso o sospeso">Accesso</th><th class="cr-col-dot" title="Store online Sharers: clicca per segnarlo o toglierlo">Store</th><th>Anagrafica</th><th>Agente di riferimento</th><th></th></tr></thead>
+        <thead><tr><th>Negozio</th><th>Codice</th><th>Area · ambassador</th><th class="cr-col-dot" title="Verde: può entrare · Rosso: senza accesso o sospeso">Accesso</th><th class="cr-col-dot" title="Store online Sharers: clicca per segnarlo o toglierlo">Store</th><th>Anagrafica</th><th>Agente Optima · altri prodotti</th><th></th></tr></thead>
         <tbody>
         @foreach ($items as $dealer)
             <tr>
@@ -49,10 +49,11 @@
                 <td class="ef-col-anag">@if ($dealer->registryState() === 'completa')<span class="ef-badge ef-badge--ok">completa</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Modifica dati</a>@elseif ($dealer->registryState() === 'in_verifica')<a class="ef-badge" href="{{ route('manager.registries') }}">da verificare</a>@else<span class="ef-badge ef-badge--warn">da completare</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Completa dati</a>@endif</td>
                 <td>
                     <form class="ef-actions cr-assign" method="post" action="{{ route('manager.network.assign', $dealer) }}">@csrf
-                        <select class="ef-input ef-input--small cr-agent-select" name="agent_id" aria-label="Agente di {{ $dealer->business_name }}">
+                        <select class="ef-input ef-input--small cr-agent-select" name="agent_id" aria-label="Agente Optima di {{ $dealer->business_name }}">
                             <option value="">Nessuno</option>
                             @foreach ($agents as $agent)<option value="{{ $agent->id }}" @selected($dealer->agent_id === $agent->id)>{{ $agent->user->name }}</option>@endforeach
                         </select>
+                        @include('manager.partials.products-agent-select', ['dealer' => $dealer, 'class' => 'ef-input--small cr-agent-select'])
                         <button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Salva</button>
                     </form>
                 </td>

@@ -59,6 +59,8 @@ return [
         'anagrafica' => 'Anagrafica dealer',
         'accesso' => 'Accesso e password',
         'offerte' => 'Offerte e prezzi',
+        'optima' => 'Optima',
+        'fidelity' => 'Fidelity Card',
         'altro' => 'Altro',
     ],
 
@@ -129,9 +131,12 @@ return [
     // Caricamenti dell'anagrafica dealer (kilobyte).
     'upload_max_kb' => 8192,
 
-    // Schede della Panoramica admin nascoste finché mancano i dati (decisione di Laura, 15/12/2026; Sharers riattivato il 22/12/2026).
-    // Per riattivarle basta togliere la chiave da qui: il codice delle schede è rimasto.
-    'hidden_dashboard_tabs' => ['fidelity'],
+    // Schede della Panoramica admin nascoste: Sharers e Punti Fidelity Card sono di nuovo visibili dal 22/12/2026.
+    // Per nasconderne una basta scrivere qui la sua chiave (es. 'fidelity').
+    'hidden_dashboard_tabs' => [],
+
+    // Sharers: percentuale dell'imponibile (trasporto escluso) degli acquisti del dealer riconosciuta al suo agente.
+    'sharers' => ['agent_rate' => 1],
 
     // Servizi nascosti a dealer, agenti, capoarea e nella home pubblica (decisione di Laura, 16/12/2026;
     // Sharers di nuovo visibile dal 22/12/2026, con i link a sharers.it e alla gestione degli store):

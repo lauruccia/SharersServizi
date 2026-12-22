@@ -17,6 +17,8 @@ use RuntimeException;
  */
 class StripeCheckout
 {
+    public function __construct(private readonly OrderPaidNotifier $notifier = new OrderPaidNotifier) {}
+
     private const API = 'https://api.stripe.com/v1/';
 
     public function enabled(): bool
@@ -75,16 +77,19 @@ class StripeCheckout
         if ($orders->isEmpty() || $orders->sum(fn (Order $o) => $this->cents($o->total)) !== (int) ($session['amount_total'] ?? -1)) {
             return 0;
         }
-        $marked = 0;
+        $marked = collect();
         foreach ($orders as $order) {
-            if (! $order->isPaid()) {
-                $order->update(['payment_status' => 'pagato', 'paid_at' => now(), 'payment_method' => 'carta']);
+            // Il ritorno dalla pagina di Stripe e il webhook possono arrivare insieme: chi segna per primo avvisa, l'altro no.
+            $first = Order::query()->whereKey($order->id)->where('payment_status', '!=', 'pagato')
+                ->update(['payment_status' => 'pagato', 'paid_at' => now(), 'payment_method' => 'carta']);
+            if ($first) {
                 ActivityLog::record('order.paid_card', $order, ['stripe_session' => $session['id']]);
-                $marked++;
+                $marked->push($order->refresh());
             }
         }
+        $this->notifier->send($marked);
 
-        return $marked;
+        return $marked->count();
     }
 
     /** Firma del webhook (intestazione Stripe-Signature: t=...,v1=...), tolleranza 5 minuti. */

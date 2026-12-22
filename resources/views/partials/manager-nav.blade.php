@@ -5,6 +5,7 @@
         'manager.requests' => \App\Models\RegistrationRequest::query()->where('status', \App\Models\RegistrationRequest::PENDING)->count(),
         'manager.registries' => \App\Models\Dealer::query()->whereNotNull('registry_submitted_at')->whereNull('registry_completed_at')->count(),
         'manager.orders' => \App\Models\Order::query()->where('payment_status', '!=', 'pagato')->notCancelled()->count(),
+        'manager.contracts' => \App\Models\ContractRequest::query()->where('status', 'ricevuta')->count(),
         'manager.tickets' => \App\Models\Ticket::query()->where('status', \App\Models\Ticket::OPEN)->count(),
     ];
     $groups = [
@@ -17,6 +18,8 @@
             ['Ordini', 'manager.orders', 'manager.orders*|orders.group'],
             ['Nuovo ordine per un dealer', 'orders.shop', 'orders.shop|orders.checkout'],
             ['Promo Dedicate', 'manager.promos', 'manager.promos*'],
+            ['Dati Sharers', 'manager.data', 'manager.data*', ['area' => 'sharers']],
+            ['Dati Fidelity Card', 'manager.data', 'manager.data*', ['area' => 'fidelity']],
         ]],
         ['Produzione', [
             ['Produzione', 'production.index', 'production.*'],
@@ -24,6 +27,7 @@
             ['Avanzamento scaglioni', 'progress.index', 'progress.*'],
             ['Import ReportDealer', 'manager.production.import', 'manager.production.*'],
             ['Fatture Optima', 'manager.invoices', 'manager.invoices*'],
+            ['Storni', 'manager.reversals', 'manager.reversals'],
             ['Inviti a fatturare ai dealer', 'manager.billing-invites', 'manager.billing-invites*'],
             ['Inviti Optima ai dealer', 'manager.optima-invites', 'manager.optima-invites*'],
             ['Gare', 'contests.index', 'contests.*'],
@@ -38,6 +42,7 @@
             ['Target', 'manager.targets', 'manager.targets*'],
         ]],
         ['Supporto', [
+            ['Documenti per contratti', 'manager.contracts', 'manager.contracts*'],
             ['Segnalazioni', 'manager.tickets', 'manager.tickets*|tickets.*'],
             ['Materiali e FAQ', 'manager.content', 'manager.content*'],
             ['Google Calendar', 'manager.google', 'manager.google*'],
@@ -60,8 +65,14 @@
     <details class="ef-dd @if ($on) ef-dd--on @endif" @if ($on) open @endif>
         <summary>@include('partials.nav-icon', ['i' => $groupIcons[$title] ?? 'list'])<span>{{ $title }}</span>@if ($groupBadge)<span class="ef-count" aria-label="{{ $groupBadge }} da fare">{{ $groupBadge }}</span>@endif</summary>
         <div class="ef-dd__menu">
-            @foreach ($items as [$label, $route, $pattern])
-                <a href="{{ route($route) }}" @if (request()->routeIs(...explode('|', $pattern))) aria-current="page" @endif>{{ $label }}@if ($badges[$route] ?? 0)<span class="ef-count">{{ $badges[$route] }}</span>@endif</a>
+            @foreach ($items as $item)
+                @php
+                    [$label, $route, $pattern] = $item;
+                    $params = $item[3] ?? [];
+                    // Due voci sulla stessa pagina (Sharers e Fidelity): conta anche il parametro.
+                    $here = request()->routeIs(...explode('|', $pattern)) && (! $params || request()->route('area') === $params['area'] || str_starts_with((string) request()->route('kind'), $params['area']));
+                @endphp
+                <a href="{{ route($route, $params) }}" @if ($here) aria-current="page" @endif>{{ $label }}@if ($badges[$route] ?? 0)<span class="ef-count">{{ $badges[$route] }}</span>@endif</a>
             @endforeach
         </div>
     </details>

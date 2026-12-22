@@ -4,7 +4,8 @@
 @section('content')
 <p><a class="ef-link" href="{{ route(auth()->user()->homeRoute()) }}">← Torna all'area riservata</a></p>
 <h1>Segnalazioni</h1>
-<p><a class="ef-btn" href="{{ route('tickets.create') }}">Nuova segnalazione</a></p>
+<p class="ef-actions"><a class="ef-btn" href="{{ route('tickets.create') }}">Nuova segnalazione</a>
+@if (auth()->user()->role === 'dealer')<a class="ef-btn ef-btn--ghost" href="{{ route('contracts.index') }}">Invio documenti per contratti</a>@endif</p>
 @if ($tickets->isEmpty())
     <div class="ef-empty">Non hai ancora aperto segnalazioni.</div>
 @else

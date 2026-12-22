@@ -17,8 +17,10 @@
     $firstContest = $runningContests->first();
     $simTarget = $nextTier ? $nextTier['current'] + $nextTier['missing'] : null;
     $actions = [];
-    if ($canOrder) $actions[] = ['Ordina adesso', route('orders.shop'), null, false];
+    // Ordine chiesto dal cliente (21/12/2026): Optimaster, comparatore, ordina.
     $actions[] = ['Vai a Optimaster', config('effepi.links.optimaster'), 'ghost', true];
+    $actions[] = ['Comparatore bollette', \App\Support\Links::comparatore(), 'ghost', true];
+    if ($canOrder) $actions[] = ['Ordina adesso', route('orders.shop'), null, false];
 @endphp
 @include('partials.cr-welcome', ['eyebrow' => 'Dealer · '.$dealer->business_name, 'name' => $dealer->contact_name ?: $dealer->business_name, 'actions' => $actions])
 @include('partials.promo-strip', ['route' => 'dealer.area'])
@@ -85,7 +87,7 @@
             @endif
             <div class="cr-quick">
                 <a class="ef-btn ef-btn--ghost ef-btn--small" href="{{ route('orders.index') }}">I tuoi ordini</a>
-                <a class="ef-btn ef-btn--ghost ef-btn--small" href="{{ config('effepi.links.comparatore') }}" target="_blank" rel="noopener">Comparatore bollette</a>
+                <a class="ef-btn ef-btn--ghost ef-btn--small" href="{{ route('contracts.create') }}">Invio documenti per contratti</a>
             </div>
         </section>
 
@@ -106,10 +108,17 @@
             @foreach ($runningContests->take(2) as $c)
                 <a class="cr-notice" href="{{ route('contests.index') }}"><b>Gara: {{ $c->name }}</b>Fino al {{ $c->ends_on->format('d/m/Y') }}.<br><span class="cr-go">Vedi la classifica →</span></a>
             @endforeach
-            <div class="cr-notice"><b>Il tuo agente</b>
+            @php
+                $otherAgent = $dealer->agentForProducts();
+            @endphp
+            <div class="cr-notice"><b>{{ $otherAgent && $dealer->agent && $otherAgent->isNot($dealer->agent) ? 'I tuoi agenti' : 'Il tuo agente' }}</b>
                 @if ($dealer->agent)
-                    <strong>{{ $dealer->agent->user->name }}</strong> è il tuo agente di riferimento.
-                @else
+                    @include('partials.agent-contact', ['agent' => $dealer->agent, 'role' => $dealer->sameAgentForAll() ? null : 'per Optima'])
+                @endif
+                @if ($otherAgent && ! $dealer->sameAgentForAll())
+                    @include('partials.agent-contact', ['agent' => $otherAgent, 'role' => 'per gli altri prodotti'])
+                @endif
+                @if (! $dealer->agent && ! $otherAgent)
                     Il back office ti assegnerà presto un agente di riferimento.
                 @endif
                 <br><a class="cr-go ef-link" href="{{ route('appointments.index') }}">Prenota una call con Effepi →</a>

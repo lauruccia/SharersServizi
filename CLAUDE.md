@@ -92,8 +92,8 @@ Fatto e coperto da test (66 test):
   fasce per prodotto, bonus, premio trimestrale) con vista nell'area agente; regime di fatturazione sull'agente (`BillingCalculator`
   per gli inviti); listino SIM altri operatori a 5 operatori con minimo 50; il back office può ordinare per un dealer; telefono
   obbligatorio nel «Nuovo capoarea». SQL per cPanel: `database/sql/2026_12_11_target_fatture_agenti.sql`.
-  Scheda Fidelity Card in attesa dei dati del cliente. Sharers visibile dal 22/12/2026 con i link a sharers.it e sharers.it/admin
-  (gestione store dei negozi), `effepi.links`; `dealers.has_sharers_store` (spunta in Rete) decide chi vede «Gestisci il tuo store»; iscritti, ordini e acquisti Sharers ancora da collegare.
+  Sharers visibile dal 22/12/2026 con i link a sharers.it e sharers.it/admin
+  (gestione store dei negozi), `effepi.links`; `dealers.has_sharers_store` (spunta in Rete) decide chi vede «Gestisci il tuo store».
 
 - **piani compensi componibili** (16/12): un solo modello per dealer Optima, dealer altri operatori e agenti
   (`PayPlan` → `PayPlanItem` voci con servizi, clienti, codici offerta, portabilità, unità, gruppo di conteggio, scaglione
@@ -151,10 +151,22 @@ Fatto e coperto da test (66 test):
   tutte le regioni; allegati dell'anagrafica conservati quando un campo è sbagliato (`RegistryDrafts`, archivio privato, 24 ore).
   Nessuna modifica al database.
 
-Non ancora fatto (i pulsanti portano a una pagina "in preparazione"):
-invio contratto, segnalazioni, materiali e FAQ,
-assistente, dati Sharers, Fidelity Card, inviti a fatturare in PDF, compensi del capoarea,
-agente diverso per Optima e per gli altri prodotti,
+- **richieste del cliente** (22/12, cartella Drive "EFFEPI MASTER"):
+  - home del dealer con telefono dell'agente e *Vai a Optimaster – Comparatore bollette – Ordina adesso*; il comparatore è la pagina
+    del cliente (`resources/tools/comparatore-bollette.html`), se nel `.env` non c'è `EFFEPI_LINK_COMPARATORE` (`App\Support\Links`);
+  - segnalazioni anche su Optima e Fidelity Card, con filtro per tipo;
+  - ordine pagato (segnato a mano o con Stripe): email a `effepi.mail.orders` (`OrderPaidNotifier`) e avviso "Da preparare e spedire";
+  - agente degli altri prodotti: `dealers.products_agent_mode` (same/none/other) + `products_agent_id`; `Dealer::agentForOrder($type)` decide
+    l'agente dell'ordine. Produzione, target e compensi Optima restano su `agent_id`;
+  - *Invio documenti per contratti*: `ContractRequest` (IBAN cifrato, file in archivio privato, li vedono solo il dealer e il back office,
+    cancellabili a pratica chiusa), `CustomerCall` per la chiamata QCC dopo 48 ore lavorative; l'email è solo un avviso senza dati del cliente;
+  - *Produzione → Storni*: righe negative di fatture Optima e inviti ai dealer (`ReversalReport`), due conti che non si sommano;
+  - Panoramica Optima con filtri per produzione, regione e agente (valgono per la parte "Il periodo");
+  - Sharers e Fidelity Card: dati da file con scelta delle colonne (`DataFileImporter`) o a mano, *Vendite → Dati Sharers / Dati Fidelity Card*;
+    1% dell'imponibile Sharers all'agente degli altri prodotti (`SharersReport`, `effepi.sharers.agent_rate`), nei compensi e nell'invito.
+  SQL per cPanel: `database/sql/2026_12_22_richieste_cliente.sql`.
+
+Non ancora fatto: collegamento automatico con sharers.it (iscritti e acquisti si caricano da file), invito a fatturare del capoarea,
 supplemento SIM Optima oltre le 40 nel piano compensi.
 Dove mancano i dati le aree mostrano "—".
 

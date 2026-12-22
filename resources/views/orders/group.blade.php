@@ -33,6 +33,9 @@
         @if ($orders->count() > 1) · {{ $orders->count() }} parti @endif
     </p>
 
+    @if ($otherParts > 0)
+        <div class="ef-alert">Vedi solo i prodotti che segui tu: {{ $otherParts === 1 ? 'un\'altra parte' : 'altre '.$otherParts.' parti' }} di questo ordine {{ $otherParts === 1 ? 'è seguita' : 'sono seguite' }} da un altro agente. L'importo qui sotto è solo delle tue parti.</div>
+    @endif
     @if ($allCancelled)
         <div class="ef-alert ef-alert--error">Ordine annullato{{ $first->cancel_reason ? ': '.$first->cancel_reason : '' }}.</div>
     @else
@@ -115,7 +118,7 @@
             <section class="ef-card ef-co-box">
                 <h2>Consegna</h2>
                 <p>@if ($first->delivery_contact){{ $first->delivery_contact }}<br>@endif{{ $first->fullAddress() }}@if ($first->delivery_phone)<br>Tel. {{ $first->delivery_phone }}@endif</p>
-                <p class="ef-muted ef-small">Pagamento: {{ $first->paymentLabel() }} · agente {{ $first->agent_name ?? '—' }}</p>
+                <p class="ef-muted ef-small">Pagamento: {{ $first->paymentLabel() }} · agente {{ $orders->pluck('agent_name')->filter()->unique()->implode(', ') ?: '—' }}</p>
                 @if ($first->notes)<p class="ef-small"><span class="ef-label">Note</span><br>{{ $first->notes }}</p>@endif
             </section>
             @if ($back)

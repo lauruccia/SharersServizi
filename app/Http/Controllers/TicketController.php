@@ -48,7 +48,8 @@ class TicketController extends Controller
         ]);
 
         $dealer = $user->role === User::ROLE_DEALER ? $user->dealer : $portfolio->firstWhere('id', (int) ($data['dealer_id'] ?? 0));
-        $agentId = $user->role === User::ROLE_AGENT ? $user->agent?->id : $dealer?->agent_id;
+        $agentId = $user->role === User::ROLE_AGENT ? $user->agent?->id
+            : ($data['category'] === 'fidelity' ? $dealer?->productsAgentId() : $dealer?->agent_id);
 
         $ticket = DB::transaction(function () use ($user, $data, $dealer, $agentId) {
             $ticket = Ticket::query()->create([
@@ -105,7 +106,7 @@ class TicketController extends Controller
     private function portfolio(User $user)
     {
         if ($user->role === User::ROLE_AGENT) {
-            return $user->agent?->dealers()->orderBy('business_name')->get() ?? collect();
+            return Dealer::query()->followedBy($user->agent)->orderBy('business_name')->get();
         }
         if ($user->role === User::ROLE_DEALER) {
             return Dealer::query()->whereKey($user->dealer?->id)->get();

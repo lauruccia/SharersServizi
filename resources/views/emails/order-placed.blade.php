@@ -7,7 +7,7 @@
 <p>Ragione sociale: <strong>{{ $order->business_name }}</strong><br>
 Consegna: @if ($order->delivery_contact){{ $order->delivery_contact }}, @endif{{ $order->fullAddress() }}@if ($order->delivery_phone) · tel. {{ $order->delivery_phone }}@endif<br>
 Email cliente: {{ $order->customer_email }}<br>
-Agente: {{ $order->agent_name ?? '—' }}</p>
+Agente: {{ $orders->pluck('agent_name')->filter()->unique()->implode(', ') ?: '—' }}</p>
 @foreach ($orders as $part)
 <p style="margin:18px 0 6px"><strong>{{ $part->typeLabel() }} {{ $part->number }}</strong>@if ($part->goods_type) · {{ $part->goods_type }}@endif</p>
 <table style="width:100%;border-collapse:collapse;font-size:14px">

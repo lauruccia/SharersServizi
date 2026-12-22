@@ -40,6 +40,9 @@ class BillingInvite
         if ($res['other_operators'] ?? 0) {
             $lines[] = ['label' => 'Margine SIM altri operatori', 'detail' => 'ordini del mese', 'cents' => $res['other_operators']];
         }
+        if ($res['sharers'] ?? 0) {
+            $lines[] = ['label' => 'Acquisti Sharers dei dealer', 'detail' => SharersReport::rateLabel().' dell\'imponibile', 'cents' => $res['sharers']];
+        }
 
         return $this->finish($lines, $agent->billing_regime);
     }

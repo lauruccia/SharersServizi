@@ -1,0 +1,840 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Comparatore Super Casa Smart</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+/* Layout: colonna unica di card per servizio (formato dell'utente), risultati in fondo con riepilogo prima del dettaglio */
+:root{
+  --bg:#f2f3f6; --card:#ffffff; --fg:#1b2440; --muted:#5d667a; --line:#dde1e9; --soft:#f3f4f7;
+  --navy:#1d2f5c; --navy-fg:#ffffff;
+  --luce:#7cb53a; --luce-ink:#4f8a17;
+  --gas:#0ea5e0; --gas-ink:#0b7fb0;
+  --sim:#f07b22; --sim-ink:#c35a0a; --sim-soft:#fff3e9;
+  --net:#e2007a; --net-ink:#c0006a;
+  --serv:#1d2f5c; --serv-ink:#1d2f5c; --serv-soft:#e8ecf4;
+  --pay:#4a5163; --pay-ink:#3a4050;
+  --btn:#7e57c2; --btn-fg:#ffffff;
+  --good:#23803d; --good-soft:#e7f5ea; --bad:#c62828; --bad-soft:#fdecec;
+  --info-soft:#f1f8e8; --info-line:#cfe6b3;
+  --save-bg:#1f8a3b;
+  --warn-bg:#fff8e1; --warn-line:#f1dc9c; --warn-edge:#e0a400; --warn-fg:#6b4a00;
+  --ag:#c88a00; --ag-ink:#8a5c00; --ag-bg:#fffbea; --ag-line:#f0dd9e; --ag-note:#fff6c8; --ag-txt:#5c4300;
+  --priv-bg:#f1f8ec; --priv-ink:#3f7d1c; --priv-btn:#4a8a2e; --priv-line:#d6eccb;
+  --biz-bg:#edf4fc; --biz-ink:#2160a8; --biz-btn:#2a6db5; --biz-line:#cfe1f5;
+  --cond-bg:#eef7f6; --cond-ink:#17766c; --cond-btn:#1f8a7e; --cond-line:#cce8e4;
+  --font:"Nunito",ui-rounded,"Segoe UI",system-ui,-apple-system,sans-serif;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11141c; --card:#1a1f2c; --fg:#e8ebf3; --muted:#9ea6b8; --line:#2c3345; --soft:#222838;
+  --navy:#24386e; --luce-ink:#9bd35c; --gas-ink:#4cc3f0; --sim-ink:#ff9a4d; --sim-soft:#2e2219;
+  --net-ink:#ff5cad; --serv-ink:#9fb4e8; --serv-soft:#232b40; --pay-ink:#b9bfcc;
+  --good:#5cc97a; --good-soft:#17301f; --bad:#ff7b7b; --bad-soft:#3a1b1b;
+  --info-soft:#1c2618; --info-line:#36502a;
+  --save-bg:#1d7334;
+  --priv-bg:#18241a; --priv-ink:#9bd35c; --priv-line:#2b3f26; --biz-bg:#162132; --biz-ink:#8cbcf0; --biz-line:#253a56;
+  --ag-ink:#f0c45a; --ag-bg:#24200f; --ag-line:#4d4219; --ag-note:#2e2810; --ag-txt:#f2dc9c;
+  --cond-bg:#15231f; --cond-ink:#6fd3c4; --cond-line:#23413b;
+  --warn-bg:#2d2610; --warn-line:#5a4a1a; --warn-fg:#f2d48a; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11141c; --card:#1a1f2c; --fg:#e8ebf3; --muted:#9ea6b8; --line:#2c3345; --soft:#222838;
+  --navy:#24386e; --luce-ink:#9bd35c; --gas-ink:#4cc3f0; --sim-ink:#ff9a4d; --sim-soft:#2e2219;
+  --net-ink:#ff5cad; --serv-ink:#9fb4e8; --serv-soft:#232b40; --pay-ink:#b9bfcc;
+  --good:#5cc97a; --good-soft:#17301f; --bad:#ff7b7b; --bad-soft:#3a1b1b;
+  --info-soft:#1c2618; --info-line:#36502a;
+  --save-bg:#1d7334;
+  --priv-bg:#18241a; --priv-ink:#9bd35c; --priv-line:#2b3f26; --biz-bg:#162132; --biz-ink:#8cbcf0; --biz-line:#253a56;
+  --ag-ink:#f0c45a; --ag-bg:#24200f; --ag-line:#4d4219; --ag-note:#2e2810; --ag-txt:#f2dc9c;
+  --cond-bg:#15231f; --cond-ink:#6fd3c4; --cond-line:#23413b;
+  --warn-bg:#2d2610; --warn-line:#5a4a1a; --warn-fg:#f2d48a; color-scheme:dark}
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{background:var(--bg);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.45}
+.wrap{max-width:760px;margin:0 auto;padding-inline:16px;padding-block:20px 48px;display:flex;flex-direction:column;gap:18px}
+h1,h2,h3{text-wrap:balance;margin:0}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--btn);outline-offset:2px}
+
+.agev{background:var(--ag-bg)}
+.ag-box{border:1px solid var(--ag-line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--ag-bg)}
+.ag-eb{color:var(--ag-ink)}
+.ag-hint{font-weight:400;color:var(--muted)}
+.ag-row{display:flex;gap:10px}
+.ag-row input{flex:1;min-width:0;border:1px solid var(--ag-line);background:var(--card);border-radius:8px;padding:11px 12px}
+.ag-row input:focus{border-color:var(--ag)}
+.ag-btn{background:var(--ag);color:#fff;border:0;border-radius:8px;padding:0 18px;font-weight:800;cursor:pointer}
+.ag-btn:hover{filter:brightness(1.07)}
+.ag-small{color:var(--muted);font-size:.8rem}
+.ag-res{margin:0;border-radius:8px;padding:9px 12px;font-size:.88rem;font-weight:600}
+.ag-res.yes{background:var(--good-soft);color:var(--good)}
+.ag-res.no{background:var(--bad-soft);color:var(--bad)}
+.ag-res.unk{background:var(--soft);color:var(--muted)}
+.ag-note{background:var(--ag-note);border:1px solid var(--ag-line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px;font-size:.88rem;color:var(--ag-txt)}
+.ag-note p{margin:0}
+.view{display:flex;flex-direction:column;gap:18px}
+.legend{display:flex;justify-content:center;flex-wrap:wrap;gap:18px;font-size:.85rem;font-weight:700;color:var(--muted)}
+.legend span{display:flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:50%;display:inline-block}
+.lead{margin:0;text-align:center;color:var(--muted);font-size:1.02rem;line-height:1.6}
+.lead strong{color:var(--fg)}
+.choose{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+@media (max-width:720px){.choose{grid-template-columns:1fr}}
+.choose .pick{padding:18px}
+.pick{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform .12s,box-shadow .12s;background:var(--p-bg);border:1px solid var(--p-line);border-top:4px solid var(--p-btn);border-radius:14px;padding:22px;display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0}
+.p-ico{width:48px;height:48px;border-radius:12px;background:var(--p-line);color:var(--p-ink);display:grid;place-items:center}
+.p-eb{color:var(--p-ink);margin-top:4px}
+.pick h2{font-size:1.3rem;color:var(--fg)}
+.combos{list-style:none;margin:4px 0 8px;padding:0;display:flex;flex-direction:column;gap:6px}
+.combos li{background:var(--card);border-radius:6px;padding:5px 10px;font-size:.84rem;color:var(--p-ink)}
+.pick:hover,.pick:active{box-shadow:0 4px 14px rgba(20,30,60,.12);transform:translateY(-1px)}
+button,[data-go]{touch-action:manipulation}
+.p-go{background:var(--p-btn);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:800;cursor:pointer}
+.p-go:hover{filter:brightness(1.08)}
+.validity{background:var(--card);border-radius:14px;padding:22px 18px;display:flex;flex-direction:column;gap:6px;box-shadow:0 1px 2px rgba(20,30,60,.06)}
+.validity > h2{text-align:center;text-transform:uppercase;letter-spacing:.06em;font-size:1rem;color:var(--serv-ink)}
+.v-sub{margin:0 0 10px;text-align:center;color:var(--muted);font-size:.88rem}
+.v-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:560px){.v-grid{grid-template-columns:1fr}}
+.v-item{display:flex;gap:10px;align-items:flex-start;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px}
+.v-badge{flex:none;width:28px;height:28px;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font-size:.72rem;font-weight:800}
+.v-item h3{font-size:.95rem}
+.v-item p{margin:2px 0 0;font-size:.84rem;color:var(--muted)}
+.disclaimer{margin:0 auto;max-width:78ch;text-align:center;font-size:.72rem;line-height:1.55;color:var(--muted)}
+.back{align-self:flex-start;background:transparent;border:0;color:var(--muted);font-weight:700;cursor:pointer;padding:4px 0}
+.back:hover{color:var(--fg);text-decoration:underline}
+.hero{background:var(--navy);color:var(--navy-fg);border-radius:14px;padding:22px 18px;text-align:center;display:flex;flex-direction:column;gap:6px}
+.hero h1{font-size:1.45rem;font-weight:800}
+.hero .sub{margin:0;opacity:.82;font-size:.88rem}
+.hero .valid{margin:0;font-weight:700;font-size:.92rem}
+
+.example{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px dashed var(--line);border-radius:12px;padding:10px 14px;font-size:.9rem;color:var(--muted)}
+.example strong{color:var(--fg)}
+.ghost{background:transparent;border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700}
+.ghost:hover{background:var(--soft)}
+
+.card{background:var(--card);border-radius:14px;border-top:3px solid var(--acc);padding:18px;display:flex;flex-direction:column;gap:14px;box-shadow:0 1px 2px rgba(20,30,60,.06)}
+.sec-title{display:flex;align-items:center;gap:10px;font-size:1.12rem;font-weight:800;color:var(--acc-ink)}
+.sec-title small{font-weight:400;color:var(--muted);font-size:.8rem}
+.num{flex:none;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font-size:.95rem}
+
+.modes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.modes.six{grid-template-columns:repeat(6,1fr)}
+.modes.two{grid-template-columns:repeat(2,1fr)}
+.modes.five{grid-template-columns:repeat(5,1fr)}
+.lcount,.b1head{display:flex;flex-direction:column;gap:8px}
+.xbills{display:flex;flex-direction:column;gap:12px}
+.xbill{border-left:4px solid var(--acc)}
+.act-box{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;background:var(--cond-bg);border:2px solid var(--cond-btn);border-radius:14px;padding:16px 18px}
+.act-box p{margin:0}
+.act-main{display:flex;flex-direction:column}
+.act-k{font-size:.78rem;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--cond-ink)}
+.act-big{font-size:2rem;font-weight:800;color:var(--cond-ink);font-variant-numeric:tabular-nums;line-height:1.1}
+.act-side{flex:1;min-width:200px;display:flex;flex-direction:column;gap:4px;font-size:.92rem}
+.act-note{color:var(--muted);font-size:.82rem}
+@media (max-width:420px){.modes.two{grid-template-columns:1fr}}
+.modes button{border:1px solid var(--line);background:var(--soft);border-radius:8px;padding:10px 6px;cursor:pointer;color:var(--muted);font-weight:600;min-width:0}
+.modes button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:800}
+@media (max-width:520px){.modes.six{grid-template-columns:repeat(3,1fr)}}
+
+details summary{list-style:none;cursor:pointer}
+details summary::-webkit-details-marker{display:none}
+.trend{border:1px solid var(--line);border-radius:12px}
+.trend summary{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;gap:10px}
+.trend summary span{display:flex;flex-direction:column}
+.trend summary small{color:var(--muted)}
+.chev{transition:transform .2s;font-size:.8rem}
+details[open] > summary .chev{transform:rotate(90deg)}
+.bars{display:flex;align-items:flex-end;gap:4px;height:170px;padding:8px 14px 12px}
+.bcol{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:3px}
+.bcol .v{font-size:.66rem;font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.bcol .b{width:100%;max-width:34px;background:var(--line);border-radius:4px 4px 0 0}
+.bcol.on .b{background:var(--acc)}
+.bcol.on .v{color:var(--fg);font-weight:800}
+.bcol .m{font-size:.7rem;color:var(--muted)}
+
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:520px){.grid2{grid-template-columns:1fr}}
+.field{display:flex;flex-direction:column;gap:4px;min-width:0}
+.lbl{font-weight:700;font-size:.88rem}
+.field small{color:var(--muted);font-size:.78rem;margin-top:-2px}
+.field input,.field select{width:100%;border:1px solid var(--line);background:var(--card);border-radius:8px;padding:11px 12px;font-variant-numeric:tabular-nums}
+.field input:focus,.field select:focus{border-color:var(--acc)}
+
+.bill{background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.eyebrow{margin:0;font-size:.74rem;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--muted)}
+.help summary{color:var(--acc-ink);font-weight:700;text-decoration:underline;font-size:.88rem}
+.help p{margin:6px 0 0;font-size:.85rem;color:var(--muted);max-width:62ch}
+.info{margin:0;background:var(--info-soft);border:1px solid var(--info-line);border-radius:10px;padding:10px 12px;font-size:.82rem;color:var(--muted)}
+
+.promo{display:flex;gap:12px;align-items:flex-start;background:var(--sim-soft);border-radius:12px;border-left:4px solid var(--sim);padding:14px}
+.promo .ico{flex:none;width:38px;height:38px;border-radius:50%;background:var(--sim);display:grid;place-items:center}
+.promo p{margin:0;font-size:.88rem}
+.promo .eyebrow{color:var(--sim-ink)}
+.promo h3{font-size:1rem;margin:2px 0 4px}
+.pill{display:inline-block;margin-top:8px;font-size:.75rem;font-weight:800;border-radius:999px;padding:3px 10px;background:var(--line);color:var(--muted)}
+.pill.ok{background:var(--good-soft);color:var(--good)}
+
+.serv{display:flex;flex-direction:column;gap:8px}
+.srow{display:grid;grid-template-columns:44px 1fr 1fr;gap:8px;align-items:stretch}
+.srow .si{border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;color:var(--serv-ink)}
+.srow .sn,.srow .sp{background:var(--serv-soft);border-radius:8px;padding:10px 12px;font-size:.88rem;display:flex;flex-direction:column;justify-content:center}
+.srow .sn{font-style:italic}
+.srow .sp{text-align:center}
+@media (max-width:520px){.srow{grid-template-columns:40px 1fr}.srow .sp{grid-column:2;text-align:left}}
+
+.pay summary{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.pay summary{border-radius:10px;padding:4px}
+.pay summary:hover .sec-title{text-decoration:underline}
+.pay-body{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+.pay-box{background:var(--soft);border:1px solid var(--line);border-left:4px solid var(--pay);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.pay-box h3{font-size:1rem}
+.pay-box h4{margin:4px 0 0;font-size:.88rem}
+.pay-box p{margin:0;font-size:.9rem}
+.pay-box ul{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px;font-size:.9rem}
+.ok-txt{color:var(--luce-ink)}
+.no-txt{color:var(--bad)}
+.dtab-wrap{overflow-x:auto;border-radius:10px;border:1px solid var(--line)}
+.dtab{min-width:0;font-size:.88rem;background:var(--card)}
+.dtab thead th{background:var(--pay);color:#fff;text-transform:none;letter-spacing:0;font-size:.88rem;font-weight:800}
+.dtab td:last-child{font-weight:800}
+.dep-calc{border:1px dashed var(--line);border-radius:10px;padding:14px;display:flex;flex-direction:column;gap:10px;background:var(--card)}
+.dep-t{font-weight:800}
+.dep-r{font-size:.92rem;color:var(--muted)}
+.dep-r strong{color:var(--fg);font-size:1.1rem}
+
+.calc{background:var(--btn);color:var(--btn-fg);border:0;border-radius:10px;padding:15px;font-weight:800;font-size:1.02rem;cursor:pointer}
+.calc:hover{filter:brightness(1.07)}
+
+.results{--acc:var(--btn);--acc-ink:var(--btn)}
+.total{background:var(--navy);color:var(--navy-fg);border-radius:12px;padding:16px 18px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+.total .big{font-size:1.9rem;font-weight:800;font-variant-numeric:tabular-nums}
+.total p{margin:0}
+.total .sm{opacity:.85;font-size:.88rem}
+.hero-save{background:var(--save-bg);color:#fff;border-radius:14px;padding:20px 18px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:6px}
+.hero-save.neg{background:var(--bad)}
+.hero-save p{margin:0}
+.hs-k{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:800;opacity:.9}
+.hs-big{font-size:clamp(2rem,8vw,2.8rem);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.hs-big span{font-size:1rem;font-weight:700;opacity:.9}
+.hs-sub{font-size:.95rem}
+.sv-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:6px}
+.sv-chip{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:4px 12px;font-size:.82rem;font-weight:700;font-variant-numeric:tabular-nums}
+.sv-chip.neg{background:rgba(0,0,0,.18)}
+.save-pill{display:inline-block;background:var(--good-soft);color:var(--good);font-weight:800;border-radius:6px;padding:2px 8px}
+.save-pill.neg{background:var(--bad-soft);color:var(--bad)}
+.res-svc{display:flex;flex-direction:column;gap:14px;background:var(--soft);border:1px solid var(--line);border-radius:14px;padding:16px}
+.res-svc h3{font-size:1rem;color:var(--ink)}
+.res-svc h3 small{font-weight:400;color:var(--muted);font-size:.82rem}
+.chooser{border:1px dashed var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--card)}
+.ch-t{margin:0;font-weight:800}
+.ch-s{margin:0;font-size:.82rem;color:var(--muted);max-width:75ch}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:560px){.duo{grid-template-columns:1fr}}
+.side{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:6px;min-width:0}
+.side.new{border:2px solid var(--btn)}
+.kicker{margin:0;font-size:.78rem;color:var(--muted)}
+.side h4{margin:0;font-size:1rem}
+.price{margin:4px 0;font-size:1.7rem;font-weight:800;color:var(--sim-ink);font-variant-numeric:tabular-nums}
+.badge{align-self:flex-start;background:var(--btn);color:#fff;font-weight:800;font-size:.8rem;border-radius:6px;padding:3px 10px}
+.badge.off{background:var(--line);color:var(--muted)}
+.save{margin:2px 0 0;font-size:1.05rem;font-weight:800;background:var(--good-soft);border-radius:8px;padding:8px 12px;align-self:stretch;font-variant-numeric:tabular-nums}
+.save.neg{background:var(--bad-soft)}
+.side dl{margin:6px 0 0;border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:7px}
+.ln{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:.86rem}
+.ln dt{color:var(--muted);min-width:0}
+.ln dd{margin:0;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;white-space:nowrap}
+.ln.tot{border-top:1px solid var(--line);padding-top:9px;font-weight:800}
+.ln.tot dt{color:var(--fg)}
+.meta{margin:0;color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.offers{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
+.offer{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;align-items:flex-start;gap:5px;background:var(--soft);text-align:left;cursor:pointer;min-width:0}
+.offer:hover{border-color:var(--sim)}
+.offer.sel{border:2px solid var(--sim);background:var(--sim-soft)}
+.chip{font-size:.72rem;font-weight:800;color:#fff;border-radius:999px;padding:2px 10px}
+.chip.navy{background:var(--navy)}
+.chip.green{background:#3f7d1c}
+.chip.rec{background:var(--btn)}
+.fix-warn{background:var(--warn-bg);border:1px solid var(--warn-line);border-left:4px solid var(--warn-edge);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:4px;font-size:.86rem;color:var(--warn-fg)}
+.fix-warn p{margin:0}
+.fw-t{font-weight:800}
+.fix-modal{position:fixed;inset:0;z-index:50;background:rgba(10,15,30,.55);display:flex;align-items:center;justify-content:center;padding:16px}
+.fm-box{background:var(--card);color:var(--fg);border-radius:16px;border-top:6px solid var(--warn-edge);max-width:440px;width:100%;padding:22px 20px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 50px rgba(0,0,0,.3)}
+.fm-box p{margin:0;font-size:.95rem}
+.fm-box h2{font-size:1.2rem}
+.fm-k{font-size:.75rem!important;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--warn-fg)}
+.fm-note{color:var(--muted);font-size:.85rem!important}
+.fm-ok{margin-top:6px;background:var(--btn);color:#fff;border:0;border-radius:10px;padding:13px;font-weight:800;font-size:1rem;cursor:pointer}
+.o-name{font-weight:800}
+.o-rule{font-size:.78rem;color:var(--muted)}
+.o-cost{font-size:1.25rem;font-weight:800;color:var(--sim-ink);font-variant-numeric:tabular-nums;margin-top:4px}
+.o-cost small{font-size:.75rem;font-weight:400;color:var(--muted)}
+.o-desc{font-size:.78rem;color:var(--muted)}
+.pos{color:var(--good)} .neg{color:var(--bad)}
+.cmp{margin:0;font-size:.9rem}
+
+.tbl-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;min-width:560px;font-size:.88rem}
+th,td{padding:10px 12px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;vertical-align:top}
+th:first-child,td:first-child{text-align:left}
+thead th{background:var(--soft);font-size:.74rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+tbody tr:last-child td{border-bottom:0}
+tfoot td{font-weight:800;background:var(--soft);border-bottom:0;border-top:2px solid var(--line)}
+td small{display:block;color:var(--muted);font-weight:400;font-size:.76rem}
+.empty{margin:0;color:var(--muted)}
+.foot{margin:0;font-size:.8rem;color:var(--muted);max-width:70ch}
+@media (prefers-reduced-motion:reduce){.chev{transition:none}html{scroll-behavior:auto}}
+</style>
+
+<div class="wrap">
+  <header class="hero">
+    <h1>Comparatore Bollette Super Casa Smart</h1>
+    <p class="sub" id="hero-sub">Privati, Business e Condomini · Energia + Telecomunicazioni</p>
+    <p class="valid">Offerta valida dal 9 dicembre 2026</p>
+  </header>
+
+  <div id="view-home" class="view">
+    <div class="legend" aria-hidden="true"><span><i style="background:var(--luce)"></i>Luce</span><span><i style="background:var(--gas)"></i>Gas</span><span><i style="background:var(--sim)"></i>SIM</span><span><i style="background:var(--net)"></i>Fibra</span></div>
+    <p class="lead">Stai configurando un'offerta per un <strong>privato</strong>, un'<strong>azienda</strong> o un <strong>condominio</strong>?<br>Questo strumento consente di ottenere una valutazione esclusiva per proposte Energia + Telecomunicazioni</p>
+    <div class="choose">
+      <article class="pick" data-go="priv" role="button" tabindex="0" aria-label="Inizia con cliente privato" style="--p-bg:var(--priv-bg);--p-ink:var(--priv-ink);--p-btn:var(--priv-btn);--p-line:var(--priv-line)">
+        <span class="p-ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></span>
+        <p class="eyebrow p-eb">Privato</p>
+        <h2>Codice Fiscale</h2>
+        <ul class="combos"><li>Luce + Gas + SIM + Fibra</li><li>Luce + SIM &nbsp;|&nbsp; Gas + SIM</li><li>Luce + Fibra &nbsp;|&nbsp; Gas + Fibra</li><li>Luce + Fibra + SIM &nbsp;|&nbsp; Gas + Fibra + SIM</li></ul>
+        <button type="button" class="p-go" data-go="priv">Inizia <span aria-hidden="true">→</span></button>
+      </article>
+      <article class="pick" data-go="biz" role="button" tabindex="0" aria-label="Inizia con cliente business" style="--p-bg:var(--biz-bg);--p-ink:var(--biz-ink);--p-btn:var(--biz-btn);--p-line:var(--biz-line)">
+        <span class="p-ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M12 11v5M9.5 13.5h5"/></svg></span>
+        <p class="eyebrow p-eb">Business</p>
+        <h2>Partita IVA</h2>
+        <ul class="combos"><li>Luce + Gas + SIM + Fibra</li><li>Luce + SIM &nbsp;|&nbsp; Gas + SIM</li><li>Luce + Fibra &nbsp;|&nbsp; Gas + Fibra</li><li>Luce + Fibra + SIM &nbsp;|&nbsp; Gas + Fibra + SIM</li></ul>
+        <button type="button" class="p-go" data-go="biz">Inizia <span aria-hidden="true">→</span></button>
+      </article>
+      <article class="pick" data-go="cond" role="button" tabindex="0" aria-label="Inizia con condominio" style="--p-bg:var(--cond-bg);--p-ink:var(--cond-ink);--p-btn:var(--cond-btn);--p-line:var(--cond-line)">
+        <span class="p-ico" aria-hidden="true"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="1"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/></svg></span>
+        <p class="eyebrow p-eb">Condominio</p>
+        <h2>Parti comuni</h2>
+        <ul class="combos"><li>Luce Condominio · PUN + spread</li><li>Gas Condominio · PSV + spread</li><li>Fino a 5 bollette per servizio</li></ul>
+        <button type="button" class="p-go" data-go="cond">Inizia <span aria-hidden="true">→</span></button>
+      </article>
+    </div>
+    <section class="validity">
+      <h2>Validità del comparatore</h2>
+      <p class="v-sub">Il comparatore è valido per le seguenti tipologie di operazione</p>
+      <div class="v-grid">
+        <div class="v-item"><span class="v-badge">S</span><div><h3>Switch</h3><p>Contatore presente e attivo con cambio di fornitore a parità di intestatario.</p></div></div>
+        <div class="v-item"><span class="v-badge">V</span><div><h3>Voltura</h3><p>Contatore presente e attivo con cambio di fornitore e modifica intestatario.</p></div></div>
+        <div class="v-item"><span class="v-badge">Su</span><div><h3>Subentro</h3><p>Contatore presente e non attivo con possibilità di cambio fornitore e intestatario.</p></div></div>
+        <div class="v-item"><span class="v-badge">PA</span><div><h3>Prima Attivazione</h3><p>Contatore non presente con messa in posa da parte del distributore locale.</p></div></div>
+      </div>
+    </section>
+    <p class="disclaimer">Le simulazioni e i calcoli presenti nel comparatore si basano esclusivamente sui dati inseriti dall'utente e hanno finalità informative e orientative. I risultati ottenuti non costituiscono preventivo, offerta commerciale o proposta contrattuale ufficiale. Lo strumento effettua un confronto limitato ai valori relativi alla materia energia/materia vendita e alla quota fissa dell'offerta. Non rappresenta né confronta l'intero importo della bolletta o dello scontrino energetico. Eventuali oneri di sistema, costi di trasporto e gestione del contatore, imposte, componenti regolatorie e ulteriori voci di spesa sono determinati e comunicati dal fornitore secondo la normativa vigente e possono variare in funzione del distributore locale, della tipologia di contatore, dell'uso della fornitura e delle caratteristiche contrattuali applicate. Si raccomanda di verificare sempre dati, indici di riferimento e risultati del calcolo prima di qualsiasi utilizzo o comunicazione al cliente.</p>
+  </div>
+
+  <div id="view-priv" class="view" hidden>
+  <button type="button" class="back" data-go="home"><span aria-hidden="true">←</span> Cambia tipo di cliente</button>
+
+  <div class="example" id="example">
+    <span><strong>Dati di esempio.</strong> I campi sono precompilati per mostrare il calcolo.</span>
+    <button class="ghost" id="clear" type="button">Svuota i campi</button>
+  </div>
+
+  <div id="energy"></div>
+
+  <section class="card" id="sec-sim" style="--acc:var(--sim);--acc-ink:var(--sim-ink)">
+    <h2 class="sec-title"><span class="num">3</span><span>SIM Mobile <small>(Integrata con l'attivazione di almeno un Contratto Luce/Gas)</small></span></h2>
+    <div class="modes six" role="group" aria-label="Numero di SIM" id="sim-modes"></div>
+    <div class="grid2" id="sim-fields"></div>
+    <div class="promo" id="sim-promo">
+      <span class="ico" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v9H5v-9M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></span>
+      <div>
+        <p class="eyebrow">Promozione</p>
+        <h3>Super SIM Extra</h3>
+        <p>Con l'attivazione di <strong>Luce + Gas</strong> il cliente ha diritto a <strong>Super SIM Extra</strong>: potrà indicare il numero di un amico o familiare per dedicargli uno <strong>sconto del 100%</strong> della SIM Optima Mobile ricaricabile.</p>
+        <span class="pill" id="extra-pill">Serve l'attivazione di luce e gas</span>
+      </div>
+    </div>
+    <p class="info" style="background:var(--sim-soft);border-color:var(--sim)">Disponibile anche in <strong>eSIM</strong>: massima libertà di scelta tra SIM fisica ed eSIM, anche in caso di multisim, per ciascuna SIM acquistata, senza nessun costo aggiuntivo.</p>
+    <p class="info" id="sim-rule">SIM omaggio: <strong>1</strong> con luce oppure gas, intestata al titolare della bolletta. <strong>2</strong> con luce e gas attivati insieme: la seconda va intestata a un'altra persona. Nel risparmio conta il canone attuale delle SIM omaggio; se il canone non è inserito vale 10 €/mese.</p>
+  </section>
+
+  <section class="card" id="sec-net" style="--acc:var(--net);--acc-ink:var(--net-ink)">
+    <h2 class="sec-title"><span class="num">4</span><span>Bolletta Internet <small>(Integrata con l'attivazione di almeno un Contratto Luce/Gas)</small></span></h2>
+    <div class="modes" role="group" aria-label="Tipo di bolletta internet">
+      <button type="button" data-svc="net" data-mode="n">Non ho Bolletta</button>
+      <button type="button" data-svc="net" data-mode="m">Mensile</button>
+      <button type="button" data-svc="net" data-mode="b">Bimestrale</button>
+    </div>
+    <div class="bill" id="net-type">
+      <p class="eyebrow">Tipo di offerta attuale</p>
+      <div class="modes two" role="group" aria-label="Tipo di offerta internet attuale">
+        <button type="button" data-ntype="consumo">Internet + voce a consumo</button>
+        <button type="button" data-ntype="illimitate">Internet + chiamate illimitate</button>
+      </div>
+    </div>
+    <div class="bill" id="net-bill">
+      <p class="eyebrow" id="net-eb">Cosa paghi nel mese</p>
+      <div class="grid2">
+        <label class="field"><span class="lbl" id="net-l1">Canone internet (€)</span><small id="net-s1">Mensile</small><input id="net-c1" type="text" inputmode="decimal" placeholder="es. 29,90"></label>
+        <label class="field" id="net-f2"><span class="lbl">Canone internet M2 (€)</span><small>Secondo mese</small><input id="net-c2" type="text" inputmode="decimal" placeholder="es. 29,90"></label>
+        <label class="field" id="net-fv"><span class="lbl" id="net-lv">Chiamate mese (€)</span><small>Piano voce totale</small><input id="net-voc" type="text" inputmode="decimal" placeholder="es. 5,00"></label>
+        <label class="field"><span class="lbl" id="net-lm">Modem/router mese (€)</span><small>Rata o noleggio totale</small><input id="net-mod" type="text" inputmode="decimal" placeholder="es. 3,00"></label>
+      </div>
+    </div>
+    <p class="info" id="net-rule">Con almeno un contratto luce o gas la fibra costa 19,90 €/mese per i primi 12 mesi e 9,90 €/mese dal 13° mese.</p>
+  </section>
+
+  <section class="card" id="sec-serv" style="--acc:var(--serv);--acc-ink:var(--serv-ink)">
+    <h2 class="sec-title"><span class="num">5</span><span>Servizi a Valore Aggiunto <small>(Servizi non inclusi nel calcolo del risparmio)</small></span></h2>
+    <div class="serv">
+      <div class="srow"><span class="si" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.6 2.6-2.4-.6-.6-2.4z"/></svg></span><span class="sn">Assistenza H24</span><span class="sp">Il costo del servizio è di 6,99 €/mese<strong>In promo a 0€ per i primi 3 mesi</strong></span></div>
+      <div class="srow"><span class="si" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></svg></span><span class="sn">Consulenza Legale</span><span class="sp">Il costo del servizio è di 4,99 €/mese<strong>In promo a 0€ per i primi 3 mesi</strong></span></div>
+      <div class="srow"><span class="si" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M12 8v8M8 12h8"/></svg></span><span class="sn">Videoconsulto Medico</span><span class="sp">Il costo del servizio è di 2,99 €/mese</span></div>
+      <div class="srow"><span class="si" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="7" cy="9" r="2"/><circle cx="17" cy="9" r="2"/><circle cx="10" cy="5" r="2"/><circle cx="14" cy="5" r="2"/><path d="M12 11c-3 0-5.5 4.5-5.5 6.5S9 20 12 19s5.5 1.5 5.5-1.5S15 11 12 11z"/></svg></span><span class="sn">Videoconsulto Veterinario</span><span class="sp">Il costo del servizio è di 3,99 €/mese</span></div>
+    </div>
+  </section>
+
+  <section class="card" id="sec-pay" style="--acc:var(--pay);--acc-ink:var(--pay-ink)">
+    <details class="pay">
+      <summary><h2 class="sec-title"><span class="num">6</span><span>Modalità di Pagamento <small>(Tocca per capire come funziona, l'importo non è incluso nel calcolo del risparmio)</small></span></h2><span class="chev" aria-hidden="true">▸</span></summary>
+      <div class="pay-body">
+        <div class="pay-box">
+          <h3>1. Domiciliazione bancaria su IBAN <span class="ok-txt">(Nessun Deposito Cauzionale)</span></h3>
+          <ul>
+            <li>Addebito automatico su un IBAN intestato <strong>al Contraente</strong>.</li>
+            <li>Oppure su un IBAN intestato <strong>a un'altra persona</strong>: in questo caso vanno allegati il <strong>modulo firmato dall'intestatario del conto</strong> e il suo <strong>documento d'identità</strong>.</li>
+            <li class="no-txt"><strong>Non sono accettati</strong> IBAN associati a carte prepagate o ricaricabili, né conti di banche che non hanno sedi con sportelli fisici sul territorio.</li>
+            <li><strong>Se la domiciliazione non viene attivata o viene meno</strong>, viene addebitato il deposito cauzionale.</li>
+          </ul>
+        </div>
+        <div class="pay-box">
+          <h3>2. Bollettino con Deposito Cauzionale</h3>
+          <p>Il Contraente riceve una <strong>fattura anticipata</strong> con l'importo del deposito cauzionale, calcolato secondo i valori ARERA qui sotto.</p>
+          <h4>Luce</h4>
+          <div class="dtab-wrap"><table class="dtab"><thead><tr><th>Tipo di cliente</th><th>Deposito</th></tr></thead><tbody>
+            <tr><td>Titolare di Bonus Sociale</td><td>5,20 € per kW</td></tr>
+            <tr><td>Uso domestico</td><td>11,50 € per kW</td></tr>
+            <tr><td>Uso non domestico fino a 16,5 kW</td><td>15,50 € per kW</td></tr></tbody></table></div>
+          <div class="dep-calc">
+            <p class="dep-t">Calcola il deposito luce</p>
+            <div class="grid2">
+              <label class="field"><span class="lbl">Tipo di cliente</span><select id="dep-l-type"><option value="">Scegli…</option><option value="5.2">Titolare di Bonus Sociale</option><option value="11.5">Uso domestico</option><option value="15.5">Uso non domestico fino a 16,5 kW</option></select></label>
+              <label class="field"><span class="lbl">Potenza impegnata (kW)</span><input id="dep-l-kw" type="text" inputmode="decimal" placeholder="es. 3"></label>
+            </div>
+            <p class="dep-r" id="dep-l-res">Scegli il tipo di cliente e inserisci la potenza.</p>
+          </div>
+          <h4>Gas</h4>
+          <div class="dtab-wrap"><table class="dtab"><thead><tr><th>Consumo annuo</th><th>Deposito</th></tr></thead><tbody>
+            <tr><td>Fino a 500 Smc</td><td>30 €</td></tr>
+            <tr><td>Da 500 a 1.500 Smc</td><td>90 €</td></tr>
+            <tr><td>Da 1.500 a 2.500 Smc</td><td>150 €</td></tr>
+            <tr><td>Da 2.500 a 5.000 Smc</td><td>300 €</td></tr>
+            <tr><td>Oltre 5.000 Smc</td><td>1 mensilità*</td></tr></tbody></table></div>
+          <div class="dep-calc">
+            <p class="dep-t">Calcola il deposito gas</p>
+            <label class="field"><span class="lbl">Consumo annuo (Smc)</span><input id="dep-g-smc" type="text" inputmode="decimal" placeholder="es. 800"></label>
+            <p class="dep-r" id="dep-g-res">Inserisci il consumo annuo.</p>
+          </div>
+          <p class="foot">* Valore di una mensilità di consumo medio annuo, al netto delle imposte.</p>
+        </div>
+      </div>
+    </details>
+  </section>
+
+  <section class="card agev" id="sec-agev" hidden style="--acc:var(--ag);--acc-ink:var(--ag-ink)">
+    <h2 class="sec-title"><span class="num">6</span>Agevolazioni Fiscali — IVA e Accisa sul Gas</h2>
+    <div class="ag-box">
+      <p class="eyebrow ag-eb">A · IVA agevolata 10% sul contratto energetico</p>
+      <label class="lbl" for="ag-ateco">Codice ATECO dalla Visura Camerale <span class="ag-hint">(es. 25.11, C25, 10)</span></label>
+      <div class="ag-row"><input id="ag-ateco" type="text" placeholder="ES. 25.11 OPPURE C25" autocomplete="off"><button type="button" class="ag-btn" id="ag-ateco-btn">Verifica</button></div>
+      <small class="ag-small">Sezioni A (01–03), B (05–09), C (10–33) hanno diritto all'IVA al 10%</small>
+      <p class="ag-res" id="ag-ateco-res" hidden></p>
+    </div>
+    <div class="ag-box">
+      <p class="eyebrow ag-eb">B · Aliquota agevolata accisa sul gas naturale (usi industriali)</p>
+      <label class="lbl" for="ag-att">Tipologia di attività svolta</label>
+      <div class="ag-row"><input id="ag-att" type="text" placeholder="es. Ristorante, Panificio, Hotel..." autocomplete="off"><button type="button" class="ag-btn" id="ag-att-btn">Verifica</button></div>
+      <p class="ag-res" id="ag-att-res" hidden></p>
+    </div>
+    <div class="ag-note">
+      <p><strong>⚠ Importante — Richiesta formale al fornitore</strong></p>
+      <p>Le agevolazioni IVA agevolata e accisa sul gas non si applicano automaticamente. Il cliente deve <strong>richiedere formalmente l'applicazione al fornitore</strong> allegando una <strong>autocertificazione</strong> (dichiarazione sostitutiva di atto notorio) che attesti la tipologia di attività svolta e il diritto all'agevolazione. Tale documentazione va consegnata <strong>in fase di attivazione del contratto</strong>. Si consiglia di verificare sempre con il proprio consulente fiscale prima di procedere.</p>
+    </div>
+  </section>
+
+
+  <section class="card results" id="results" aria-live="polite">
+    <h2 class="sec-title"><span>Il risparmio del cliente</span></h2>
+    <div id="res-body"></div>
+    <div class="act-box" id="act-box" hidden>
+      <div class="act-main"><p class="act-k">Da sapere · Costo di attivazione</p><p class="act-big">60,00 €</p></div>
+      <div class="act-side"><p><strong>Una tantum, pagabile fino a un massimo di 6 rate.</strong></p><p class="act-note">Indicato solo per conoscenza: non è incluso nel calcolo del risparmio.</p></div>
+    </div>
+    <p class="foot">Importi IVA esclusa. Il confronto riguarda la spesa per la materia (quota per consumi e quota fissa): trasporto, oneri di sistema e imposte sono uguali con qualsiasi fornitore e restano esclusi. La stima annua ripete per 12 mesi i consumi e l'indice del periodo scelto. PUN e PSV aggiornati a novembre 2026.</p>
+  </section>
+  </div>
+
+</div>
+
+<div class="fix-modal" id="fix-modal" hidden>
+  <div class="fm-box" role="dialog" aria-modal="true" aria-labelledby="fix-title">
+    <p class="fm-k">Luce Fissa · vincolo 24 mesi</p>
+    <h2 id="fix-title">Ricorda al cliente il vincolo</h2>
+    <p id="fix-why"></p>
+    <p id="fix-msg"></p>
+    <p class="fm-note">Il comparatore continua a consigliare la <strong>Luce Mista</strong>.</p>
+    <button type="button" class="fm-ok" id="fix-ok" data-fix-close>Ho capito</button>
+  </div>
+</div>
+
+<script>
+(function(){
+const MESI=['Gennaio','Febbraio','Marzo','Aprile','Maggio','Giugno','Luglio','Agosto','Settembre','Ottobre','Novembre','Dicembre'];
+const ABBR=['Gen','Feb','Mar','Apr','Mag','Giu','Lug','Ago','Set','Ott','Nov','Dic'];
+const PUN=[0.13266,0.11441,0.14340,0.11947,0.11935,0.132505,0.15704,0.18000,0.20754,0.22600,0.24885];
+const PSV=[0.404227,0.377233,0.558338,0.493117,0.502398,0.505178,0.606917,0.686889,0.843639,0.945843,0.964699];
+const SIM_VAL=10;let FIB_Y1=19.90, FIB_Y2=9.90;
+
+const SVC={
+  luce:{n:1,title:'Bolletta Luce',unit:'kWh',idx:'PUN',idxUnit:'€/kWh',data:PUN,ph:['200','38,50','9,00'],matter:'energia',
+    help:'Nella bolletta cerca la voce “Spesa per la materia energia”: la quota per consumi è la parte che dipende dai kWh, la quota fissa è l\'importo mensile fisso della stessa voce. Inserisci gli importi IVA esclusa.',
+    note:'Il <strong>PUN Index GME</strong> indicato nel menu del mese di riferimento viene determinato come media ponderata nazionale in monorario. L\'indice effettivamente applicato sarà calcolato sulla base dei prezzi zonali su base temporale, includendo anche prodotti con intervallo di mercato di 15 minuti.'},
+  gas:{n:2,title:'Bolletta Gas',unit:'Smc',idx:'PSV',idxUnit:'€/Smc',data:PSV,ph:['50','32,00','16,50'],matter:'gas',
+    help:'Nella bolletta cerca la voce “Spesa per la materia gas naturale”: la quota per consumi è la parte che dipende dagli Smc, la quota fissa è l\'importo mensile fisso della stessa voce. Inserisci gli importi IVA esclusa.',
+    note:'Il <strong>PSV</strong> indicato nel menu del mese di riferimento è la media mensile del prezzo al Punto di Scambio Virtuale, espressa in €/Smc.'}
+};
+const state={mode:{luce:'m',gas:'m',net:'m'},sim:0,pick:{},seg:'priv'};
+const $=id=>document.getElementById(id);
+const eur=new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR'});
+const f=v=>eur.format(v);
+const sf=v=>(v<0?'−':'')+eur.format(Math.abs(v));
+const idx=v=>v.toLocaleString('it-IT',{minimumFractionDigits:6,maximumFractionDigits:6});
+const idx3=v=>v.toLocaleString('it-IT',{minimumFractionDigits:3,maximumFractionDigits:3});
+function num(id){const el=$(id);if(!el)return null;let s=el.value.trim();if(!s)return null;s=s.includes(',')?s.replace(/\./g,'').replace(',','.'):s;const v=parseFloat(s);return isNaN(v)?null:v}
+
+/* sezioni luce e gas */
+function energyHTML(k,c){
+  const max=Math.max(...c.data);
+  const bars=c.data.map((v,i)=>`<div class="bcol" data-i="${i}"><span class="v">${idx3(v)}</span><span class="b" style="height:${(v/max*110).toFixed(0)}px"></span><span class="m">${ABBR[i]}</span></div>`).join('');
+  return `<section class="card" style="--acc:var(--${k});--acc-ink:var(--${k}-ink);margin-bottom:18px" id="sec-${k}">
+  <h2 class="sec-title"><span class="num">${c.n}</span>${c.title}</h2>
+  <div class="modes" role="group" aria-label="Tipo di bolletta ${k}">
+    <button type="button" data-svc="${k}" data-mode="m">Mensile</button>
+    <button type="button" data-svc="${k}" data-mode="b">Bimestrale</button>
+    <button type="button" data-svc="${k}" data-mode="n">Non ho Bolletta</button>
+  </div>
+  <div class="lcount" id="${k}-count-wrap" hidden><p class="eyebrow">Quante bollette ${k==='luce'?'luce':'gas'} vuoi confrontare? (massimo 5)</p><div class="modes five" role="group" aria-label="Numero di bollette ${k}">${[1,2,3,4,5].map(n=>`<button type="button" data-count="${n}" data-ck="${k}">${n}</button>`).join('')}</div></div>
+  <details class="trend"><summary><span><strong>Andamento del ${c.idx}</strong><small>Gennaio – ${MESI[c.data.length-1]} 2026 · ${c.idxUnit}</small></span><span class="chev" aria-hidden="true">▸</span></summary>
+    <div class="bars" id="${k}-bars">${bars}</div></details>
+  <div class="b1head" id="${k}-b1" hidden><p class="eyebrow">Bolletta 1</p><label class="field"><span class="lbl">Nome utenza</span><small>Facoltativo, es. ${k==='luce'?'Scala A, Ascensore, Illuminazione':'Riscaldamento centralizzato, Scala A'}</small><input id="${k}-name" type="text" placeholder="es. ${k==='luce'?'Scala A':'Riscaldamento'}" autocomplete="off"></label></div>
+  <div class="grid2">
+    <label class="field"><span class="lbl" id="${k}-mlbl">Mese di riferimento</span><select id="${k}-month"></select></label>
+    <label class="field"><span class="lbl">Consumo (${c.unit})</span><input id="${k}-cons" type="text" inputmode="decimal" placeholder="es. ${c.ph[0]}"></label>
+  </div>
+  <div class="bill" id="${k}-bill">
+    <p class="eyebrow">Dalla tua bolletta attuale</p>
+    <details class="help"><summary>Dove trovo questo dato in bolletta?</summary><p>${c.help}</p></details>
+    <div class="grid2">
+      <label class="field"><span class="lbl">Quota per consumi (€)</span><small>Parte variabile ${c.matter}</small><input id="${k}-qc" type="text" inputmode="decimal" placeholder="es. ${c.ph[1]}"></label>
+      <label class="field"><span class="lbl">Quota fissa (€/mese)</span><small>Quota fissa mensile</small><input id="${k}-qf" type="text" inputmode="decimal" placeholder="es. ${c.ph[2]}"></label>
+    </div>
+  </div>
+  <div id="${k}-extra" class="xbills"></div>
+  <p class="info">${c.note}</p>
+</section>`;
+}
+$('energy').innerHTML=energyHTML('luce',SVC.luce)+energyHTML('gas',SVC.gas);
+$('sim-modes').innerHTML=['Nessuna SIM','1 SIM','2 SIM','3 SIM','4 SIM','5 SIM'].map((t,i)=>`<button type="button" data-sim="${i}">${t}</button>`).join('');
+
+function populate(k){
+  const c=SVC[k],b=state.mode[k]==='b',sel=$(k+'-month'),d=c.data;
+  const prev=sel.value;
+  let h='';
+  if(b){for(let i=0;i<d.length-1;i++)h+=`<option value="${i}">${MESI[i]} – ${MESI[i+1]} 2026 — ${c.idx} medio ${idx((d[i]+d[i+1])/2)} ${c.idxUnit}</option>`}
+  else{for(let i=0;i<d.length;i++)h+=`<option value="${i}">${MESI[i]} 2026 — ${c.idx} ${idx(d[i])} ${c.idxUnit}</option>`}
+  sel.innerHTML=h;
+  const last=b?d.length-2:d.length-1;
+  sel.value=(prev!==''&&+prev<=last)?prev:String(last);
+  $(k+'-mlbl').textContent=b?'Bimestre di riferimento':'Mese di riferimento';
+  markBars(k);
+}
+function markBars(k){
+  const i=+$(k+'-month').value,b=state.mode[k]==='b';
+  document.querySelectorAll('#'+k+'-bars .bcol').forEach(el=>{const j=+el.dataset.i;el.classList.toggle('on',j===i||(b&&j===i+1))});
+}
+function setMode(k,mode){
+  state.mode[k]=mode;
+  document.querySelectorAll(`[data-svc="${k}"]`).forEach(bt=>bt.setAttribute('aria-pressed',String(bt.dataset.mode===mode)));
+  if(k==='net'){const b=mode==='b';
+    $('net-bill').hidden=$('net-type').hidden=mode==='n';
+    $('net-f2').hidden=!b;
+    $('net-eb').textContent=b?'Cosa paghi nel bimestre':'Cosa paghi nel mese';
+    $('net-l1').textContent=b?'Canone internet M1 (€)':'Canone internet (€)';
+    $('net-s1').textContent=b?'Primo mese':'Mensile';
+    $('net-lm').textContent=b?'Modem/router bimestre (€)':'Modem/router mese (€)';
+    $('net-lv').textContent=b?'Chiamate bimestre (€)':'Chiamate mese (€)';
+    $('net-voc').placeholder=b?'es. 10,00':'es. 5,00'}
+  else{$(k+'-bill').hidden=mode==='n';document.querySelectorAll('.xq-'+k).forEach(e=>e.hidden=mode==='n');populate(k)}
+  calc();
+}
+const esc=s=>s.replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+state.count={luce:1,gas:1};
+function setCount(k,n){
+  state.count[k]=n;const c=SVC[k],L=k==='luce';
+  document.querySelectorAll(`[data-count][data-ck="${k}"]`).forEach(bt=>bt.setAttribute('aria-pressed',String(+bt.dataset.count===n)));
+  const keep={};document.querySelectorAll('#'+k+'-extra input').forEach(i=>keep[i.id]=i.value);
+  const v=id=>esc(keep[id]||'');
+  let h='';for(let i=2;i<=n;i++)h+=`<div class="bill xbill"><p class="eyebrow">Bolletta ${L?'luce':'gas'} ${i}</p><div class="grid2">
+    <label class="field"><span class="lbl">Nome utenza</span><small>Facoltativo</small><input id="${k}-name-${i}" type="text" placeholder="es. ${L?'Scala B':'Scala B'}" autocomplete="off" value="${v(k+'-name-'+i)}"></label>
+    <label class="field"><span class="lbl">Consumo (${c.unit})</span><small>Stesso periodo della bolletta 1</small><input id="${k}-cons-${i}" type="text" inputmode="decimal" placeholder="es. ${L?'600':'300'}" value="${v(k+'-cons-'+i)}"></label>
+    <label class="field xq-${k}"><span class="lbl">Quota per consumi (€)</span><small>Parte variabile ${c.matter}</small><input id="${k}-qc-${i}" type="text" inputmode="decimal" placeholder="es. ${L?'180,00':'250,00'}" value="${v(k+'-qc-'+i)}"></label>
+    <label class="field xq-${k}"><span class="lbl">Quota fissa (€/mese)</span><small>Quota fissa mensile</small><input id="${k}-qf-${i}" type="text" inputmode="decimal" placeholder="es. 20,00" value="${v(k+'-qf-'+i)}"></label>
+  </div></div>`;
+  $(k+'-extra').innerHTML=h;
+  document.querySelectorAll('.xq-'+k).forEach(e=>e.hidden=state.mode[k]==='n');
+  calc();
+}
+function bills(k){
+  if(state.seg!=='cond'){const x=energy(k);return x?[x]:[]}
+  const out=[];
+  for(let i=1;i<=(state.count[k]||1);i++){const s=i===1?'':'-'+i;const x=energy(k,s);if(!x)continue;
+    const el=$(k+'-name'+s),nm=el?el.value.trim():'';
+    x.label=`Bolletta ${i}${nm?' · '+esc(nm):''}`;out.push(x)}
+  return out;
+}
+function setNtype(t){state.ntype=t;$('net-fv').hidden=t!=='illimitate';document.querySelectorAll('[data-ntype]').forEach(bt=>bt.setAttribute('aria-pressed',String(bt.dataset.ntype===t)));calc()}
+function setSim(n){
+  state.sim=n;
+  document.querySelectorAll('[data-sim]').forEach(bt=>bt.setAttribute('aria-pressed',String(+bt.dataset.sim===n)));
+  const keep={};document.querySelectorAll('#sim-fields input').forEach(i=>keep[i.id]=i.value);
+  let h='';for(let i=1;i<=n;i++)h+=`<label class="field"><span class="lbl">Canone SIM ${i} (€/mese)</span><small id="sim-s${i}"></small><input id="sim-c${i}" type="text" inputmode="decimal" placeholder="es. 9,99" value="${keep['sim-c'+i]||''}"></label>`;
+  $('sim-fields').innerHTML=h;$('sim-fields').hidden=n===0;
+  calc();
+}
+
+function energy(k,s=''){
+  const mode=state.mode[k],m=mode==='b'?2:1,i=+$(k+'-month').value,d=SVC[k].data;
+  const P=m===2?(d[i]+d[i+1])/2:d[i];
+  const C=num(k+'-cons'+s);
+  if(!(C>0))return null;
+  const pi=idx(P),q=C.toLocaleString('it-IT');
+  const offers=(k==='luce'?[
+    {id:'index',name:'Luce Variabile',rule:'PUN + 0,0803 €/kWh<br>quota fissa 9,00 €/mese',desc:'Segue il PUN: conviene se il mercato scende.',
+      lines:[[`PUN (${pi}) + 0,0803 × ${q} kWh`,C*(P+0.0803)],['Quota fissa',9*m]]},
+    {id:'mista',name:'Luce Mista',rule:'50% PUN + 0,066 · 50% a 0,23 €/kWh<br>quota fissa 9,00 €/mese',desc:'Via di mezzo: metà dei consumi a prezzo fisso.',
+      lines:[[`50% PUN (${pi}) + 0,066`,0.5*C*(P+0.066)],['50% prezzo fisso 0,23 €/kWh',0.5*C*0.23],['Quota fissa',9*m]]},
+    {id:'fissa',name:'Luce Fissa',rule:'prezzo fisso 0,23 €/kWh<br>quota fissa 9,00 €/mese · vincolo 24 mesi',desc:'Prezzo bloccato per 24 mesi: non segue gli aumenti del PUN.',
+      lines:[[`Prezzo fisso 0,23 €/kWh × ${q} kWh`,C*0.23],['Quota fissa',9*m]]}
+  ]:[{id:'gas',name:'Gas Variabile',lines:[[`PSV (${pi}) + 0,20 × ${q} Smc`,C*(P+0.20)],['Quota fissa',8.7*m]]}]);
+  if(state.seg==='cond'&&k==='gas'){offers.length=0;offers.push({id:'gcond',name:'Gas Condominio',lines:[[`PSV (${pi}) + spread 0,12 × ${q} Smc`,C*(P+0.12)],['CCV 0,25 €/Smc',C*0.25],['Quota fissa (CCF)',18.5*m]]})}
+  if(state.seg==='cond'&&k==='luce'){offers.length=0;offers.push({id:'lcond',name:'Luce Condominio',lines:[[`PUN (${pi}) + spread 0,0165 × ${q} kWh`,C*(P+0.0165)],['CCV 0,0275 €/kWh',C*0.0275],['Contributo integrativo 0,0055 €/kWh',C*0.0055],['Quota fissa (CCF)',15*m]]})}
+  if(state.seg==='biz'){offers.length=0;offers.push(k==='luce'
+    ?{id:'lbiz',name:'Luce Business',lines:[[`PUN (${pi}) + spread 0,0275 × ${q} kWh`,C*(P+0.0275)],['CCV 0,044 €/kWh',C*0.044],['Quota fissa (CCF)',17.9*m]]}
+    :{id:'gbiz',name:'Gas Business',lines:[[`PSV (${pi}) + spread 0,20 × ${q} Smc`,C*(P+0.20)],['Quota fissa (CCF)',20*m]]})}
+  offers.forEach(o=>o.cost=o.lines.reduce((s,l)=>s+l[1],0));
+  const best=offers.reduce((a,o)=>o.cost<a.cost?o:a);
+  const rec=offers.find(o=>o.id==='mista')||best;
+  const ch=offers.find(o=>o.id===state.pick[k])||rec;
+  let cur=null,qc=null,qfm=0;
+  if(mode!=='n'){qc=num(k+'-qc'+s);qfm=(num(k+'-qf'+s)||0)*m;if(qc!==null)cur=qc+qfm}
+  const period=mode==='b'?`${MESI[i]} – ${MESI[i+1]} 2026`:`${MESI[i]} 2026`;
+  return {m,P,C,offers,best,rec,ch,cur,qc,qfm,period,mode};
+}
+
+const FIX_MSG='La Luce Fissa ha un <strong>vincolo di 24 mesi</strong>. Se il cliente recede prima della scadenza, paga <strong>10 € al mese per ogni mese residuo</strong> fino ai 24 mesi (esempio: recesso al 10° mese = 14 mesi × 10 € = 140 €).';
+function fixRelevant(r){return !!r&&r.offers.some(o=>o.id==='fissa')&&(r.best.id==='fissa'||r.ch.id==='fissa')}
+function fixWarnHTML(r){if(!fixRelevant(r))return '';
+  const why=r.best.id==='fissa'?'In questo periodo la <strong>Luce Fissa è più bassa</strong> della Mista consigliata.':'Hai selezionato la <strong>Luce Fissa</strong>.';
+  return `<div class="fix-warn" role="note"><p class="fw-t">⚠ Ricorda al cliente il vincolo</p><p>${why} ${FIX_MSG}</p></div>`}
+function svcBlock(k,r){
+  const c=SVC[k],per=r.m===2?'bimestre':'mese';
+  const dl=(lines,tot)=>`<dl>${lines.map(l=>`<div class="ln"><dt>${l[0]}</dt><dd>${f(l[1])}</dd></div>`).join('')}<div class="ln tot"><dt>Totale ${per}</dt><dd>${f(tot)}</dd></div></dl>`;
+  let chooser='';
+  if(r.offers.length>1){
+    const tiles=r.offers.map(o=>{const sel=o===r.ch;
+      return `<button type="button" class="offer${sel?' sel':''}" data-pick="${o.id}" data-svc-pick="${k}" aria-pressed="${sel}">
+        <span class="o-name">${o.name}</span><span class="o-rule">${o.rule}</span>
+        <span class="o-cost">${f(o.cost)} <small>/${per}</small></span>
+        ${o.id==='mista'&&o===r.rec?'<span class="chip rec">★ Consigliata</span>':''}${sel?'<span class="chip navy">Selezionata</span>':''}${o===r.best?`<span class="chip green">Più economica questo ${per}</span>`:''}
+        <span class="o-desc">${o.desc}</span></button>`}).join('');
+    chooser=`<div class="chooser"><p class="ch-t">Offerte luce: scegli quale proporre</p>
+      <p class="ch-s">Calcolate su ${r.period} (${c.idx} ${r.m===2?'medio ':''}${idx(r.P)}) con i consumi inseriti. All'inizio è selezionata la <strong>Luce Mista, offerta consigliata</strong>: tocca un'altra offerta per usarla nel confronto con la bolletta attuale.</p>${fixWarnHTML(r)}
+      <div class="offers">${tiles}</div></div>`;
+  }
+  const left=r.cur!==null
+    ?`<p class="price">${f(r.cur)}</p>${dl([['Quota consumo',r.qc],['Parte fissa',r.qfm]],r.cur)}`
+    :`<p class="empty">${r.mode==='n'?'Il cliente non ha una bolletta da confrontare.':'Inserisci la quota per consumi della bolletta attuale.'}</p>`;
+  let badge='';
+  if(r.cur!==null){const d=r.cur-r.ch.cost;
+    badge=d>=0?`<span class="badge">✓ Convenienza Nuova</span><p class="save pos">Risparmio ${f(d)} nel ${per}</p>`
+              :`<span class="badge off">Bolletta attuale più bassa</span><p class="save neg">Maggiore spesa ${f(-d)} nel ${per}</p>`}
+  return `<div class="res-svc" style="--ink:var(--fg)">
+    <h3>${k==='luce'?'Luce':'Gas'}${r.label?' · '+r.label:''} <small>(solo materia ${k==='luce'?'energia':'gas'} + quota fissa) · ${r.period} · ${r.C.toLocaleString('it-IT')} ${c.unit}</small></h3>
+    ${chooser}
+    <div class="duo">
+      <div class="side"><p class="kicker">Fornitore attuale</p><h4>Bolletta attuale</h4>${left}</div>
+      <div class="side new"><p class="kicker">Offerta nuova</p><h4>Super Casa Smart — ${r.ch.name}</h4><p class="price">${f(r.ch.cost)}</p>${badge}${dl(r.ch.lines,r.ch.cost)}</div>
+    </div></div>`;
+}
+
+function calc(){
+  const lbs=bills('luce'),gbs=bills('gas'),cond=state.seg==='cond';
+  const r={luce:lbs[0]||null,gas:gbs[0]||null};
+  const active=!!(r.luce||r.gas);
+  const both=!!(r.luce&&r.gas);
+  const pill=$('extra-pill');pill.className='pill'+(both?' ok':'');pill.textContent=both?'Attivabile per questo cliente':'Serve l\'attivazione di luce e gas';
+
+  const rows=[];
+  for(const [k,x] of [...lbs.map(b=>['luce',b]),...gbs.map(b=>['gas',b])]){if(!x)continue;
+    rows.push({svc:(k==='luce'?'Luce':'Gas')+(x.label?' · '+x.label:'')+` <small>offerta ${x.ch.name}</small>`,att:x.cur!==null?x.cur/x.m:null,noi:x.ch.cost/x.m,save:x.cur!==null?(x.cur-x.ch.cost)/x.m:null,note:''})}
+  const biz=state.seg==='biz',n=state.sim,freeMax=biz?1:(both?2:1),free=Math.min(n,freeMax);
+  for(let i=1;i<=n;i++){const s=$('sim-s'+i);if(!s)continue;
+    s.textContent=!active?'Omaggio con un contratto luce o gas':(i===1?'Omaggio · intestata al titolare della bolletta':(i===2&&both&&!biz?'Omaggio · intestata a un\'altra persona (Super SIM Extra)':'Non omaggio · esclusa dal risparmio'))}
+  if(n>0){let att=0,fb=false;
+    for(let i=1;i<=free;i++){const v=num('sim-c'+i);if(v===null){att+=SIM_VAL;fb=true}else att+=v}
+    const det=[];if(n>free)det.push(`${n-free} SIM non omaggio, escluse`);if(fb)det.push('canone non inserito: valore 10 €');
+    rows.push({svc:`SIM omaggio × ${free}${det.length?` <small>${det.join(' · ')}</small>`:''}`,att,noi:0,save:active?att:null,note:active?'':'Serve un contratto luce o gas'})}
+  const nm=state.mode.net,c1=num('net-c1'),c2=num('net-c2'),mod=(num('net-mod')||0)+(state.ntype==='illimitate'?(num('net-voc')||0):0);
+  let att=null;
+  if(nm==='m'&&c1!==null)att=c1+mod;
+  if(nm==='b'&&(c1!==null||c2!==null))att=((c1!==null?c1:c2)+(c2!==null?c2:c1)+mod)/2;
+  if(nm!=='n'&&att!==null){
+    const tipo=state.ntype==='illimitate'?'chiamate illimitate':'voce a consumo';
+    rows.push({svc:`Fibra <small>attuale: internet + ${tipo} · dal 13° mese risparmio ${sf(att-FIB_Y2)} al mese</small>`,att,noi:FIB_Y1,save:active?att-FIB_Y1:null,note:active?'':'Serve un contratto luce o gas'})}
+
+  const body=$('res-body');
+  if(!rows.length){body.innerHTML='<p class="empty">Inserisci i consumi di luce o gas per vedere il confronto con le nostre offerte.</p>';return}
+
+  const counted=rows.filter(x=>x.save!==null);
+  const tot=counted.reduce((s,x)=>s+x.save,0);
+  const attT=counted.reduce((s,x)=>s+x.att,0);
+  const pct=attT>0?Math.round(tot/attT*100):0;
+  const chips=counted.map(x=>`<span class="sv-chip ${x.save>=0?'':'neg'}">${x.svc.replace(/ <small>.*$/,'')} ${x.save>=0?'−':'+'}${f(Math.abs(x.save))}/mese</span>`).join('');
+  const total=counted.length?(tot>=0
+    ?`<div class="hero-save"><p class="hs-k">${cond?'Il condominio risparmia':'Il cliente risparmia'}</p><p class="hs-big">${f(tot*12)} <span>all'anno</span></p>
+       <p class="hs-sub"><strong>${f(tot)} al mese</strong>${pct>0?` · <strong>−${pct}%</strong> sulla spesa attuale`:''}${rows.some(x=>x.svc.startsWith('Fibra'))?' · fibra al prezzo del primo anno':''}</p>
+       <div class="sv-chips">${chips}</div></div>`
+    :`<div class="hero-save neg"><p class="hs-k">Con le nostre offerte ${cond?'il condominio':'il cliente'} spenderebbe di più</p><p class="hs-big">${f(-tot*12)} <span>all'anno</span></p>
+       <p class="hs-sub">${f(-tot)} al mese</p><div class="sv-chips">${chips}</div></div>`)
+    :'<p class="empty">Inserisci gli importi della bolletta attuale per calcolare il risparmio.</p>';
+
+  const tr=rows.map(x=>`<tr><td>${x.svc}</td><td>${x.att!==null?f(x.att):'—'}</td><td>${f(x.noi)}</td>
+    <td>${x.save!==null?`<span class="save-pill${x.save>=0?'':' neg'}">${sf(x.save)}</span>`:'—'}${x.note?`<small>${x.note}</small>`:''}</td>
+    <td>${x.save!==null?`<span class="save-pill${x.save>=0?'':' neg'}">${sf(x.save*12)}</span>`:'—'}</td></tr>`).join('');
+  const table=`<div class="tbl-wrap"><table><thead><tr><th>Servizio</th><th>Spesa attuale al mese</th><th>Con noi al mese</th><th>Risparmio al mese</th><th>Risparmio l'anno</th></tr></thead>
+    <tbody>${tr}</tbody>${counted.length?`<tfoot><tr><td>Totale</td><td></td><td></td><td class="${tot>=0?'pos':'neg'}">${sf(tot)}</td><td class="${tot>=0?'pos':'neg'}">${sf(tot*12)}</td></tr></tfoot>`:''}</table></div>`;
+
+  body.innerHTML=total+`<div style="height:12px"></div>`+table+lbs.map(x=>svcBlock('luce',x)).join('')+gbs.map(x=>svcBlock('gas',x)).join('');
+}
+
+/* eventi */
+const SUBS={home:'Privati, Business e Condomini · Energia + Telecomunicazioni',
+  cond:'Condomini · Offerta Luce Condominio (PUN + spread) · Offerta Gas Condominio (PSV + spread)',
+  priv:'Clienti Privati · Offerta Luce Variabile / Mista / Fissa · Offerta Variabile Gas · Offerta Sempre Connessi',
+  biz:'Clienti Business · Partita IVA · Offerta Luce PUN Business · Offerta Variabile Gas Business · Offerta Sempre Connessi'};
+const SIM_RULE={priv:$('sim-rule').innerHTML,
+  biz:'SIM omaggio: <strong>1 sola SIM</strong> con luce, gas o entrambi. Nel risparmio conta il canone attuale della SIM omaggio; se il canone non è inserito vale 10 €/mese.'};
+const NET_RULE={priv:$('net-rule').innerHTML,
+  biz:'Con almeno un contratto luce o gas la fibra costa 22,90 €/mese per i primi 12 mesi e <strong>diventa gratuita dal 13° mese</strong>.'};
+function go(v){fixShown=false;
+  $('view-home').hidden=v!=='home';
+  $('view-priv').hidden=v==='home';
+  $('hero-sub').textContent=SUBS[v];
+  if(v!=='home'){
+    state.seg=v;state.pick={};
+    const biz=v==='biz',cond=v==='cond';
+    FIB_Y1=biz?22.90:19.90;FIB_Y2=biz?0:9.90;
+    $('sim-promo').hidden=biz;
+    $('sec-pay').hidden=biz||cond;$('sec-agev').hidden=!biz;
+    ['sec-sim','sec-net','sec-serv'].forEach(id=>$(id).hidden=cond);
+    ['luce-count-wrap','luce-b1','gas-count-wrap','gas-b1','act-box'].forEach(id=>$(id).hidden=!cond);
+    $('sim-rule').innerHTML=SIM_RULE[v]||'';
+    $('net-rule').innerHTML=NET_RULE[v]||'';
+    /* nuovo cliente: campi vuoti e selezioni di partenza */
+    document.querySelectorAll('#view-priv input').forEach(i=>i.value='');
+    $('dep-l-type').value='';deposits();
+    $('ag-ateco-res').hidden=$('ag-att-res').hidden=true;
+    $('example').hidden=true;
+    setCount('luce',1);setCount('gas',1);
+    setMode('luce','m');setMode('gas','m');setSim(0);setMode('net','n');setNtype('consumo');
+  }
+  window.scrollTo({top:0});
+}
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
+  const lc=e.target.closest('[data-count]');if(lc){setCount(lc.dataset.ck,+lc.dataset.count);return}
+  const m=e.target.closest('[data-mode]');if(m){setMode(m.dataset.svc,m.dataset.mode);return}
+  const s=e.target.closest('[data-sim]');if(s){setSim(+s.dataset.sim);return}
+  const t=e.target.closest('[data-ntype]');if(t){setNtype(t.dataset.ntype);return}
+  const p=e.target.closest('[data-pick]');if(p){state.pick[p.dataset.svcPick]=p.dataset.pick;calc();if(p.dataset.pick==='fissa')openFix('Hai selezionato la Luce Fissa.');return}
+  if(e.target.closest('[data-fix-close]')||e.target.id==='fix-modal'){closeFix()}
+});
+/* agevolazioni fiscali business */
+function showRes(id,cls,html){const el=$(id);el.className='ag-res '+cls;el.innerHTML=html;el.hidden=false}
+function checkAteco(){
+  const raw=$('ag-ateco').value.trim().toUpperCase().replace(/\s/g,'');
+  if(!raw){showRes('ag-ateco-res','unk','Inserisci il codice ATECO della visura camerale.');return}
+  const SEZ={A:'A · Agricoltura, silvicoltura e pesca',B:'B · Estrazione di minerali da cave e miniere',C:'C · Attività manifatturiere'};
+  const m=raw.match(/^([A-Z])?\.?(\d{1,2})?/);
+  const sez=m[1]||null,div=m[2]?parseInt(m[2],10):null,dd=div!==null?String(div).padStart(2,'0'):'';
+  const dsez=div===null?null:div>=1&&div<=3?'A':div>=5&&div<=9?'B':div>=10&&div<=33?'C':null;
+  if(div!==null&&sez&&sez!==dsez&&(dsez||SEZ[sez])){showRes('ag-ateco-res','unk',`La lettera ${sez} non corrisponde alla divisione ${dd}: controlla il codice sulla visura.`);return}
+  const s=div!==null?dsez:sez;
+  if(div===null&&!sez)showRes('ag-ateco-res','unk','Codice non riconosciuto: inserisci per esempio 25.11, C25 o 10.');
+  else if(s&&SEZ[s])showRes('ag-ateco-res','yes',`✓ ${div!==null?'Divisione '+dd+' · ':''}Sezione ${SEZ[s]}: ha diritto all'IVA agevolata al 10%.`);
+  else showRes('ag-ateco-res','no',`✗ ${div!==null?'La divisione '+dd:'La sezione '+sez} non rientra nelle sezioni A, B o C: si applica l'IVA ordinaria al 22%.`);
+}
+const ACC_SI=['ristorant','trattori','pizzer','osteri','bar','caff','pub','gelater','pasticcer','panific','forno','rosticcer','gastronom','hotel','albergh','b&b','bed and breakfast','agritur','ostell','campegg','residence','affittacamer','ricettiv','agricol','allevament','serra','artigian','officin','laborator','falegnam','carrozzer','tipograf','lavanderi','tintori','parrucch','barbier','estetist','industri','fabbric','stabiliment','manifattur','produzion','caseifici','macelleri','negozi','commerci','supermercat','market','alimentar','palestr','piscin','impianto sportiv','casa di riposo','rsa','casa di cura'];
+const ACC_NO=['studio','uffic','avvocat','commercialist','notai','condomin','abitazion','domestic','privat'];
+function checkAtt(){
+  const v=$('ag-att').value.trim(),l=v.toLowerCase();
+  if(!v){showRes('ag-att-res','unk','Inserisci la tipologia di attività svolta.');return}
+  const has=w=>new RegExp('(^|[^a-zà-ù])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).test(l);
+  if(ACC_SI.some(has))showRes('ag-att-res','yes',`✓ «${v}» rientra negli usi industriali: ha diritto all'aliquota agevolata dell'accisa sul gas.`);
+  else if(ACC_NO.some(has))showRes('ag-att-res','no',`✗ «${v}» non rientra negli usi industriali: si applica l'accisa per usi civili.`);
+  else showRes('ag-att-res','unk',`Attività «${v}» non riconosciuta automaticamente: verifica con il consulente fiscale.`);
+}
+function deposits(){
+  const r=+$('dep-l-type').value,kw=num('dep-l-kw'),lr=$('dep-l-res');
+  if(!r||!(kw>0))lr.textContent='Scegli il tipo di cliente e inserisci la potenza.';
+  else if(r===15.5&&kw>16.5)lr.textContent='Oltre 16,5 kW il deposito non segue questa tabella: verifica le condizioni contrattuali.';
+  else lr.innerHTML=`Deposito luce: <strong>${f(r*kw)}</strong> (${kw.toLocaleString('it-IT')} kW × ${r.toLocaleString('it-IT',{minimumFractionDigits:2})} €)`;
+  const s=num('dep-g-smc'),gr=$('dep-g-res');
+  if(!(s>0))gr.textContent='Inserisci il consumo annuo.';
+  else if(s>5000)gr.innerHTML='Deposito gas: <strong>1 mensilità*</strong> di consumo medio annuo, al netto delle imposte';
+  else gr.innerHTML=`Deposito gas: <strong>${f(s<=500?30:s<=1500?90:s<=2500?150:300)}</strong>`;
+}
+document.addEventListener('input',e=>{if(e.target.id&&e.target.id.startsWith('dep-')){deposits();return}if(e.target.matches('input'))calc()});
+document.addEventListener('change',e=>{if(e.target.id==='dep-l-type'){deposits();return}if(e.target.matches('select')){markBars(e.target.id.split('-')[0]);calc()}checkFixPopup()});
+/* popup vincolo Luce Fissa */
+let fixShown=false,lastFocus=null;
+function openFix(why){$('fix-why').innerHTML=why;$('fix-msg').innerHTML=FIX_MSG;lastFocus=document.activeElement;$('fix-modal').hidden=false;$('fix-ok').focus()}
+function closeFix(){$('fix-modal').hidden=true;if(lastFocus&&lastFocus.focus)try{lastFocus.focus()}catch(_){}}
+function checkFixPopup(){if(state.seg!=='priv'){fixShown=false;return}const r=energy('luce');
+  const cheaper=!!r&&r.offers.some(o=>o.id==='fissa')&&r.best.id==='fissa';
+  if(cheaper&&!fixShown){fixShown=true;openFix('Con questi consumi e questo PUN la <strong>Luce Fissa è più bassa</strong> della Mista consigliata.')}
+  if(!cheaper)fixShown=false}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('fix-modal').hidden)closeFix()});
+document.addEventListener('keydown',e=>{const g=e.target.closest&&e.target.closest('article[data-go]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();go(g.dataset.go)}});
+$('ag-ateco-btn').addEventListener('click',checkAteco);
+$('ag-att-btn').addEventListener('click',checkAtt);
+$('ag-ateco').addEventListener('keydown',e=>{if(e.key==='Enter')checkAteco()});
+$('ag-att').addEventListener('keydown',e=>{if(e.key==='Enter')checkAtt()});
+
+$('clear').addEventListener('click',()=>{
+  document.querySelectorAll('.wrap input').forEach(i=>i.value='');$('dep-l-type').value='';deposits();
+  $('example').hidden=true;state.pick={};setSim(0);setMode('net','n');calc();
+});
+
+/* esempio iniziale */
+const ex={'luce-cons':'200','luce-qc':'52,00','luce-qf':'12,00','gas-cons':'50','gas-qc':'58,00','gas-qf':'16,50','net-c1':'29,90','net-mod':'3,00'};
+setNtype('consumo');
+setMode('luce','m');setMode('gas','m');
+for(const id in ex)$(id).value=ex[id];
+setSim(2);$('sim-c1').value='9,99';$('sim-c2').value='7,99';
+setMode('net','m');
+})();
+</script>
+
+
+</body></html>

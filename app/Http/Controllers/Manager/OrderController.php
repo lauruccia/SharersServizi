@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\OrderPlacedMail;
 use App\Models\ActivityLog;
 use App\Models\Order;
+use App\Services\OrderPaidNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
@@ -36,21 +37,27 @@ class OrderController extends Controller
         return view('manager.orders', [
             'orders' => $orders,
             'type' => $type,
+            'toShip' => Order::query()->toShip()->count(),
             'filters' => ['q' => $search, 'pagamento' => $payment, 'stato' => $status, 'dal' => $from, 'al' => $to],
         ]);
     }
 
     /** Il bonifico è arrivato: risultano pagati tutti gli ordini del carrello (un bonifico solo). */
-    public function markPaid(Order $order)
+    public function markPaid(Order $order, OrderPaidNotifier $notifier)
     {
         abort_if($order->isCancelled(), 422, 'Ordine annullato.');
-        $group = Order::query()->inGroup($order->groupRef())->get()->reject->isCancelled()->reject->isPaid();
+        $group = Order::query()->inGroup($order->groupRef())->orderBy('id')->get()->reject->isCancelled()->reject->isPaid()->values();
+        if ($group->isEmpty()) {
+            return back()->with('status', 'L\'ordine '.$order->groupRef().' era già segnato come pagato.');
+        }
         foreach ($group as $part) {
             $part->update(['payment_status' => 'pagato', 'paid_at' => now(), 'paid_marked_by' => auth()->id()]);
             ActivityLog::record('order.paid', $part);
         }
+        $sent = $notifier->send($group);
 
-        return back()->with('status', 'Ordine '.$order->groupRef().' segnato come pagato'.($group->count() > 1 ? ' ('.$group->count().' parti)' : '').'.');
+        return back()->with('status', 'Ordine '.$order->groupRef().' segnato come pagato'.($group->count() > 1 ? ' ('.$group->count().' parti)' : '').'. '
+            .($sent ? 'La gestione ordini è stata avvisata per email.' : 'L\'email alla gestione ordini non è partita: avvisala tu.'));
     }
 
     /** Spedito (corriere e tracking), consegnato, annullato (con motivo) o di nuovo "ricevuto". */

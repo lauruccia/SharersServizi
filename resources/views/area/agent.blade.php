@@ -103,7 +103,7 @@
                 <div class="cr-notice cr-notice--ok"><b>Tutto in ordine</b>Nessuna anagrafica da sistemare, nessun dealer fermo e nessun ordine da incassare.</div>
             @endif
             <div class="cr-quick">
-                <a class="ef-btn ef-btn--ghost ef-btn--small" href="{{ config('effepi.links.comparatore') }}" target="_blank" rel="noopener">Comparatore bollette</a>
+                <a class="ef-btn ef-btn--ghost ef-btn--small" href="{{ \App\Support\Links::comparatore() }}" target="_blank" rel="noopener">Comparatore bollette</a>
             </div>
         </section>
     </div>
@@ -160,6 +160,22 @@
             </table></div>
         @endif
     </div>
+
+    @if ($productDealers->isNotEmpty())
+    <div class="ef-block">
+        <h2 class="ef-h2-small">Dealer che segui solo per gli altri prodotti</h2>
+        <p class="ef-muted">Per Optima non sono tuoi: li segui per SIM altri operatori, promo, Sharers e Fidelity Card.</p>
+        <div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
+            <thead><tr><th>Dealer</th><th>Comune</th><th></th></tr></thead>
+            <tbody>
+            @foreach ($productDealers as $d)
+                <tr><td data-label="Dealer"><strong>{{ $d->business_name }}</strong></td><td data-label="Comune">{{ $d->municipality ?: '—' }}</td>
+                    <td class="ef-td-actions">@if ($d->canOrder())<a class="ef-btn ef-btn--small" href="{{ route('orders.shop', ['dealer' => $d->id]) }}">Ordina</a>@else<span class="ef-badge ef-badge--warn">anagrafica da completare</span>@endif</td></tr>
+            @endforeach
+            </tbody>
+        </table></div>
+    </div>
+    @endif
 
     @include('partials.materials')
 

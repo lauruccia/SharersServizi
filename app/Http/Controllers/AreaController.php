@@ -28,7 +28,7 @@ class AreaController extends Controller
 
     public function dealer(Request $request, AreaSummary $summary)
     {
-        $dealer = $request->user()->dealer()->with('agent.user')->firstOrFail();
+        $dealer = $request->user()->dealer()->with(['agent.user', 'productsAgent.user'])->firstOrFail();
         $data = $summary->for($request->user());
         $line = $data['lines']->get($dealer->id);
 
@@ -51,6 +51,9 @@ class AreaController extends Controller
             'myYtd' => $ytd['total'],
             'myMonth' => end($ytd['months']),
             'dealers' => $agent->dealers()->with('user')->orderBy('business_name')->get(),
+            // Dealer che segue solo per gli altri prodotti: niente produzione Optima, ma può ordinare per loro.
+            'productDealers' => Dealer::query()->where('products_agent_mode', 'other')->where('products_agent_id', $agent->id)
+                ->where(fn ($q) => $q->whereNull('agent_id')->orWhere('agent_id', '!=', $agent->id))->orderBy('business_name')->get(),
             'closest' => TierProgress::closest($progress->dealers($request->user(), now())),
         ]);
     }

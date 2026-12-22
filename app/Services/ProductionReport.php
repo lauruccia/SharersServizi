@@ -105,6 +105,7 @@ class ProductionReport
             'agent' => [$l['dealer']->agent_id ?? 0, $l['dealer']->agent?->user->name ?? 'Senza agente'],
             'areahead' => [$l['dealer']->agent?->area_head_id ?? 0, $l['dealer']->agent?->areaHead?->user->name ?? 'Senza capoarea'],
             'ambassador' => [$l['dealer']->ambassador_id ?? 0, $l['dealer']->ambassador?->name ?? 'Senza ambassador'],
+            'region' => [\App\Support\Region::normalize($l['dealer']->region) ?? 'Senza regione', \App\Support\Region::normalize($l['dealer']->region) ?? 'Senza regione'],
             'area' => [$l['dealer']->area_id ?? 0, $l['dealer']->area?->name ?? 'Senza area'],
             default => [$l['dealer']->id, $l['dealer']->business_name],
         };

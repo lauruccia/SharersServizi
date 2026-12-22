@@ -38,6 +38,12 @@ abstract class NetworkEarnings
         return 0;
     }
 
+    /** Quota sugli acquisti Sharers dei propri dealer nel mese, in centesimi. */
+    protected function sharers(Agent|AreaHead $who, Carbon $month): int
+    {
+        return 0;
+    }
+
     /**
      * @param  T  $who
      * @return array{month: Carbon, done: array<string,int>, target: array<string,?int>, percent: array<string,?float>,
@@ -74,6 +80,7 @@ abstract class NetworkEarnings
         $bonus = $allMet ? (int) round($plan['bonus'] * 100) : 0;
         $quarterly = $this->quarterly($who, $month, $plan, $allMet);
         $others = $this->others($who, $month);
+        $sharers = $this->sharers($who, $month);
 
         // Piani aggiuntivi: le loro provvigioni, il loro fisso e il loro bonus si sommano.
         $extra = [];
@@ -97,9 +104,10 @@ abstract class NetworkEarnings
             'bonus' => $bonus,
             'quarterly' => $quarterly,
             'other_operators' => $others,
+            'sharers' => $sharers,
             'extra_plans' => $extra,
             'progress' => $progress,
-            'total' => $fixed + $sum + $bonus + $quarterly + $others + $extraSum,
+            'total' => $fixed + $sum + $bonus + $quarterly + $others + $sharers + $extraSum,
             'all_targets_met' => $allMet,
             'has_target' => $hasTarget,
             // "Quanto perdi se non raggiungi l'obiettivo": provvigioni alla fascia del 100% e bonus mancanti.

@@ -45,7 +45,7 @@
 17. Al rifiuto di una richiesta parte un'email al candidato? Con quale testo?
 18. ~~Durata del link per creare la password~~ **Deciso: password provvisoria da cambiare al primo accesso.**
 19. Anagrafica fiscale: **deciso, la inserisce l'agente; senza anagrafica completa il dealer non ordina.**
-20. "Invia contratto al back office": cosa si carica e a quale casella arriva?
+20. ~~"Invia contratto al back office"~~ **Fatto il 22/12/2026 dal modulo del cliente.** Da confermare: archivio nel portale al posto di WhatsApp e Gmail, tempi di conservazione dei documenti.
 21. "Comparatore bollette" e "Optimaster": sono link esterni? Quali indirizzi? Stesse credenziali o separate?
 22. Argomenti delle segnalazioni; come risponde il back office (via email o dentro l'area)?
 23. Anagrafica dealer: i due caricamenti foto sono "interna" ed "esterna" del negozio? (Costruito così.)
@@ -60,3 +60,7 @@
 29. Dati societari: nel piè di pagina "Srls", nell'intestazione della bozza "SRL"; PEC da confermare
     (letta come effepitelefoniasrls@altapec.it).
 30. I numeri della home (180, 26.000, 2.000, 1.000) verranno aggiornati? Da chi?
+
+**Sharers e Fidelity Card (22/12/2026)**
+31. Da dove arrivano gli acquisti Sharers e i dati delle Fidelity Card? Un file di esempio, o un collegamento automatico.
+32. L'1% Sharers va all'agente degli altri prodotti (scelta fatta): va bene?

@@ -11,6 +11,9 @@
     </span>
 </div>
 <p>Tutti gli ordini inviati da dealer, agenti e back office. Un carrello con più tipi di prodotto arriva in più parti con lo stesso riferimento: "Segna pagato" vale per tutte.</p>
+@if ($toShip)
+    <a class="cr-notice cr-notice--ok" href="{{ route('manager.orders', ['pagamento' => 'pagato', 'stato' => 'ricevuto']) }}"><b>Da preparare e spedire: {{ $toShip }}</b>{{ $toShip === 1 ? 'Un ordine pagato aspetta' : $toShip.' ordini pagati aspettano' }} la spedizione.<span class="cr-go" style="float:right;margin:0">Vedi →</span></a>
+@endif
 <nav class="ef-tabs" aria-label="Tipo di ordine">
     <a class="ef-tab" href="{{ route('manager.orders', array_filter($filters)) }}" @if (! $type) aria-current="page" @endif>Tutti</a>
     @foreach (['optima' => 'Optima', 'altri_operatori' => 'SIM altri operatori', 'promo' => 'Promo Dedicate', 'generico' => 'Generici'] as $key => $label)

@@ -11,7 +11,8 @@ use Illuminate\Support\Carbon;
 
 /**
  * Compensi di un agente in un mese, dal piano compensi agenti (calcolo in NetworkEarnings), sui dealer del suo portafoglio.
- * In più il margine sulle SIM altri operatori ordinate dai suoi dealer (o da lui per loro) nel mese dell'ordine.
+ * In più il margine sulle SIM altri operatori ordinate dai suoi dealer (o da lui per loro) nel mese dell'ordine
+ * e l'1% dell'imponibile degli acquisti dei suoi dealer su Sharers.
  *
  * @extends NetworkEarnings<Agent>
  */
@@ -30,6 +31,11 @@ class AgentEarnings extends NetworkEarnings
     protected function targets(Agent|AreaHead $who, Carbon $month): array
     {
         return Target::forAgent($who->id, $month)?->only(Target::AGENT_METRICS) ?? [];
+    }
+
+    protected function sharers(Agent|AreaHead $who, Carbon $month): int
+    {
+        return SharersReport::agentMonth($who->id, $month);
     }
 
     /** Margine agente sulle SIM altri operatori degli ordini del mese (valore salvato sulla riga, o listino attuale per gli ordini vecchi). */

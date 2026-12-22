@@ -197,12 +197,14 @@ class OrderController extends Controller
             $orders = DB::transaction(function () use ($parts, $data, $dealer, $user, $token) {
                 $orders = new \Illuminate\Database\Eloquent\Collection;
                 foreach ($parts as $type => $built) {
+                    // Un dealer può avere un agente per Optima e uno per gli altri prodotti.
+                    $agent = $dealer->agentForOrder($type);
                     $order = Order::query()->create([
                         'type' => $type,
                         'submission_token' => $token,
                         'user_id' => $user->id,
                         'dealer_id' => $dealer->id,
-                        'agent_id' => $dealer->agent_id,
+                        'agent_id' => $agent?->id,
                         'business_name' => $dealer->business_name,
                         'delivery_address' => trim($data['delivery_address']),
                         'delivery_zip' => $data['delivery_zip'],
@@ -211,7 +213,7 @@ class OrderController extends Controller
                         'delivery_phone' => trim($data['delivery_phone']),
                         'delivery_contact' => $data['delivery_contact'] ?? null,
                         'customer_email' => $this->customerEmail($dealer),
-                        'agent_name' => $dealer->agent?->user?->name,
+                        'agent_name' => $agent?->user?->name,
                         // La data la mette il server: fa fede per export e conteggi.
                         'order_date' => now()->toDateString(),
                         'goods_type' => $built['goods_type'],
@@ -281,6 +283,7 @@ class OrderController extends Controller
             'ref' => $ref,
             'orders' => $orders,
             'first' => $orders->first(),
+            'otherParts' => Order::query()->inGroup($ref)->count() - $orders->count(),
             'total' => $total,
             'unpaid' => $orders->contains(fn (Order $o) => ! $o->isPaid() && ! $o->isCancelled()),
             'unknownShipping' => $orders->contains(fn (Order $o) => $o->shipping_cost === null && ! $o->isCancelled()),
@@ -336,9 +339,11 @@ class OrderController extends Controller
         abort_unless(preg_match('/^[A-Z0-9][A-Za-z0-9-]{2,29}$/', $ref), 404);
         $orders = Order::query()->inGroup($ref)->with(['items', 'dealer', 'user', 'statusChanger'])->orderBy('id')->get();
         abort_if($orders->isEmpty(), 404);
-        abort_unless($orders->every(fn (Order $o) => $o->visibleTo($user)), 403);
+        // Se Optima e gli altri prodotti hanno agenti diversi, ognuno vede solo le sue parti del carrello.
+        $visible = $orders->filter(fn (Order $o) => $o->visibleTo($user))->values();
+        abort_if($visible->isEmpty(), 403);
 
-        return $orders;
+        return $visible;
     }
 
     /** @param  Collection<int, Order>  $orders */
@@ -407,16 +412,16 @@ class OrderController extends Controller
     private function orderableDealers(User $user): Collection
     {
         if ($user->role === User::ROLE_AGENT) {
-            return $user->agent?->dealers()->with(['agent.user', 'user'])->whereNotNull('registry_completed_at')->orderBy('business_name')->get() ?? collect();
+            return Dealer::query()->followedBy($user->agent)->with(['agent.user', 'productsAgent.user', 'user'])->whereNotNull('registry_completed_at')->orderBy('business_name')->get();
         }
         if ($user->isBackOffice()) {
             // Back office: tutti i dealer con anagrafica completa (scope visibleTo).
-            return Dealer::query()->visibleTo($user)->with(['agent.user', 'user'])->whereNotNull('registry_completed_at')->orderBy('business_name')->get();
+            return Dealer::query()->visibleTo($user)->with(['agent.user', 'productsAgent.user', 'user'])->whereNotNull('registry_completed_at')->orderBy('business_name')->get();
         }
         if ($user->role !== User::ROLE_DEALER) {
             return collect();
         }
-        $dealer = $user->dealer()->with(['agent.user', 'user'])->first();
+        $dealer = $user->dealer()->with(['agent.user', 'productsAgent.user', 'user'])->first();
 
         return $dealer && $dealer->canOrder() ? collect([$dealer]) : collect();
     }

@@ -81,48 +81,40 @@
             ['Richieste in attesa', $pendingRequests, 'candidati da approvare o rifiutare', 'manager.requests'],
             ['Anagrafiche da verificare', $registriesToCheck, 'dealer in attesa di attivazione', 'manager.registries'],
             ['Ordini da incassare', $ordersUnpaid, 'bonifici non ancora segnati pagati', 'manager.orders'],
+            ['Da preparare e spedire', $ordersToShip, 'ordini pagati, la merce può partire', 'manager.orders', ['pagamento' => 'pagato', 'stato' => 'ricevuto']],
+            ['Documenti per contratti', $contractsNew, 'pratiche nuove inviate dai dealer', 'manager.contracts'],
             ['Segnalazioni aperte', $openTickets, 'in attesa di risposta', 'manager.tickets'],
-        ] as [$label, $n, $sub, $route])
-            <a class="cr-notice @if ($n) cr-notice--warn @endif" href="{{ route($route) }}"><b>{{ $label }}: {{ $n }}</b>{{ $sub }}<span class="cr-go" style="float:right;margin:0">Apri →</span></a>
+        ] as $todo)
+            @php
+                [$label, $n, $sub, $route] = $todo;
+            @endphp
+            <a class="cr-notice @if ($n) cr-notice--warn @endif" href="{{ route($route, $todo[4] ?? []) }}"><b>{{ $label }}: {{ $n }}</b>{{ $sub }}<span class="cr-go" style="float:right;margin:0">Apri →</span></a>
         @endforeach
         <p class="cr-note">Ultimo ReportDealer: {{ $updatedAt ? $updatedAt->format('d/m/Y H:i') : 'non ancora caricato' }}.</p>
     </section>
 </div>
 
-<h2 class="ef-dash__title">Produttività della rete · {{ now()->translatedFormat('F Y') }}</h2>
-<div class="ef-cols2 ef-block">
-    <div class="ef-card">
-        <h3><a class="ef-link" href="{{ route('manager.agent-plan') }}">Agenti →</a></h3>
-        @if ($monthAgents->isEmpty())
-            <p class="ef-muted">Nessun contratto nel mese.</p>
-        @else
-            <table class="ef-table"><thead><tr><th>Agente</th><th>Dealer</th><th>Attivazioni</th><th>Compensi dealer</th></tr></thead><tbody>
-            @foreach ($monthAgents as $g)
-                <tr><td>{{ $g['label'] }}</td><td>{{ $g['dealers'] }}</td><td>{{ $g['derived']['activations'] }}</td><td>{{ $eur($g['earnings']['total']) }}</td></tr>
-            @endforeach
-            </tbody></table>
-        @endif
-        <p style="margin:14px 0 0"><a class="ef-link" href="{{ route('manager.agent-plan') }}">Target e compensi agenti →</a></p>
-    </div>
-    <div class="ef-card">
-        <h3><a class="ef-link" href="{{ route('production.index', ['group' => 'areahead']) }}">Capoarea →</a></h3>
-        @if ($monthHeads->isEmpty())
-            <p class="ef-muted">Nessun contratto nel mese.</p>
-        @else
-            <table class="ef-table"><thead><tr><th>Capoarea</th><th>Dealer</th><th>Attivazioni</th><th>di cui MNP</th></tr></thead><tbody>
-            @foreach ($monthHeads as $g)
-                <tr><td>{{ $g['label'] }}</td><td>{{ $g['dealers'] }}</td><td>{{ $g['derived']['activations'] }}</td><td>{{ $g['derived']['mnp'] }}</td></tr>
-            @endforeach
-            </tbody></table>
-        @endif
-        <p style="margin:14px 0 0"><a class="ef-link" href="{{ route('production.index', ['group' => 'areahead']) }}">Produzione per capoarea →</a></p>
-    </div>
-</div>
-
 <div class="ef-dash__head">
     <h2 class="ef-dash__title">Il periodo: {{ mb_strtolower($range->label()) }}</h2>
-    @include('partials.date-filter', ['range' => $range, 'action' => route('manager.dashboard'), 'bare' => true])
+    @include('partials.date-filter', ['range' => $range, 'action' => route('manager.dashboard'), 'bare' => true, 'extra' => array_filter($filters, fn ($v) => $v !== null)])
 </div>
+
+<form class="ef-card ef-filters" method="get" action="{{ route('manager.dashboard') }}">
+    @foreach ($q as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
+    <div class="ef-field"><label for="f-prodotto">Produzione</label><select class="ef-input" id="f-prodotto" name="prodotto"><option value="">Tutta</option>
+        @foreach (\App\Http\Controllers\Manager\DashboardController::PRODUCTS as $k => $label)<option value="{{ $k }}" @selected($filters['prodotto'] === $k)>{{ $label }}</option>@endforeach</select></div>
+    <div class="ef-field"><label for="f-regione">Regione</label><select class="ef-input" id="f-regione" name="regione"><option value="">Tutte</option>
+        @foreach (\App\Support\Region::ALL as $r)<option value="{{ $r }}" @selected($filters['regione'] === $r)>{{ $r }}</option>@endforeach
+        <option value="nessuna" @selected($filters['regione'] === 'nessuna')>Senza regione</option></select></div>
+    <div class="ef-field"><label for="f-agente">Agente</label><select class="ef-input" id="f-agente" name="agente"><option value="">Tutti</option>
+        @foreach ($filterAgents as $id => $name)<option value="{{ $id }}" @selected($filters['agente'] === $id)>{{ $name }}</option>@endforeach
+        <option value="0" @selected($filters['agente'] === 0)>Senza agente</option></select></div>
+    <div class="ef-filters__go"><button class="ef-btn ef-btn--small" type="submit">Filtra</button>
+        @if (array_filter($filters, fn ($v) => $v !== null))<a class="ef-link ef-small" href="{{ route('manager.dashboard', $q) }}">Azzera i filtri</a>@endif</div>
+</form>
+@if ($withoutRegion)
+    <p class="ef-muted">{{ $withoutRegion === 1 ? 'Un dealer con contratti non ha' : $withoutRegion.' dealer con contratti non hanno' }} la regione nella scheda: si aggiunge da <a class="ef-link" href="{{ route('manager.network', 'dealer') }}">Rete</a>.</p>
+@endif
 
 <h2 class="ef-dash__title">Produzione del periodo</h2>
 <div class="ef-cols4 ef-block">
@@ -148,38 +140,63 @@
     </a>
 </div>
 
+<h2 class="ef-dash__title">Produttività della rete</h2>
 <div class="ef-cols2 ef-block">
     <div class="ef-card">
-        <h3><a class="ef-link" href="{{ route('production.index', $q + ['group' => 'dealer']) }}">Migliori dealer per attivazioni →</a></h3>
-        @if ($topDealers->isEmpty())
-            <p class="ef-muted">Nessun contratto in questo periodo.</p>
+        <h3><a class="ef-link" href="{{ route('production.index', $q + ['group' => 'agent']) }}">Agenti →</a></h3>
+        @if ($periodAgents->isEmpty())
+            <p class="ef-muted">Nessun contratto con questi filtri.</p>
         @else
-            <table class="ef-table"><thead><tr><th>Dealer</th><th>Attivazioni</th><th>Compensi</th></tr></thead><tbody>
+            <table class="ef-table"><thead><tr><th>Agente</th><th>Dealer</th><th>{{ $scoreLabel }}</th><th>Compensi dealer</th></tr></thead><tbody>
+            @foreach ($periodAgents as $g)
+                <tr><td>{{ $g['label'] }}</td><td>{{ $g['dealers'] }}</td><td>{{ $score($g) }}</td><td>{{ $eur($g['earnings']['total']) }}</td></tr>
+            @endforeach
+            </tbody></table>
+        @endif
+    </div>
+    <div class="ef-card">
+        <h3><a class="ef-link" href="{{ route('production.index', $q + ['group' => 'areahead']) }}">Capoarea →</a></h3>
+        @if ($periodHeads->isEmpty())
+            <p class="ef-muted">Nessun contratto con questi filtri.</p>
+        @else
+            <table class="ef-table"><thead><tr><th>Capoarea</th><th>Dealer</th><th>{{ $scoreLabel }}</th><th>Compensi dealer</th></tr></thead><tbody>
+            @foreach ($periodHeads as $g)
+                <tr><td>{{ $g['label'] }}</td><td>{{ $g['dealers'] }}</td><td>{{ $score($g) }}</td><td>{{ $eur($g['earnings']['total']) }}</td></tr>
+            @endforeach
+            </tbody></table>
+        @endif
+    </div>
+    <div class="ef-card">
+        <h3>Regioni</h3>
+        @if ($periodRegions->isEmpty())
+            <p class="ef-muted">Nessun contratto con questi filtri.</p>
+        @else
+            <table class="ef-table"><thead><tr><th>Regione</th><th>Dealer</th><th>{{ $scoreLabel }}</th><th>Compensi dealer</th></tr></thead><tbody>
+            @foreach ($periodRegions as $g)
+                <tr><td>{{ $g['label'] }}</td><td>{{ $g['dealers'] }}</td><td>{{ $score($g) }}</td><td>{{ $eur($g['earnings']['total']) }}</td></tr>
+            @endforeach
+            </tbody></table>
+        @endif
+    </div>
+    <div class="ef-card">
+        <h3><a class="ef-link" href="{{ route('production.index', $q + ['group' => 'dealer']) }}">Primi 10 dealer →</a></h3>
+        @if ($topDealers->isEmpty())
+            <p class="ef-muted">Nessun contratto con questi filtri.</p>
+        @else
+            <table class="ef-table"><thead><tr><th>Dealer</th><th>{{ $scoreLabel }}</th><th>Compensi</th></tr></thead><tbody>
             @foreach ($topDealers as $l)
                 <tr>
                     <td><a class="ef-link" href="{{ route('production.dealer', ['dealer' => $l['dealer']->id] + $q) }}">{{ $l['dealer']->business_name }}</a></td>
-                    <td>{{ $l['derived']['activations'] }}</td>
+                    <td>{{ $score($l) }}</td>
                     <td>{{ $eur($l['earnings']['total']) }}</td>
                 </tr>
             @endforeach
             </tbody></table>
         @endif
-        <p style="margin:14px 0 0"><a class="ef-link" href="{{ route('production.index', $q + ['group' => 'dealer']) }}">Tutti i dealer →</a></p>
-    </div>
-    <div class="ef-card">
-        <h3><a class="ef-link" href="{{ route('production.index', $q + ['group' => 'agent']) }}">Agenti con più compensi →</a></h3>
-        @if ($topAgents->isEmpty())
-            <p class="ef-muted">Nessun contratto in questo periodo.</p>
-        @else
-            <table class="ef-table"><thead><tr><th>Agente</th><th>Dealer</th><th>Compensi</th></tr></thead><tbody>
-            @foreach ($topAgents as $g)
-                <tr><td>{{ $g['label'] }}</td><td>{{ $g['dealers'] }}</td><td>{{ $eur($g['earnings']['total']) }}</td></tr>
-            @endforeach
-            </tbody></table>
-        @endif
-        <p style="margin:14px 0 0"><a class="ef-link" href="{{ route('production.index', $q + ['group' => 'agent']) }}">Tutti gli agenti →</a></p>
     </div>
 </div>
+@if ($filters['prodotto'])<p class="ef-muted">I compensi sono quelli totali dei dealer che hanno venduto il prodotto scelto, non del solo prodotto.</p>@endif
+<p><a class="ef-link" href="{{ route('manager.agent-plan') }}">Target e compensi agenti →</a></p>
 
 <h2 class="ef-dash__title">Ordini, rete e call</h2>
 <div class="ef-cols4 ef-block">

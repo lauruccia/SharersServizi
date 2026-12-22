@@ -39,7 +39,7 @@ class NetworkController extends Controller
 
         switch ($tab) {
             case 'dealer':
-                $data['items'] = Dealer::query()->with(['user', 'agent.user', 'area', 'ambassador'])
+                $data['items'] = Dealer::query()->with(['user', 'agent.user', 'productsAgent.user', 'area', 'ambassador'])
                     ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w->where('business_name', 'like', "%$q%")->orWhere('external_code', 'like', "%$q%")))
                     ->orderBy('business_name')->paginate(50)->withQueryString();
                 $data['agents'] = Agent::query()->with('user')->get()->sortBy('user.name');
@@ -72,9 +72,16 @@ class NetworkController extends Controller
 
     public function assign(Request $request, Dealer $dealer)
     {
-        $data = $request->validate(['agent_id' => ['nullable', 'exists:agents,id']]);
-        $dealer->update(['agent_id' => $data['agent_id'] ?? null]);
-        ActivityLog::record('dealer.assigned', $dealer, ['agent_id' => $dealer->agent_id]);
+        $data = $request->validate([
+            'agent_id' => ['nullable', 'exists:agents,id'],
+            'products_agent' => ['nullable', Rule::in(['same', 'none', ...Agent::query()->pluck('id')->map(fn ($id) => (string) $id)])],
+        ]);
+        $changes = ['agent_id' => $data['agent_id'] ?? null];
+        if (array_key_exists('products_agent', $data)) {
+            $changes += Dealer::productsAgentColumns($data['products_agent']);
+        }
+        $dealer->update($changes);
+        ActivityLog::record('dealer.assigned', $dealer, $changes);
 
         return back()->with('status', 'Assegnazione di '.$dealer->business_name.' aggiornata.');
     }

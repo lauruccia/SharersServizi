@@ -134,3 +134,13 @@ Fisso 2.000 € al mese (nel file è scritto "2,00 €"), bonus 500 € con tutt
   manca il target, la somma non vale e si paga la fascia più bassa (il portale dice quale agente manca);
 - il piano (`PayPlan` di tipo `area_head`) parte da dicembre 2026, lo crea `AreaHeadPlanSeed` una volta sola e si modifica in *Piani compensi → Piani capoarea*;
 - si vede in *Compensi capoarea*, nella home del capoarea, in *Avanzamento scaglioni* e nel margine del Master.
+
+## Sharers e Fidelity Card (22/12/2026)
+
+Il formato dei file non è ancora stato indicato: chi carica sceglie le colonne, e la scelta si ricorda per il file successivo.
+Lo stesso file caricato due volte non raddoppia i dati; i negozi non riconosciuti si abbinano una volta a un dealer.
+
+- *Acquisti Sharers*: negozio, data, importo; facoltativi trasporto (si toglie) e numero d'ordine. Se l'importo comprende l'IVA si scorpora il 22%.
+  All'agente degli altri prodotti va l'1% dell'imponibile del mese. Cambiando agente, gli acquisti già registrati restano al precedente.
+- *Fidelity Card vendute*: negozio, numero carta; facoltativi cliente, tipo, data di attivazione, stato.
+- *Punti*: numero carta, data, punti emessi e riscattati (due colonne, o una sola con i negativi riscattati). Prima si caricano le carte.

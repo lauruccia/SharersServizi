@@ -128,3 +128,7 @@ Richiesta di Laura: gli ordini devono funzionare come un vero negozio online, so
 - Elenco ordini a schede con viste Tutti / Da pagare / In viaggio; area manager con ricerca, filtri per pagamento, spedizione,
   date e pagine da 50.
 - SQL per cPanel: `database/sql/2026_12_21_ordini_carrello.sql`.
+- **Ordine pagato** (22/12/2026): email alla gestione ordini, una volta sola per carrello, e avviso "Da preparare e spedire" in Panoramica e
+  in Ordini finché lo stato resta "ricevuto".
+- **Agente dell'ordine** (22/12/2026): Optima all'agente Optima del dealer, tutto il resto all'agente degli altri prodotti, se diverso.
+  Ogni agente vede solo le sue parti del carrello.

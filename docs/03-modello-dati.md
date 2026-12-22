@@ -79,3 +79,11 @@ alla produzione importata.
 
 La struttura delle regole è un'ipotesi finché non vediamo un piano compensi vero: serve capire
 se bastano regole inserite da un modulo nell'area manager o se ogni mese cambia la logica.
+
+## Tabelle del 22/12/2026
+
+- **dealers**: products_agent_mode (same = stesso agente, none = nessuno, other = products_agent_id), products_agent_id, sharers_since.
+- **contract_requests** e **contract_request_files**: pratiche inviate dai dealer (sostituiscono contracts_sent).
+- **data_imports**: file caricati per Sharers e Fidelity Card; eliminandone uno si eliminano le sue righe.
+- **sharers_purchases**: acquisti dei dealer, imponibile in centesimi senza trasporto, con l'agente al momento della registrazione.
+- **fidelity_cards** e **fidelity_movements**: carte vendute, punti emessi e riscattati.

@@ -58,6 +58,7 @@ class DirectoryController extends Controller
             'area_id' => ['nullable', 'exists:areas,id'],
             'ambassador_id' => ['nullable', 'exists:ambassadors,id'],
             'agent_id' => ['nullable', 'exists:agents,id'],
+            'products_agent' => ['nullable', Rule::in(['same', 'none', ...Agent::query()->pluck('id')->map(fn ($id) => (string) $id)])],
             'region' => ['nullable', 'string', 'max:60'],
             'municipality' => ['nullable', 'string', 'max:120'],
             'email' => ['nullable', 'email', 'max:190'],
@@ -66,6 +67,11 @@ class DirectoryController extends Controller
 
         if (array_key_exists('region', $data)) {
             $data['region'] = Region::clean($data['region']);
+        }
+
+        if (array_key_exists('products_agent', $data)) {
+            $data += Dealer::productsAgentColumns($data['products_agent']);
+            unset($data['products_agent']);
         }
 
         return array_map(fn ($v) => $v === '' ? null : $v, $data);

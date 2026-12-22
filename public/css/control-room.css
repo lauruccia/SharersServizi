@@ -561,3 +561,12 @@ a.cr-notice:hover,a.cr-notice:focus-visible{border-color:var(--cr-accent)}
 /* Cinque riquadri (home del capoarea): una riga su schermo grande, il primo a tutta larghezza su quello piccolo. */
 @media (min-width:1101px){.cr-kpis--5{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media (max-width:1100px){.cr-kpis--5>:first-child{grid-column:1/-1}}
+
+/* Contatti dell'agente nella home del dealer (22/12/2026) */
+.ef-agent{margin:6px 0}
+.ef-agent__links{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px}
+.ef-agent__links a{padding:4px 0;overflow-wrap:anywhere}
+.cr-theme .cr-assign select{flex:none}
+.cr-theme .cr-assign{flex-wrap:wrap}
+.cr-theme .cr-assign .cr-agent-select{width:185px;max-width:185px}
+.ef-order-line--split{justify-content:space-between}

@@ -78,6 +78,12 @@ class Order extends Model
         return $query->where(fn ($q) => $q->whereNull('status')->orWhere('status', '!=', 'annullato'));
     }
 
+    /** Pagati e non ancora spediti: la merce da preparare. */
+    public function scopeToShip(Builder $query): Builder
+    {
+        return $query->where('payment_status', 'pagato')->where(fn ($q) => $q->whereNull('status')->orWhere('status', 'ricevuto'));
+    }
+
     public function isCancelled(): bool
     {
         return $this->status === 'annullato';
@@ -122,7 +128,8 @@ class Order extends Model
         return match ($user->role) {
             User::ROLE_SUPERADMIN, User::ROLE_ADMIN => $query,
             User::ROLE_AREA_HEAD => $query->whereIn('agent_id', Agent::query()->visibleTo($user)->select('id')),
-            User::ROLE_AGENT => $query->where('agent_id', $user->agent?->id ?? 0),
+            // Gli ordini assegnati a lui e quelli inseriti da lui (un dealer può avere un altro agente per l'altra linea di prodotti).
+            User::ROLE_AGENT => $query->where(fn (Builder $q) => $q->where('agent_id', $user->agent?->id ?? 0)->orWhere('user_id', $user->id)),
             default => $query->where('dealer_id', $user->dealer?->id ?? 0),
         };
     }

@@ -19,7 +19,18 @@ class Dealer extends Model
             'registry_returned_at' => 'datetime',
             'privacy_confirmed_at' => 'datetime',
             'has_sharers_store' => 'boolean',
+            'sharers_since' => 'date:Y-m-d',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        // Acquisti Sharers registrati quando il dealer non aveva ancora un agente: passano a quello assegnato ora.
+        static::updated(function (Dealer $dealer) {
+            if ($dealer->wasChanged(['agent_id', 'products_agent_id', 'products_agent_mode']) && $dealer->productsAgentId()) {
+                SharersPurchase::query()->where('dealer_id', $dealer->id)->whereNull('agent_id')->update(['agent_id' => $dealer->productsAgentId()]);
+            }
+        });
     }
 
     public function user(): BelongsTo
@@ -30,6 +41,70 @@ class Dealer extends Model
     public function agent(): BelongsTo
     {
         return $this->belongsTo(Agent::class);
+    }
+
+    /** Agente degli altri prodotti, quando è diverso da quello Optima (products_agent_mode = other). */
+    public function productsAgent(): BelongsTo
+    {
+        return $this->belongsTo(Agent::class, 'products_agent_id');
+    }
+
+    /** Lo stesso agente segue Optima e tutto il resto (il caso normale). */
+    public function sameAgentForAll(): bool
+    {
+        return ($this->products_agent_mode ?? 'same') === 'same';
+    }
+
+    /** Agente a cui vanno ordini, margini e acquisti fuori da Optima; null = nessuno, segue Effepi. */
+    public function productsAgentId(): ?int
+    {
+        return match ($this->products_agent_mode ?? 'same') {
+            'other' => $this->products_agent_id,
+            'none' => null,
+            default => $this->agent_id,
+        };
+    }
+
+    public function agentForProducts(): ?Agent
+    {
+        return match ($this->products_agent_mode ?? 'same') {
+            'other' => $this->productsAgent,
+            'none' => null,
+            default => $this->agent,
+        };
+    }
+
+    /** Agente di un ordine: quello Optima per gli ordini Optima, quello degli altri prodotti per tutti gli altri. */
+    public function agentForOrder(string $type): ?Agent
+    {
+        return $type === 'optima' ? $this->agent : $this->agentForProducts();
+    }
+
+    /** Valore del menu a tendina: "same", "none" o l'id dell'agente. */
+    public function productsAgentChoice(): string
+    {
+        $mode = $this->products_agent_mode ?? 'same';
+
+        return $mode === 'other' ? (string) ($this->products_agent_id ?? 'none') : $mode;
+    }
+
+    /** Colonne da salvare per la scelta del menu a tendina. */
+    public static function productsAgentColumns(?string $choice): array
+    {
+        return match (true) {
+            $choice === null, $choice === '', $choice === 'same' => ['products_agent_mode' => 'same', 'products_agent_id' => null],
+            $choice === 'none' => ['products_agent_mode' => 'none', 'products_agent_id' => null],
+            default => ['products_agent_mode' => 'other', 'products_agent_id' => (int) $choice],
+        };
+    }
+
+    /** Dealer seguiti da un agente per almeno una linea: Optima, altri prodotti o entrambe. */
+    public function scopeFollowedBy(Builder $query, ?Agent $agent): Builder
+    {
+        $id = $agent?->id ?? 0;
+
+        return $query->where(fn (Builder $q) => $q->where('agent_id', $id)
+            ->orWhere(fn (Builder $q) => $q->where('products_agent_mode', 'other')->where('products_agent_id', $id)));
     }
 
     public function area(): BelongsTo
