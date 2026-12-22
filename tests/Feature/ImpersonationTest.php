@@ -153,4 +153,20 @@ class ImpersonationTest extends TestCase
         $this->get(route('manager.network', 'dealer'))->assertOk()
             ->assertSee('Assegna agente</button>', false)->assertSee('class="cr-sub">Altri prodotti: nessuno (Effepi)', false);
     }
+
+    public function test_booking_page_opens_when_operating_as_a_user_who_never_logged_in(): void
+    {
+        $areaHead = User::factory()->create(['role' => 'capoarea']);
+        foreach ([$this->dealerUser, $this->agentUser, $areaHead] as $user) {
+            $user->forceFill(['must_change_password' => true])->save();
+
+            // L'utente vero deve prima cambiare la password provvisoria.
+            $this->flushSession();
+            $this->actingAs($user)->get(route('appointments.index'))->assertRedirect(route($user->homeRoute()));
+
+            $this->actingAs($this->admin)->post(route('manager.impersonate.start', $user));
+            $this->get(route('appointments.index'))->assertOk()->assertSee('Scegli data e ora');
+            $this->post(route('impersonate.stop'));
+        }
+    }
 }

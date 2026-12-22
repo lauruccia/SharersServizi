@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Manager\ImpersonationController;
 use App\Mail\AppointmentConfirmedMail;
 use App\Mail\AppointmentManagerMail;
 use App\Models\ActivityLog;
@@ -34,7 +35,9 @@ class AppointmentController extends Controller
             return view('appointments.public');
         }
         // Staff, utenti disattivati o con password da cambiare: passano dalla loro area.
-        $canBook = $user->active && ! $user->must_change_password
+        // Con «Accedi come» la password da cambiare non conta (come in EnsurePasswordChanged).
+        $passwordPending = $user->must_change_password && ! session()->has(ImpersonationController::SESSION_KEY);
+        $canBook = $user->active && ! $passwordPending
             && in_array($user->role, [User::ROLE_DEALER, User::ROLE_AGENT, User::ROLE_AREA_HEAD], true);
         if (! $canBook) {
             return redirect()->route($user->homeRoute());
