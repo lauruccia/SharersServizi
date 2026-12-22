@@ -12,6 +12,7 @@ use App\Models\AreaHead;
 use App\Models\Dealer;
 use App\Models\User;
 use App\Services\AccountProvisioner;
+use App\Support\Region;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -62,6 +63,10 @@ class DirectoryController extends Controller
             'email' => ['nullable', 'email', 'max:190'],
             'phone' => ['nullable', 'string', 'max:40'],
         ]);
+
+        if (array_key_exists('region', $data)) {
+            $data['region'] = Region::clean($data['region']);
+        }
 
         return array_map(fn ($v) => $v === '' ? null : $v, $data);
     }
@@ -133,7 +138,7 @@ class DirectoryController extends Controller
 
         [$user, $password] = DB::transaction(function () use ($provisioner, $data) {
             [$user, $password] = $provisioner->createStaff(User::ROLE_AGENT, $data['name'], $data['email']);
-            Agent::query()->create(['user_id' => $user->id, 'phone' => $data['phone'] ?? null, 'region' => $data['region'] ?? null,
+            Agent::query()->create(['user_id' => $user->id, 'phone' => $data['phone'] ?? null, 'region' => Region::clean($data['region'] ?? null),
                 'area_head_id' => $data['area_head_id'] ?? null, 'billing_regime' => $data['billing_regime'] ?? null]);
 
             return [$user, $password];
@@ -156,7 +161,7 @@ class DirectoryController extends Controller
         ]);
         DB::transaction(function () use ($agent, $data) {
             $agent->user->update(['name' => $data['name'], 'email' => $data['email']]);
-            $agent->update(['phone' => $data['phone'] ?? null, 'region' => $data['region'] ?? null,
+            $agent->update(['phone' => $data['phone'] ?? null, 'region' => Region::clean($data['region'] ?? null),
                 'area_head_id' => $data['area_head_id'] ?? null, 'billing_regime' => $data['billing_regime'] ?? null]);
         });
         ActivityLog::record('agent.updated', $agent);
@@ -174,7 +179,7 @@ class DirectoryController extends Controller
         ]);
         DB::transaction(function () use ($areaHead, $data) {
             $areaHead->user->update(['name' => $data['name'], 'email' => $data['email']]);
-            $areaHead->update(['phone' => $data['phone'] ?? null, 'region' => $data['region'] ?? null]);
+            $areaHead->update(['phone' => $data['phone'] ?? null, 'region' => Region::clean($data['region'] ?? null)]);
         });
         ActivityLog::record('area_head.updated', $areaHead);
 

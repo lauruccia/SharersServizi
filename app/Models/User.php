@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Mail\ResetPasswordMail;
 use Database\Factories\UserFactory;
+use App\Support\Region;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -80,7 +81,8 @@ class User extends Authenticatable
     /** Regione dell'utente (dalla sua scheda), che decide se la call è con Roberto o con Stefania. */
     public function bookingRegion(): ?string
     {
-        return $this->dealer?->region ?: ($this->agent?->region ?: $this->areaHead?->region) ?: null;
+        // Solo una regione riconosciuta: se nella scheda c'è altro testo la pagina la chiede, invece di mostrare un calendario vuoto.
+        return Region::normalize($this->dealer?->region ?: ($this->agent?->region ?: $this->areaHead?->region));
     }
 
     public function bookingPhone(): ?string

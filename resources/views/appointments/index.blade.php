@@ -40,7 +40,7 @@
                 <label for="appt-region">Regione</label>
                 <select class="ef-input" id="appt-region" name="region" required>
                     <option value="">Seleziona</option>
-                    @foreach (config('effepi.regions') as $r)
+                    @foreach (\App\Support\Region::ALL as $r)
                         <option value="{{ $r }}" @selected(old('region') === $r)>{{ $r }}</option>
                     @endforeach
                 </select>

@@ -139,6 +139,12 @@ Fatto e coperto da test (66 test):
   protezione dai doppi invii, Stripe Checkout spento senza `STRIPE_SECRET`. Dettagli in `docs/04` e `docs/06`.
   SQL per cPanel: `database/sql/2026_12_21_ordini_carrello.sql`.
 
+- **correzioni del cliente** (22/12, file "panoramica 21.12.docx"): fibra con portabilità = attivazione + 20 € da dicembre 2026
+  (`FibraPortabilityFix`, gira da solo una volta al primo uso dei piani: il piano dealer Optima si divide in "fino a novembre 2026" e
+  "da dicembre 2026"); regione a scelta da elenco nella Rete (`App\Support\Region`, 20 regioni) e calendario call che si carica per
+  tutte le regioni; allegati dell'anagrafica conservati quando un campo è sbagliato (`RegistryDrafts`, archivio privato, 24 ore).
+  Nessuna modifica al database.
+
 Non ancora fatto (i pulsanti portano a una pagina "in preparazione"):
 invio contratto, segnalazioni, materiali e FAQ,
 assistente, dati Sharers, Fidelity Card, inviti a fatturare in PDF, compensi del capoarea,

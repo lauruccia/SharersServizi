@@ -29,7 +29,8 @@ Regole (decise da Laura):
   *call di conoscenza*; dealer, agenti e capoarea già registrati prenotano la *call di allineamento* dalla stessa
   pagina `/prenota-call` (unica pagina pubblica di prenotazione: da loggati vedono i loro dati), con nome, email, telefono e regione già compilati. L'utente non sceglie il tipo.
 - **Chi la fa**: per regione, da `config/effepi.php` (Stefania: Lazio e Sardegna; Roberto: le altre otto).
-  Per gli utenti registrati la regione viene dalla loro scheda (dealer, agente o capoarea); se manca la si chiede.
+  Per gli utenti registrati la regione viene dalla loro scheda (dealer, agente o capoarea); se manca o non è una regione la si chiede.
+  Le regioni fuori dall'elenco pubblico (es. Campania) vanno al manager predefinito.
 - **Quando**: lunedì, mercoledì e venerdì, 14–19, slot da 30 minuti (stesse regole per i due tipi: un orario preso
   da un candidato non è più libero per un utente registrato e viceversa).
 - Un utente registrato ha **una sola call futura alla volta**; può annullarla dalla stessa pagina (l'orario torna libero,

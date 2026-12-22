@@ -66,6 +66,8 @@ Dati del cliente: solo il nome (codice fiscale e telefono non vengono salvati).
 **Conteggi** (pagina Produzione, per dealer, agente, capoarea, ambassador, area): SIM, di cui MNP, luce, gas, fibra, fibra MNP,
 attivazioni totali (SIM + luce + gas + fibra) e di cui in portabilità (SIM + fibra), in lavorazione, compensi.
 **Compensi**: `EarningsCalculator`, per dealer e per mese, dal piano in vigore (Area manager > Compensi). Lo scaglione SIM si conta sul **totale SIM del dealer** nel mese (impostabile per offerta).
+**Fibra con portabilità** (correzione del 21/12/2026): da dicembre 2026 vale l'attivazione + 20 € (50 + 20 = 70, da 5 pezzi 130 + 20 = 150).
+Nei mesi precedenti resta il calcolo di allora (50 + 70, 130 + 150).
 **Extra gare** sulla portabilità: le avvia l'admin da Gare; classifica dei dealer su un periodo.
 
 **Correzioni manuali dell'admin (26/11/2026)**: l'admin può forzare ogni operazione sui conteggi dalla scheda del dealer in Produzione:

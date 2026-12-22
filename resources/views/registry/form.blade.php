@@ -23,6 +23,7 @@
 
 <form class="ef-card" method="post" action="{{ $backOffice ? route('manager.network.registry.store', $dealer) : route('registry.store', $dealer->exists ? $dealer : null) }}" enctype="multipart/form-data">
     @csrf
+    <input type="hidden" name="draft" value="{{ $draft }}">
     <div class="ef-field ef-field--agent">
         <label for="agent">{{ $backOffice ? 'Back office che inserisce l\'anagrafica' : 'Agente che inserisce l\'anagrafica' }}</label>
         <input class="ef-input ef-input--readonly" id="agent" type="text" value="{{ auth()->user()->name }}" readonly>
@@ -71,8 +72,9 @@
         <div class="ef-cols2 ef-cols2--docs">
             @foreach (\App\Models\DealerDocument::TYPES as $type => $label)
                 <div class="ef-field">
-                    <label for="doc-{{ $type }}">{{ $label }} @if ($existing->has($type))<span class="ef-badge ef-badge--ok">già caricato</span>@endif</label>
-                    <input class="ef-input" id="doc-{{ $type }}" type="file" name="documents[{{ $type }}]" accept=".pdf,.jpg,.jpeg,.png" @required(! $existing->has($type))>
+                    <label for="doc-{{ $type }}">{{ $label }} @if (isset($kept[$type]) || $existing->has($type))<span class="ef-badge ef-badge--ok">già caricato</span>@endif</label>
+                    <input class="ef-input" id="doc-{{ $type }}" type="file" name="documents[{{ $type }}]" accept=".pdf,.jpg,.jpeg,.png" @required(! $existing->has($type) && ! isset($kept[$type]))>
+                    @if (isset($kept[$type]))<div class="ef-muted">Conservato: {{ $kept[$type]['name'] }}. Scegli un altro file solo se vuoi cambiarlo.</div>@endif
                 </div>
             @endforeach
         </div>
@@ -81,7 +83,7 @@
     </div>
     </div>
 
-    <label class="ef-check"><input type="checkbox" name="privacy" value="1" @required(! $dealer->registry_completed_at) @checked($dealer->privacy_confirmed_at)> <span>Confermo che il dealer ha letto l'<a href="{{ route('privacy') }}" target="_blank" rel="noopener">informativa privacy</a> e acconsente al trattamento dei dati e dei documenti.</span></label>
+    <label class="ef-check"><input type="checkbox" name="privacy" value="1" @required(! $dealer->registry_completed_at) @checked(old('privacy', $dealer->privacy_confirmed_at))> <span>Confermo che il dealer ha letto l'<a href="{{ route('privacy') }}" target="_blank" rel="noopener">informativa privacy</a> e acconsente al trattamento dei dati e dei documenti.</span></label>
     <button class="ef-btn" type="submit">Invia l'anagrafica</button>
 </form>
 </div>

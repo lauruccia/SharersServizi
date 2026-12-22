@@ -13,6 +13,7 @@ use App\Models\AreaHead;
 use App\Models\Dealer;
 use App\Models\User;
 use App\Services\AccountProvisioner;
+use App\Support\Region;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
@@ -102,7 +103,7 @@ class NetworkController extends Controller
 
         [$user, $password] = $provisioner->createStaff($data['role'], $data['name'], $data['email'], [
             'phone' => $data['phone'] ?? null,
-            'region' => $data['region'] ?? null,
+            'region' => Region::clean($data['region'] ?? null),
         ]);
         ActivityLog::record('user.staff_created', $user, ['role' => $user->role]);
         Mail::to($user->email)->send(new TemporaryPasswordMail($user, $password));

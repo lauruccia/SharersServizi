@@ -82,7 +82,7 @@
                 <div class="ef-field"><label for="name">Nome e cognome</label><input class="ef-input" id="name" name="name" required></div>
                 <div class="ef-field"><label for="email">Email</label><input class="ef-input" id="email" type="email" name="email" required></div>
                 <div class="ef-field"><label for="phone">Telefono</label><input class="ef-input" id="phone" name="phone"></div>
-                <div class="ef-field"><label for="region">Regione</label><input class="ef-input" id="region" name="region"></div>
+                <div class="ef-field"><label for="region">Regione</label>@include('manager.partials.region-select', ['id' => 'region', 'value' => null])</div>
                 <div class="ef-field"><label for="area_head_id">Capoarea</label><select class="ef-input" id="area_head_id" name="area_head_id"><option value="">—</option>@foreach ($areaHeads as $h)<option value="{{ $h->id }}">{{ $h->user->name }}</option>@endforeach</select></div>
                 <div class="ef-field"><label for="billing_regime">Regime di fatturazione</label><select class="ef-input" id="billing_regime" name="billing_regime"><option value="">Da indicare</option>@foreach (\App\Models\Agent::BILLING_REGIMES as $k => $label)<option value="{{ $k }}">{{ $label }}</option>@endforeach</select></div>
             </div>
@@ -121,7 +121,7 @@
                             <div class="ef-field"><label>Nome</label><input class="ef-input" name="name" value="{{ $agent->user->name }}" required></div>
                             <div class="ef-field"><label>Email</label><input class="ef-input" type="email" name="email" value="{{ $agent->user->email }}" required></div>
                             <div class="ef-field"><label>Telefono</label><input class="ef-input" name="phone" value="{{ $agent->phone }}"></div>
-                            <div class="ef-field"><label>Regione</label><input class="ef-input" name="region" value="{{ $agent->region }}"></div>
+                            <div class="ef-field"><label>Regione</label>@include('manager.partials.region-select', ['id' => null, 'value' => $agent->region])</div>
                             <div class="ef-field"><label>Regime di fatturazione</label><select class="ef-input" name="billing_regime"><option value="">Da indicare</option>@foreach (\App\Models\Agent::BILLING_REGIMES as $k => $label)<option value="{{ $k }}" @selected($agent->billing_regime === $k)>{{ $label }}</option>@endforeach</select></div>
                             <button class="ef-btn ef-btn--small" type="submit">Salva</button>
                         </form>
@@ -144,7 +144,7 @@
                 <div class="ef-field"><label for="name">Nome e cognome</label><input class="ef-input" id="name" name="name" required></div>
                 <div class="ef-field"><label for="email">Email</label><input class="ef-input" id="email" type="email" name="email" required></div>
                 <div class="ef-field"><label for="phone">Telefono</label><input class="ef-input" id="phone" type="tel" name="phone" required></div>
-                <div class="ef-field"><label for="region">Regione</label><input class="ef-input" id="region" name="region"></div>
+                <div class="ef-field"><label for="region">Regione</label>@include('manager.partials.region-select', ['id' => 'region', 'value' => null])</div>
             </div>
             <button class="ef-btn" type="submit">Crea capoarea e invia credenziali</button>
         </form>
@@ -170,7 +170,7 @@
                             <div class="ef-field"><label>Nome</label><input class="ef-input" name="name" value="{{ $head->user->name }}" required></div>
                             <div class="ef-field"><label>Email</label><input class="ef-input" type="email" name="email" value="{{ $head->user->email }}" required></div>
                             <div class="ef-field"><label>Telefono</label><input class="ef-input" name="phone" value="{{ $head->phone }}"></div>
-                            <div class="ef-field"><label>Regione</label><input class="ef-input" name="region" value="{{ $head->region }}"></div>
+                            <div class="ef-field"><label>Regione</label>@include('manager.partials.region-select', ['id' => null, 'value' => $head->region])</div>
                             <button class="ef-btn ef-btn--small" type="submit">Salva</button>
                         </form>
                         <p class="ef-muted">Gli agenti si assegnano dalla scheda <a class="ef-link" href="{{ route('manager.network', 'agenti') }}">Agenti</a>.</p>

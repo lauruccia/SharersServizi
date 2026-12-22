@@ -6,6 +6,7 @@ use App\Mail\RegistrySubmittedMail;
 use App\Models\ActivityLog;
 use App\Models\Dealer;
 use App\Models\DealerDocument;
+use App\Services\RegistryDrafts;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -14,17 +15,22 @@ use Illuminate\Validation\Rule;
 /** Nuova anagrafica dealer: la compila l'agente (anche per i dealer arrivati dalla home) o, al suo posto, il back office. */
 class RegistryController extends Controller
 {
-    public function create(Request $request, ?Dealer $dealer = null)
+    public function create(Request $request, RegistryDrafts $drafts, ?Dealer $dealer = null)
     {
         $dealer = $this->authorizeDealer($request, $dealer);
 
+        // Dopo un errore il modulo torna con lo stesso codice e ritrova gli allegati messi da parte; aperto da capo riparte pulito.
+        $draft = is_string(old('draft')) ? old('draft') : RegistryDrafts::newKey();
+
         return view('registry.form', [
+            'draft' => $draft,
+            'kept' => $drafts->files($draft),
             'dealer' => $dealer ?? new Dealer,
             'existing' => $dealer?->documents->keyBy('type') ?? collect(),
         ]);
     }
 
-    public function store(Request $request, ?Dealer $dealer = null)
+    public function store(Request $request, RegistryDrafts $drafts, ?Dealer $dealer = null)
     {
         $dealer = $this->authorizeDealer($request, $dealer);
         $agent = $request->user()->agent;
@@ -51,15 +57,21 @@ class RegistryController extends Controller
             'billing_regime' => ['required', Rule::in(array_keys(Dealer::BILLING_REGIMES))],
             'privacy' => $wasActive ? ['nullable'] : ['accepted'],
         ];
+        // I file validi si mettono da parte subito: se un altro campo è sbagliato non vanno ricaricati.
+        $fileRules = ['file', 'mimes:pdf,jpg,jpeg,png', 'max:'.$maxKb];
+        $draft = $drafts->key($request);
+        $request->merge(['draft' => $draft]);
+        $drafts->keep($request, $draft, $fileRules);
+        $kept = $drafts->files($draft);
         foreach (array_keys(DealerDocument::TYPES) as $type) {
             // Un documento già caricato non va ricaricato.
-            $rules['documents.'.$type] = [$existing->has($type) ? 'nullable' : 'required', 'file', 'mimes:pdf,jpg,jpeg,png', 'max:'.$maxKb];
+            $rules['documents.'.$type] = [$existing->has($type) || isset($kept[$type]) ? 'nullable' : 'required', ...$fileRules];
         }
         $data = $request->validate($rules, [
             'iban.regex' => 'L\'IBAN deve essere italiano, di 27 caratteri, senza spazi.',
         ], collect(DealerDocument::TYPES)->mapWithKeys(fn ($label, $type) => ['documents.'.$type => mb_strtolower($label)])->all());
 
-        $dealer = DB::transaction(function () use ($request, $dealer, $agent, $data, $wasActive) {
+        $dealer = DB::transaction(function () use ($request, $dealer, $agent, $data, $wasActive, $drafts, $draft) {
             $dealer ??= new Dealer(['agent_id' => $agent?->id]);
             $fields = [
                 'business_name' => $data['business_name'],
@@ -94,20 +106,11 @@ class RegistryController extends Controller
                 $dealer->user()->update(['email' => $data['email']]);
             }
 
-            foreach ($request->file('documents', []) as $type => $file) {
-                $old = $dealer->documents()->where('type', $type)->get();
-                // Archivio privato: i documenti non stanno mai nella cartella pubblica.
-                $dealer->documents()->create([
-                    'type' => $type,
-                    'path' => $file->store('dealer-documents/'.$dealer->id, 'local'),
-                    'original_name' => mb_substr($file->getClientOriginalName(), 0, 200),
-                    'uploaded_by' => $request->user()->id,
-                ]);
-                $old->each->delete();
-            }
+            $drafts->attach($draft, $dealer, $request->user());
 
             return $dealer;
         });
+        $drafts->forget($draft);
 
         ActivityLog::record($wasActive ? 'registry.updated' : 'registry.submitted', $dealer);
         if ($backOffice && $wasActive) {

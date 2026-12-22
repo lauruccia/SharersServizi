@@ -9,6 +9,7 @@ use App\Models\Appointment;
 use App\Models\User;
 use App\Services\CalendarGateway;
 use App\Services\VideocallSlots;
+use App\Support\Region;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -60,7 +61,7 @@ class AppointmentController extends Controller
             'meeting_date' => ['required', 'date_format:Y-m-d'],
             'meeting_time' => ['required', 'date_format:H:i'],
             // La regione la decide la scheda dell'utente; si chiede solo se manca.
-            'region' => [$knownRegion ? 'nullable' : 'required', Rule::in(config('effepi.regions'))],
+            'region' => [$knownRegion ? 'nullable' : 'required', Rule::in(Region::ALL)],
             'note' => ['nullable', 'string', 'max:500'],
         ]);
         $region = $knownRegion ?: $data['region'];

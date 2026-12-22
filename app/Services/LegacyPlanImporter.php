@@ -29,6 +29,7 @@ class LegacyPlanImporter
         if (Schema::hasTable('pay_plans') && Setting::get(self::FLAG) === null) {
             self::run();
         }
+        FibraPortabilityFix::run(); // da dicembre 2026 la portabilità della fibra vale 20 €
     }
 
     public static function run(): void

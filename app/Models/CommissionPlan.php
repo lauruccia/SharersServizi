@@ -33,6 +33,7 @@ class CommissionPlan extends Model
     ];
 
     /** [prodotto, da, a, attivazione, aggiunta MNP]. Per l'energy "base" = compenso base e MNP non si usa. */
+    // Fibra: 70 e 150 sono i valori caricati all'inizio; da dicembre 2026 la maggiorazione è 20 (FibraPortabilityFix).
     public const DEFAULT_RULES = [
         ['sim_495', 1, 4, 2, 3], ['sim_495', 5, 9, 7, 5], ['sim_495', 10, 24, 10, 8], ['sim_495', 25, null, 12, 10],
         ['sim_695', 1, 4, 7, 8], ['sim_695', 5, 9, 9, 10], ['sim_695', 10, 24, 11, 12], ['sim_695', 25, null, 13, 20],

@@ -7,6 +7,7 @@ use App\Mail\RegistrationReceivedMail;
 use App\Models\RegistrationRequest;
 use App\Services\CalendarGateway;
 use App\Services\VideocallSlots;
+use App\Support\Region;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -24,7 +25,7 @@ class RegistrationController extends Controller
     {
         $data = $request->validate([
             'data' => ['required', 'date_format:Y-m-d'],
-            'regione' => ['required', Rule::in(config('effepi.regions'))],
+            'regione' => ['required', Rule::in(Region::ALL)], // anche fuori dalle regioni del modulo pubblico: serve agli utenti registrati
         ]);
         $day = CarbonImmutable::parse($data['data']);
 
@@ -39,7 +40,7 @@ class RegistrationController extends Controller
     {
         $data = $request->validate([
             'mese' => ['required', 'date_format:Y-m'],
-            'regione' => ['required', Rule::in(config('effepi.regions'))],
+            'regione' => ['required', Rule::in(Region::ALL)], // anche fuori dalle regioni del modulo pubblico: serve agli utenti registrati
         ]);
 
         return response()->json([
