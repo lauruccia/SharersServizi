@@ -32,6 +32,7 @@
         ['Piani compensi e listini', [
             ['Piani compensi', 'manager.pay-plans', 'manager.pay-plans*'],
             ['Compensi agenti', 'manager.agent-plan', 'manager.agent-plan*'],
+            ['Compensi capoarea', 'manager.area-head-plan', 'manager.area-head-plan*'],
             ['Contratti altri operatori', 'manager.compensation-operators', 'manager.compensation-operators*'],
             ['Listino altri operatori', 'manager.other-operators', 'manager.other-operators*'],
             ['Target', 'manager.targets', 'manager.targets*'],

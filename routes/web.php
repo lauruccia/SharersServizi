@@ -8,6 +8,7 @@ use App\Http\Controllers\BillingInviteController;
 use App\Http\Controllers\ContestController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Manager\AgentPlanController;
+use App\Http\Controllers\Manager\AreaHeadPlanController;
 use App\Http\Controllers\Manager\BillingInviteSendController;
 use App\Http\Controllers\Manager\CompensationOperatorController;
 use App\Http\Controllers\Manager\ContentController;
@@ -233,6 +234,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/target/copia', [TargetController::class, 'copyPrevious'])->name('targets.copy');
         Route::get('/compensi-agenti', [AgentPlanController::class, 'index'])->name('agent-plan');
         Route::get('/compensi-agenti/{agent}', [AgentPlanController::class, 'show'])->whereNumber('agent')->name('agent-plan.show');
+        Route::get('/compensi-capoarea', [AreaHeadPlanController::class, 'index'])->name('area-head-plan');
+        Route::get('/compensi-capoarea/{areaHead}', [AreaHeadPlanController::class, 'show'])->whereNumber('areaHead')->name('area-head-plan.show');
         Route::get('/altri-operatori', [OtherOperatorController::class, 'index'])->name('other-operators');
         Route::post('/altri-operatori', [OtherOperatorController::class, 'store'])->name('other-operators.store');
         Route::post('/altri-operatori/{operator}', [OtherOperatorController::class, 'update'])->whereNumber('operator')->name('other-operators.update');

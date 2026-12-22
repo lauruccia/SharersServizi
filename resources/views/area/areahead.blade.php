@@ -21,10 +21,15 @@
     'actions' => [['Ordini dei tuoi agenti ('.$ordersCount.')', route('orders.index'), 'ghost', false]],
 ])
 
-<div class="cr-kpis">
-    <a class="cr-kpi cr-kpi--accent" href="{{ route('production.index', ['group' => 'agent']) }}">
+<div class="cr-kpis cr-kpis--5">
+    <a class="cr-kpi cr-kpi--accent" href="#miei-compensi">
+        <small>I tuoi compensi a {{ $month }}</small>
+        <strong class="is-good">{{ $eur($myMonth['total']) }}</strong>
+        <em>dal 1° gennaio {{ $eur($myYtd) }}</em>
+    </a>
+    <a class="cr-kpi" href="{{ route('production.index', ['group' => 'agent']) }}">
         <small>Compensi dei dealer a {{ $month }}</small>
-        <strong class="is-good">{{ $eur($totals['earnings']['total']) }}</strong>
+        <strong>{{ $eur($totals['earnings']['total']) }}</strong>
         <em>vedi la produzione per agente →</em>
     </a>
     <div class="cr-kpi">
@@ -74,6 +79,11 @@
             <div class="cr-notice cr-notice--ok"><b>Tutto in ordine</b>Nessun dealer fermo e nessuna anagrafica da completare.</div>
         @endif
     </section>
+</div>
+
+<div class="ef-block" id="miei-compensi">
+<h2 class="ef-h2-small">I tuoi compensi di {{ now()->translatedFormat('F Y') }}</h2>
+<div class="ef-card">@include('partials.agent-month', ['res' => $myMonth, 'agent' => null, 'areaHead' => true])</div>
 </div>
 
 <div class="ef-block" id="agenti">

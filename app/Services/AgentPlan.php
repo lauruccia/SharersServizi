@@ -5,7 +5,7 @@ namespace App\Services;
 use App\Models\PayPlan;
 
 /**
- * Piano compensi degli agenti. Dal 16/12/2026 si compone in "Piani compensi" (PayPlan di tipo agenti):
+ * Piano compensi degli agenti (e, con la stessa forma, dei capoarea: AreaHeadPlanSeed). Dal 16/12/2026 si compone in "Piani compensi" (PayPlan di tipo agenti):
  * DEFAULTS e SETTING restano solo per convertire il piano di prima (LegacyPlanImporter).
  * Importi in euro nel piano, in centesimi nei calcoli.
  */
@@ -21,7 +21,7 @@ class AgentPlan
         'quarterly' => 1000,        // se raggiunge il 100% per i 3 mesi del trimestre (pagato ad aprile, luglio, ottobre, gennaio)
         'productive_min' => 1,      // attivazioni nel mese perché un dealer conti come "produttivo" (da confermare)
         // Provvigioni a pezzo per fascia di raggiungimento del target del mese (da % in su).
-        // Sotto l'80% la SIM non è indicata nell'immagine del cliente: 0 € in attesa di conferma.
+        // Sotto l'80% la SIM vale 0 €: confermato dal file del cliente del 22/12/2026.
         'bands' => [
             ['from' => 0, 'sim' => 0, 'luce_gas' => 5, 'fibra' => 5],
             ['from' => 80, 'sim' => 1, 'luce_gas' => 8, 'fibra' => 8],
@@ -31,7 +31,7 @@ class AgentPlan
     ];
 
     /**
-     * Piano agenti in forma di array per AgentEarnings, dal piano componibile (PayPlan di tipo "agent").
+     * Piano in forma di array per NetworkEarnings, dal piano componibile (PayPlan di tipo "agent" o "area_head").
      * Null = nessun piano: niente fisso, niente provvigioni.
      *
      * @return array{name: string, fixed: float, bonus: float, quarterly: float, productive_min: int, items: array<int, array{key: string, label: string, basis: string, tiers: array<int, array{from: float, amount: float}>}>}

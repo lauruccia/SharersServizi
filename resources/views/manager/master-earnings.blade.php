@@ -83,11 +83,12 @@
 <p class="ef-muted">Le ultime colonne dicono quanto varrebbero gli stessi pezzi in ogni fascia. @if ($res['target_value'] !== null) Il target del mese, raggiunto esattamente al 100%, vale circa <strong>{{ $eur($res['target_value']) }}</strong> (SIM ripartite con le ipotesi del piano: {{ number_format($res['plan']['sim_na_share'], 0, ',', '.') }}% nuove attivazioni, {{ number_format($res['plan']['sim_695_share'], 0, ',', '.') }}% a 6,95). @endif</p>
 
 <h2 class="ef-dash__title">Margine del Master</h2>
-<div class="ef-cols4 ef-block">
+<div class="ef-cols3 ef-block">
     <div class="ef-card"><div class="ef-label">Guadagno del Master</div><p class="ef-kpi">{{ $eur($res['total']) }}</p></div>
     <div class="ef-card"><div class="ef-label">Compensi dei dealer</div><p class="ef-kpi">− {{ $eur($costs['dealers']) }}</p><div class="ef-muted"><a class="ef-link" href="{{ route('production.index', ['period' => 'month', 'month' => $month->format('Y-m')]) }}">Dai piani compensi dealer</a></div></div>
     <div class="ef-card"><div class="ef-label">Compensi degli agenti</div><p class="ef-kpi">− {{ $eur($costs['agents']) }}</p><div class="ef-muted"><a class="ef-link" href="{{ route('manager.agent-plan', ['mese' => $month->format('Y-m')]) }}">Fisso, provvigioni e bonus</a></div></div>
-    <div class="ef-card ef-card--dark"><div class="ef-label">Margine</div><p class="ef-kpi">{{ $eur($costs['margin']) }}</p><div class="ef-muted">Guadagno del Master meno compensi di dealer e agenti.</div></div>
+    <div class="ef-card"><div class="ef-label">Compensi dei capoarea</div><p class="ef-kpi">− {{ $eur($costs['area_heads']) }}</p><div class="ef-muted"><a class="ef-link" href="{{ route('manager.area-head-plan', ['mese' => $month->format('Y-m')]) }}">Fisso, provvigioni e bonus</a></div></div>
+    <div class="ef-card ef-card--dark"><div class="ef-label">Margine</div><p class="ef-kpi">{{ $eur($costs['margin']) }}</p><div class="ef-muted">Guadagno del Master meno compensi di dealer, agenti e capoarea.</div></div>
 </div>
 
 <h2 class="ef-dash__title">Dal 1° gennaio {{ $month->year }}</h2>

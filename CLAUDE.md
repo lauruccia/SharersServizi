@@ -104,6 +104,11 @@ Fatto e coperto da test (66 test):
   `LegacyPlanImporter` una volta sola (migrazione o primo uso dopo lo SQL); le vecchie tabelle restano solo come storico.
   SQL per cPanel: `database/sql/2026_12_16_piani_compensi.sql`.
 
+- **compensi dei capoarea** (22/12): piano dal file del cliente (`AreaHeadPlanSeed`, `PayPlan` di tipo `area_head`, da dicembre 2026),
+  calcolo in `AreaHeadEarnings` (motore comune con gli agenti: `NetworkEarnings`), target del capoarea o somma dei suoi agenti,
+  pagina *Compensi capoarea*, home del capoarea, avanzamento scaglioni, margine del Master.
+  SQL per cPanel (prima dei file): `database/sql/2026_12_22_target_capoarea.sql`. Dettagli in `docs/05`.
+
 - **avanzamento scaglioni** (16/12): pagina `/avanzamento-scaglioni` (`TierProgress`, `TierProgressController`) per tutti i ruoli
   con `visibleTo`: per ogni dealer e voce a scaglioni dei suoi piani (Optima e altri operatori) pezzi fatti, scaglione attuale,
   prossimo, pezzi mancanti e quanto rende in più sulle pratiche già fatte; per gli agenti le fasce del piano agenti

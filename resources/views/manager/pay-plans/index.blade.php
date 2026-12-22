@@ -2,21 +2,23 @@
 @section('title', 'Area manager: piani compensi')
 @section('nav')@include('partials.manager-nav')@endsection
 
+@php($kinds = \App\Models\PayPlan::KINDS)
 @section('content')
 @include('manager.partials.plans-tabs')
 <div class="ef-dash__head">
     <div>
-        <h1>Piani compensi {{ $kind === 'agent' ? 'agenti' : 'dealer' }}</h1>
+        <h1>Piani compensi {{ mb_strtolower($kinds[$kind]) }}</h1>
         <p class="ef-muted">Componi il piano come vuoi: operatore, voci (SIM, energia, gas, fibra, MNP, bonus…), scaglioni e regole di conteggio. Poi abilitalo e scegli a chi si applica.</p>
     </div>
     <div class="ef-actions">
-        <a class="ef-btn" href="{{ route('manager.pay-plans.create', ['tipo' => $kind]) }}">+ Nuovo piano {{ $kind === 'agent' ? 'agenti' : 'dealer' }}</a>
+        <a class="ef-btn" href="{{ route('manager.pay-plans.create', ['tipo' => $kind]) }}">+ Nuovo piano {{ mb_strtolower($kinds[$kind]) }}</a>
     </div>
 </div>
 
 <nav class="ef-tabs" aria-label="Tipo di piano">
-    <a class="ef-tab" href="{{ route('manager.pay-plans', ['tipo' => 'dealer']) }}" @if ($kind === 'dealer') aria-current="page" @endif>Piani dealer</a>
-    <a class="ef-tab" href="{{ route('manager.pay-plans', ['tipo' => 'agent']) }}" @if ($kind === 'agent') aria-current="page" @endif>Piani agenti</a>
+    @foreach ($kinds as $k => $l)
+        <a class="ef-tab" href="{{ route('manager.pay-plans', ['tipo' => $k]) }}" @if ($kind === $k) aria-current="page" @endif>Piani {{ mb_strtolower($l) }}</a>
+    @endforeach
 </nav>
 
 <details class="ef-card ef-block">
@@ -54,6 +56,8 @@
 
 @if ($kind === 'dealer')
 <p class="ef-muted">Gli operatori diversi da Optima e i loro file dei contratti si gestiscono in <a class="ef-link" href="{{ route('manager.compensation-operators') }}">Contratti altri operatori</a>. Per cambiare gli importi solo dai mesi futuri, duplica il piano e metti il nuovo mese di inizio: il vecchio resta per lo storico (puoi chiuderlo con un mese di fine).</p>
+@elseif ($kind === 'area_head')
+<p class="ef-muted">I compensi del mese di ogni capoarea sono in <a class="ef-link" href="{{ route('manager.area-head-plan') }}">Compensi capoarea</a>; i target in <a class="ef-link" href="{{ route('manager.targets') }}">Target</a>.</p>
 @else
 <p class="ef-muted">I compensi del mese di ogni agente sono in <a class="ef-link" href="{{ route('manager.agent-plan') }}">Compensi agenti</a>; i target in <a class="ef-link" href="{{ route('manager.targets') }}">Target</a>.</p>
 @endif

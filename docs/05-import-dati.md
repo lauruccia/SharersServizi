@@ -104,7 +104,7 @@ Lo vedono **solo superadmin e admin** (*Area manager → Produzione → Guadagni
 - **previsto**: pezzi attivi + 85% delle pratiche in lavorazione ("inserito → importato"), proiettati sui giorni del mese in corso;
 - **perso**: quanto in più varrebbe arrivare almeno al 100% del target in ogni linea;
 - **valore del target**: il target raggiunto al 100% con le SIM ripartite secondo le ipotesi (30% NA, 40% a 6,95);
-- **margine**: guadagno del Master meno compensi dei dealer (piani dealer) e degli agenti (piano agenti) del mese;
+- **margine**: guadagno del Master meno compensi dei dealer (piani dealer), degli agenti (piano agenti) e dei capoarea (piano capoarea) del mese;
 - confronto con il fatturato Optima caricato da *Fatture Optima* (inviti Optima → Effepi).
 
 Il piano si modifica da *Piani compensi e listini → Piano del Master* (`/manager/guadagni-master/piano`): tariffe, soglie delle fasce,
@@ -113,3 +113,24 @@ versione di allora. Nessuna modifica al database. In Panoramica: guadagni del Ma
 
 Interpretazioni da confermare (vedi `10-domande-aperte.md`): "inserito/importato" letto come tasso di conversione delle pratiche;
 energy = luce + gas; churn minimo 4% riportato ma non usato.
+
+## Compensi dei capoarea (22/12/2026)
+
+Fonte: "PIANO COMPENSI EFFEPI MASTER.xlsx" del cliente (Drive, 22/12/2026), che raccoglie i piani di Master, dealer, agenti e capoarea.
+Master, dealer e agenti coincidono con quelli già nel portale; il piano capoarea è nuovo.
+
+Fisso 2.000 € al mese (nel file è scritto "2,00 €"), bonus 500 € con tutti i target del mese al 100%, premio 1.000 € con 3 mesi del trimestre al 100%.
+
+| Fascia (% del target) | SIM | Luce e/o gas | Fibra |
+|---|---|---|---|
+| Sotto 80% | 0 | 0,50 | 0,50 |
+| 80–99% | 0 | 1 | 1 |
+| 100–134% | 1 | 2 | 2 |
+| 135% e oltre | 2 | 2,50 | 2,50 |
+
+**Come si calcola** (`AreaHeadEarnings`, stesso motore degli agenti: `NetworkEarnings`):
+- pezzi attivi di tutti i dealer dei suoi agenti nel mese; fascia prodotto per prodotto, applicata a tutti i pezzi;
+- target: quello assegnato al capoarea in *Target*; le voci vuote valgono la somma dei target dei suoi agenti. Se a un agente con dealer
+  manca il target, la somma non vale e si paga la fascia più bassa (il portale dice quale agente manca);
+- il piano (`PayPlan` di tipo `area_head`) parte da dicembre 2026, lo crea `AreaHeadPlanSeed` una volta sola e si modifica in *Piani compensi → Piani capoarea*;
+- si vede in *Compensi capoarea*, nella home del capoarea, in *Avanzamento scaglioni* e nel margine del Master.

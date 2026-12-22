@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Agent;
+use App\Models\AreaHead;
 use App\Models\ProductionRow;
 use App\Models\Target;
 use App\Models\User;
@@ -23,6 +24,7 @@ class MasterEarnings
         private readonly ProductionReport $report,
         private readonly AgentEarnings $agents,
         private readonly MasterRevenue $revenue,
+        private readonly AreaHeadEarnings $areaHeads,
     ) {}
 
     /**
@@ -84,9 +86,9 @@ class MasterEarnings
     }
 
     /**
-     * Costi della rete nel mese (compensi dei dealer dal loro piano e compensi degli agenti) e margine del Master.
+     * Costi della rete nel mese (compensi di dealer, agenti e capoarea dai loro piani) e margine del Master.
      *
-     * @return array{dealers: int, agents: int, margin: int}
+     * @return array{dealers: int, agents: int, area_heads: int, margin: int}
      */
     public function costs(User $backOffice, Carbon $month, int $masterTotal): array
     {
@@ -98,7 +100,12 @@ class MasterEarnings
             $agents += $this->agents->month($agent, $month)['total'];
         }
 
-        return ['dealers' => $dealers, 'agents' => $agents, 'margin' => $masterTotal - $dealers - $agents];
+        $areaHeads = 0;
+        foreach (AreaHead::query()->with('user')->get() as $head) {
+            $areaHeads += $this->areaHeads->month($head, $month)['total'];
+        }
+
+        return ['dealers' => $dealers, 'agents' => $agents, 'area_heads' => $areaHeads, 'margin' => $masterTotal - $dealers - $agents - $areaHeads];
     }
 
     /**

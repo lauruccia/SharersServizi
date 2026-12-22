@@ -22,29 +22,14 @@
     </div>
 </div>
 
+@if ($headRows->isNotEmpty())
+<h2 class="ef-dash__title">{{ $role === 'capoarea' ? 'Le tue fasce' : 'Capoarea' }}</h2>
+@include('partials.network-tiers', ['rows' => $headRows, 'who' => 'Capoarea', 'hideName' => $role === 'capoarea'])
+@endif
+
 @if ($agentRows->isNotEmpty())
 <h2 class="ef-dash__title">{{ $role === 'agent' ? 'Le tue fasce' : 'Agenti' }}</h2>
-<div class="ef-table-wrap ef-table-wrap--cards ef-block"><table class="ef-table ef-table--wrap ef-table--cards ef-progress-table">
-    <thead><tr>@if ($role !== 'agent')<th>Agente</th>@endif<th>Voce</th><th>Fatti</th><th>Target</th><th>Fascia attuale</th><th>Prossima fascia</th><th>Mancano</th><th>In più</th></tr></thead>
-    <tbody>
-    @foreach ($agentRows as $r)
-        @forelse ($r['res']['progress'] as $p)
-            <tr>
-                @if ($role !== 'agent')<td>@if ($loop->first)<strong>{{ $r['agent']->user->name }}</strong>@endif</td>@endif
-                <td>{{ $p['label'] }}</td>
-                <td><strong>{{ $p['done'] }}</strong></td>
-                <td>{{ $p['basis'] === 'target' ? ($p['target'] ?? '—') : '—' }}@if ($p['percent'] !== null) <span class="ef-muted">({{ $num($p['percent']) }}%)</span>@endif</td>
-                <td>@if ($p['current']) {{ $p['basis'] === 'target' ? 'da '.$num($p['current']['from']).'%' : 'da '.$num($p['current']['from']).' pz' }} · {{ $money($p['current']['amount']) }} @else — @endif</td>
-                <td>@if ($p['next']) {{ $p['basis'] === 'target' ? 'da '.$num($p['next']['from']).'%' : 'da '.$num($p['next']['from']).' pz' }} · {{ $money($p['next']['amount']) }} @else <span class="ef-badge ef-badge--ok">massima</span> @endif</td>
-                <td>@if ($p['next']) {{ $p['missing'] === null ? 'target non assegnato' : $p['missing'].' pz' }} @else — @endif</td>
-                <td>{{ $p['extra'] ? '+'.$eur($p['extra']) : '—' }}</td>
-            </tr>
-        @empty
-            <tr>@if ($role !== 'agent')<td><strong>{{ $r['agent']->user->name }}</strong></td>@endif<td colspan="7" class="ef-muted">Nessun piano compensi agenti per questo mese.</td></tr>
-        @endforelse
-    @endforeach
-    </tbody>
-</table></div>
+@include('partials.network-tiers', ['rows' => $agentRows, 'who' => 'Agente', 'hideName' => $role === 'agent'])
 @endif
 
 <h2 class="ef-dash__title">{{ $role === 'dealer' ? 'I tuoi scaglioni' : 'Dealer' }}</h2>

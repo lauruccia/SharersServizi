@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
-/** Target di un mese: con agent_id è il target dell'agente, senza è il target totale del Master. */
+/** Target di un mese: con agent_id è il target dell'agente, con area_head_id quello del capoarea, senza nessuno dei due è il target totale del Master. */
 class Target extends Model
 {
     protected $guarded = [];
@@ -23,7 +23,7 @@ class Target extends Model
     /** Voci del target del Master (mockup "Area amministratore"). */
     public const MASTER_METRICS = ['sim', 'sim_mnp', 'luce_gas', 'fibra'];
 
-    /** Voci del target dell'agente (piano compensi agenti): il bonus richiede il 100% di tutte. */
+    /** Voci del target di agenti e capoarea (piani compensi agenti e capoarea): il bonus richiede il 100% di tutte. */
     public const AGENT_METRICS = ['productive_dealers', 'sim', 'luce_gas', 'fibra'];
 
     protected function casts(): array
@@ -36,9 +36,19 @@ class Target extends Model
         return $this->belongsTo(Agent::class);
     }
 
+    public function areaHead(): BelongsTo
+    {
+        return $this->belongsTo(AreaHead::class);
+    }
+
     public static function master(Carbon $month): ?self
     {
-        return static::query()->whereNull('agent_id')->where('month', $month->copy()->startOfMonth()->toDateString())->first();
+        return static::query()->whereNull('agent_id')->whereNull('area_head_id')->where('month', $month->copy()->startOfMonth()->toDateString())->first();
+    }
+
+    public static function forAreaHead(int $areaHeadId, Carbon $month): ?self
+    {
+        return static::query()->where('area_head_id', $areaHeadId)->where('month', $month->copy()->startOfMonth()->toDateString())->first();
     }
 
     public static function forAgent(int $agentId, Carbon $month): ?self

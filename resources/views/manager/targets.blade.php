@@ -12,7 +12,7 @@
 <div class="ef-dash__head">
     <div>
         <h1>Target di {{ $month->translatedFormat('F Y') }}</h1>
-        <p class="ef-muted">Il target totale del Master serve per "fatturato perso" e per l'avanzamento in Panoramica. Il target di ogni agente decide la fascia delle sue provvigioni, il bonus del mese e il premio trimestrale. Lascia vuoto ciò che non è assegnato.</p>
+        <p class="ef-muted">Il target totale del Master serve per "fatturato perso" e per l'avanzamento in Panoramica. Il target di ogni agente e di ogni capoarea decide la fascia delle sue provvigioni, il bonus del mese e il premio trimestrale. Lascia vuoto ciò che non è assegnato.</p>
     </div>
     <div class="ef-actions">
         <a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('manager.targets', ['mese' => $prev]) }}">← Mese prima</a>
@@ -39,6 +39,25 @@
             @endforeach
         </div>
     </div>
+
+    @if ($areaHeads->isNotEmpty())
+    <h3 class="ef-block">Target dei capoarea</h3>
+    <p class="ef-muted">Vuoto = somma dei target dei suoi agenti (il numero in grigio). Compila solo per dare al capoarea un target diverso.</p>
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--cards">
+        <thead><tr><th>Capoarea</th>@foreach (\App\Models\Target::AGENT_METRICS as $m)<th>{{ $labels[$m] }}</th>@endforeach</tr></thead>
+        <tbody>
+        @foreach ($areaHeads as $head)
+            @php($t = $areaHeadTargets->get($head->id))
+            <tr>
+                <td><strong>{{ $head->user->name }}</strong></td>
+                @foreach (\App\Models\Target::AGENT_METRICS as $m)
+                    <td><input class="ef-input ef-input--num" type="number" min="0" name="area_heads[{{ $head->id }}][{{ $m }}]" value="{{ old("area_heads.{$head->id}.$m", $t?->$m) }}" placeholder="{{ $areaHeadSums[$head->id][$m] ?? '' }}" aria-label="{{ $labels[$m] }} di {{ $head->user->name }}"></td>
+                @endforeach
+            </tr>
+        @endforeach
+        </tbody>
+    </table></div>
+    @endif
 
     <h3 class="ef-block">Target degli agenti</h3>
     @if ($agents->isEmpty())

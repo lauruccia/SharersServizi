@@ -3,6 +3,7 @@
     $planTabs = [
         ['Piani compensi', 'manager.pay-plans'],
         ['Compensi agenti', 'manager.agent-plan'],
+        ['Compensi capoarea', 'manager.area-head-plan'],
         ['Piano del Master', 'manager.master-plan'],
         ['Contratti altri operatori', 'manager.compensation-operators'],
         ['Listino altri operatori', 'manager.other-operators'],

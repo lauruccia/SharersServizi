@@ -8,19 +8,19 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * Piano compensi componibile (16/12/2026): dealer Optima, dealer di un altro operatore o agenti.
+ * Piano compensi componibile (16/12/2026): dealer Optima, dealer di un altro operatore, agenti o capoarea (22/12/2026).
  * Si compone di voci con i loro scaglioni e si assegna a tutti o a parte della rete (vedi PlanResolver per le priorità).
  */
 class PayPlan extends Model
 {
-    public const KINDS = ['dealer' => 'Dealer', 'agent' => 'Agenti'];
+    public const KINDS = ['dealer' => 'Dealer', 'agent' => 'Agenti', 'area_head' => 'Capoarea'];
 
     /** Parametri del piano con il loro valore predefinito. */
     public const DEFAULT_PARAMS = [
         // dealer Optima
         'fibra_mnp' => 'tipo_attivazione', // come si riconosce la fibra con portabilità: tipo_attivazione (MIGRASOLODATI) | portabilita
         'count_pending' => false,          // paga anche i contratti "in lavorazione"
-        // agenti
+        // agenti e capoarea
         'fixed' => 0,
         'bonus' => 0,          // se nel mese raggiunge il 100% di tutti i target
         'quarterly' => 0,      // se raggiunge il 100% nei 3 mesi del trimestre
@@ -59,14 +59,21 @@ class PayPlan extends Model
         return ($this->params ?? [])[$key] ?? (self::DEFAULT_PARAMS[$key] ?? null);
     }
 
-    public function isAgent(): bool
+    /** Piano di agenti o capoarea: fisso, bonus, premio e provvigioni a fasce sul target (non a contratto come i dealer). */
+    public function isNetwork(): bool
     {
-        return $this->kind === 'agent';
+        return $this->kind !== 'dealer';
+    }
+
+    /** Tipo di piano valido da un parametro, "dealer" se non riconosciuto. */
+    public static function kindFrom(?string $kind): string
+    {
+        return array_key_exists((string) $kind, self::KINDS) ? (string) $kind : 'dealer';
     }
 
     public function operatorName(): string
     {
-        return $this->isAgent() ? 'Agenti (ReportDealer)' : ($this->compensation_operator_id ? ($this->operator->name ?? 'Operatore') : 'Optima');
+        return $this->isNetwork() ? self::KINDS[$this->kind].' (ReportDealer)' : ($this->compensation_operator_id ? ($this->operator->name ?? 'Operatore') : 'Optima');
     }
 
     /** Vale nel mese dato (attivo e nel periodo di validità)? */

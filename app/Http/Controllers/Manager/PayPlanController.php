@@ -25,7 +25,7 @@ class PayPlanController extends Controller
     public function index(Request $request)
     {
         LegacyPlanImporter::ensure();
-        $kind = $request->query('tipo') === 'agent' ? 'agent' : 'dealer';
+        $kind = PayPlan::kindFrom($request->query('tipo'));
         $plans = PayPlan::query()->where('kind', $kind)->with(['operator', 'assignments', 'items'])
             ->orderByRaw('compensation_operator_id is not null')->orderBy('compensation_operator_id')
             ->orderByDesc('active')->orderByDesc('valid_from')->orderByDesc('id')->get();
@@ -40,7 +40,7 @@ class PayPlanController extends Controller
     public function create(Request $request)
     {
         $source = $request->filled('copia') ? PayPlan::query()->with(['items.tiers', 'assignments'])->find($request->integer('copia')) : null;
-        $kind = $source->kind ?? ($request->query('tipo') === 'agent' ? 'agent' : 'dealer');
+        $kind = $source->kind ?? PayPlan::kindFrom($request->query('tipo'));
         $plan = $source ? $source->replicate() : new PayPlan([
             'kind' => $kind, 'active' => true, 'additive' => false, 'valid_from' => now()->startOfMonth(),
             'compensation_operator_id' => $kind === 'dealer' && $request->filled('operatore') ? $request->integer('operatore') : null,
@@ -61,7 +61,7 @@ class PayPlanController extends Controller
 
     public function store(Request $request)
     {
-        $plan = new PayPlan(['kind' => $request->input('kind') === 'agent' ? 'agent' : 'dealer', 'created_by' => $request->user()->id]);
+        $plan = new PayPlan(['kind' => PayPlan::kindFrom($request->input('kind')), 'created_by' => $request->user()->id]);
         $this->save($request, $plan);
         ActivityLog::record('pay_plan.created', $plan, ['name' => $plan->name]);
 
@@ -105,8 +105,8 @@ class PayPlanController extends Controller
 
     private function save(Request $request, PayPlan $plan): void
     {
-        $agent = $plan->kind === 'agent';
-        $categories = $agent ? array_keys(PayPlanItem::AGENT_METRICS) : array_keys(PayPlanItem::CATEGORIES);
+        $network = $plan->isNetwork(); // agenti e capoarea
+        $categories = $network ? array_keys(PayPlanItem::AGENT_METRICS) : array_keys(PayPlanItem::CATEGORIES);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'compensation_operator_id' => ['nullable', 'integer', Rule::exists('compensation_operators', 'id')],
@@ -181,27 +181,28 @@ class PayPlanController extends Controller
                 ->map(fn ($x) => ['field' => $x['field'], 'value' => trim($x['value']), 'amount' => (float) $x['amount']])->values()->all();
             $items[] = [
                 'position' => $n, 'label' => $label, 'category' => $it['category'],
-                'services' => $agent ? null : array_values($it['services'] ?? []),
+                'services' => $network ? null : array_values($it['services'] ?? []),
                 'customer' => $it['customer'] ?? 'all', 'offer_mode' => $it['offer_mode'] ?? 'all',
                 'offer_codes' => array_values(array_filter(array_map('trim', preg_split('/[\s,;]+/', (string) ($it['offer_codes'] ?? ''))))),
                 'portability' => $it['portability'] ?? 'any', 'unit' => $it['unit'] ?? 'contract',
                 'tier_group' => ($g = trim((string) ($it['tier_group'] ?? ''))) !== '' ? $g : null,
-                'tier_basis' => $agent ? ($it['tier_basis'] ?? 'target') : 'qty',
+                'tier_basis' => $network ? ($it['tier_basis'] ?? 'target') : 'qty',
                 'tier_mode' => $it['tier_mode'] ?? 'retroactive',
-                'extras' => $agent ? [] : $extras,
+                'extras' => $network ? [] : $extras,
                 'tiers' => $tiers->all(),
             ];
         }
-        if ($agent && collect($items)->pluck('category')->duplicates()->isNotEmpty()) {
-            throw ValidationException::withMessages(['items' => 'Nel piano agenti ogni voce misurata (SIM, fibra, ...) può comparire una volta sola.']);
+        if ($network && collect($items)->pluck('category')->duplicates()->isNotEmpty()) {
+            throw ValidationException::withMessages(['items' => 'Nei piani di agenti e capoarea ogni voce misurata (SIM, fibra, ...) può comparire una volta sola.']);
         }
 
         $assign = [];
         if (! empty($data['assign']['all'])) {
             $assign[] = ['scope' => 'all', 'scope_id' => null, 'scope_value' => null];
         }
-        foreach (array_keys(PayPlanAssignment::SCOPES) as $scope) {
-            if ($scope === 'all' || ($agent && in_array($scope, ['area', 'dealer'], true))) {
+        $scopes = ['agent' => ['region', 'area_head', 'agent'], 'area_head' => ['region', 'area_head']][$plan->kind] ?? array_keys(PayPlanAssignment::SCOPES);
+        foreach ($scopes as $scope) {
+            if ($scope === 'all') {
                 continue;
             }
             foreach ((array) ($data['assign'][$scope] ?? []) as $v) {
@@ -216,15 +217,15 @@ class PayPlanController extends Controller
             throw ValidationException::withMessages(['assign' => 'Scegli a chi si applica il piano: tutti, oppure regioni, aree, capoarea, agenti o dealer.']);
         }
 
-        $params = $agent
+        $params = $network
             ? ['fixed' => (float) ($data['params']['fixed'] ?? 0), 'bonus' => (float) ($data['params']['bonus'] ?? 0),
                 'quarterly' => (float) ($data['params']['quarterly'] ?? 0), 'productive_min' => (int) ($data['params']['productive_min'] ?? 1)]
             : ['fibra_mnp' => $data['params']['fibra_mnp'] ?? 'tipo_attivazione', 'count_pending' => $request->boolean('params.count_pending')];
 
-        DB::transaction(function () use ($plan, $data, $request, $agent, $from, $to, $params, $items, $assign) {
+        DB::transaction(function () use ($plan, $data, $request, $network, $from, $to, $params, $items, $assign) {
             $plan->fill([
                 'name' => trim($data['name']),
-                'compensation_operator_id' => $agent ? null : ($data['compensation_operator_id'] ?? null),
+                'compensation_operator_id' => $network ? null : ($data['compensation_operator_id'] ?? null),
                 'active' => $request->boolean('active'),
                 'additive' => $request->boolean('additive'),
                 'valid_from' => $from->toDateString(),

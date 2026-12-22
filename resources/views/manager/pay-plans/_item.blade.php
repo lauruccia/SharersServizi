@@ -1,4 +1,4 @@
-{{-- Una voce del piano. $i = indice, $item = valori (array), $agent = piano agenti. --}}
+{{-- Una voce del piano. $i = indice, $item = valori (array), $agent = piano agenti o capoarea. --}}
 @php
     $services = (array) ($item['services'] ?? []);
     $tiers = array_values((array) ($item['tiers'] ?? [])) ?: [[]];

@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Agent;
+use App\Models\AreaHead;
 use App\Models\PayPlanItem;
 use App\Services\AgentEarnings;
+use App\Services\AreaHeadEarnings;
 use App\Services\TierProgress;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -19,7 +21,7 @@ class TierProgressController extends Controller
 {
     public const STATES = ['' => 'Tutti', 'salire' => 'Hanno pezzi e possono salire', 'zero' => 'Ancora a zero', 'massimo' => 'Allo scaglione più alto'];
 
-    public function index(Request $request, TierProgress $progress, AgentEarnings $earnings)
+    public function index(Request $request, TierProgress $progress, AgentEarnings $earnings, AreaHeadEarnings $headEarnings)
     {
         $user = $request->user();
         $month = preg_match('/^\d{4}-(0[1-9]|1[0-2])$/', (string) $request->query('mese'))
@@ -57,7 +59,16 @@ class TierProgressController extends Controller
         $agents = $user->role === 'dealer' ? collect() : Agent::query()->visibleTo($user)->with('user')->get()->sortBy('user.name')->values();
         $backOffice = in_array($user->role, ['admin', 'superadmin'], true);
 
+        // Capoarea: vede sé stesso, il back office tutti (non quando si filtra un agente).
+        $heads = match (true) {
+            (bool) $f['agente'] => collect(),
+            $backOffice => AreaHead::query()->with('user')->get()->sortBy('user.name')->values(),
+            $user->role === 'capoarea' => AreaHead::query()->with('user')->where('user_id', $user->id)->get(),
+            default => collect(),
+        };
+
         return view('production.progress', [
+            'headRows' => $heads->map(fn (AreaHead $h) => ['agent' => $h, 'res' => $headEarnings->month($h, $month)]),
             'month' => $month,
             'dealers' => $dealers,
             'filters' => $f,

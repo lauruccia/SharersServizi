@@ -1,4 +1,4 @@
-{{-- Riga di uno scaglione. $i = indice voce, $t = indice scaglione, $tier = valori, $agent = piano agenti. --}}
+{{-- Riga di uno scaglione. $i = indice voce, $t = indice scaglione, $tier = valori, $agent = piano agenti o capoarea. --}}
 <tr>
     <td><input class="ef-input ef-input--num" type="number" step="0.01" min="0" name="items[{{ $i }}][tiers][{{ $t }}][min_qty]" value="{{ $tier['min_qty'] ?? '' }}" aria-label="Da"></td>
     <td><input class="ef-input ef-input--num" type="number" step="0.01" min="0" name="items[{{ $i }}][tiers][{{ $t }}][max_qty]" value="{{ $tier['max_qty'] ?? '' }}" aria-label="A (vuoto = senza limite)"></td>

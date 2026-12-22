@@ -3,7 +3,8 @@
 @section('nav')@include('partials.manager-nav')@endsection
 
 @php
-    $agent = $plan->kind === 'agent';
+    $agent = $plan->isNetwork(); // agenti e capoarea: fisso, bonus e fasce sul target
+    $who = mb_strtolower(\App\Models\PayPlan::KINDS[$plan->kind]);
     $items = old('items') ?? $plan->items->map(fn ($it) => [
         'label' => $it->label, 'category' => $it->category, 'services' => $it->services, 'customer' => $it->customer,
         'offer_mode' => $it->offer_mode, 'offer_codes' => $it->offer_codes, 'portability' => $it->portability, 'unit' => $it->unit,
@@ -21,14 +22,14 @@
     if (! $editing && $plan->assignments->isEmpty() && ! old('assign')) {
         $assigned['all'] = true;
     }
-    $scopes = $agent ? ['region' => 'Regioni', 'area_head' => 'Capoarea', 'agent' => 'Agenti'] : ['region' => 'Regioni', 'area' => 'Aree', 'area_head' => 'Capoarea (tutti i dealer dei suoi agenti)', 'agent' => 'Agenti (tutti i loro dealer)', 'dealer' => 'Dealer'];
+    $scopes = $plan->kind === 'area_head' ? ['region' => 'Regioni', 'area_head' => 'Capoarea'] : ($agent ? ['region' => 'Regioni', 'area_head' => 'Capoarea', 'agent' => 'Agenti'] : ['region' => 'Regioni', 'area' => 'Aree', 'area_head' => 'Capoarea (tutti i dealer dei suoi agenti)', 'agent' => 'Agenti (tutti i loro dealer)', 'dealer' => 'Dealer']);
     $params = old('params') ?? ($plan->params ?? []);
     $p = fn (string $k) => $params[$k] ?? \App\Models\PayPlan::DEFAULT_PARAMS[$k] ?? null;
 @endphp
 @section('content')
 @include('manager.partials.plans-tabs')
-<p><a class="ef-link" href="{{ route('manager.pay-plans', ['tipo' => $plan->kind]) }}">← Piani compensi {{ $agent ? 'agenti' : 'dealer' }}</a></p>
-<h1>{{ $editing ? $plan->name : 'Nuovo piano compensi '.($agent ? 'agenti' : 'dealer') }}</h1>
+<p><a class="ef-link" href="{{ route('manager.pay-plans', ['tipo' => $plan->kind]) }}">← Piani compensi {{ $who }}</a></p>
+<h1>{{ $editing ? $plan->name : 'Nuovo piano compensi '.$who }}</h1>
 
 @if ($errors->any())<div class="ef-card ef-block" style="border-color:var(--red)">@foreach ($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>@endif
 
@@ -37,7 +38,7 @@
     <div class="ef-card ef-block">
         <h3>Dati del piano</h3>
         <div class="ef-cols3">
-            <div class="ef-field"><label for="name">Nome</label><input class="ef-input" id="name" name="name" value="{{ old('name', $plan->name) }}" required maxlength="120" placeholder="{{ $agent ? 'Es. Agenti 2027' : 'Es. Optima negozi gennaio 2027' }}"></div>
+            <div class="ef-field"><label for="name">Nome</label><input class="ef-input" id="name" name="name" value="{{ old('name', $plan->name) }}" required maxlength="120" placeholder="{{ $agent ? 'Es. '.ucfirst($who).' 2027' : 'Es. Optima negozi gennaio 2027' }}"></div>
             @unless ($agent)
             <div class="ef-field"><label for="op">Operatore / brand</label><select class="ef-input" id="op" name="compensation_operator_id">
                 <option value="">Optima (dati dal ReportDealer)</option>
@@ -49,7 +50,7 @@
             <div class="ef-field"><label for="vt">Fino al mese (compreso)</label><input class="ef-input" id="vt" type="month" name="valid_to" value="{{ old('valid_to', $plan->valid_to?->format('Y-m')) }}"><div class="ef-muted">Vuoto = senza scadenza.</div></div>
         </div>
         <label class="ef-check"><input type="checkbox" name="active" value="1" @checked(old('active', $plan->active ?? true))> <span><strong>Abilitato</strong>: entra nei compensi. Disabilitato resta salvato ma non conta.</span></label>
-        <label class="ef-check"><input type="checkbox" name="additive" value="1" @checked(old('additive', $plan->additive))> <span><strong>Aggiuntivo</strong>: si somma al piano principale invece di sostituirlo (es. premio extra per alcuni {{ $agent ? 'agenti' : 'dealer' }}).</span></label>
+        <label class="ef-check"><input type="checkbox" name="additive" value="1" @checked(old('additive', $plan->additive))> <span><strong>Aggiuntivo</strong>: si somma al piano principale invece di sostituirlo (es. premio extra per alcuni {{ $who }}).</span></label>
     </div>
 
     <div class="ef-card ef-block">
@@ -84,8 +85,8 @@
     <div class="ef-card ef-block">
         <h3>A chi si applica</h3>
         @error('assign')<div class="ef-alert ef-alert--warn">{{ $message }}</div>@enderror
-        <label class="ef-check"><input type="checkbox" name="assign[all]" value="1" @checked(! empty($assigned['all']))> <span><strong>Tutti</strong> i {{ $agent ? 'agenti' : 'dealer' }}</span></label>
-        <p class="ef-muted">Oppure, o in più, scegli chi (tieni premuto Ctrl o ⌘ per sceglierne più di uno). Se un {{ $agent ? 'agente' : 'dealer' }} rientra in più piani vince quello assegnato nel modo più mirato.</p>
+        <label class="ef-check"><input type="checkbox" name="assign[all]" value="1" @checked(! empty($assigned['all']))> <span><strong>Tutti</strong> i {{ $who }}</span></label>
+        <p class="ef-muted">Oppure, o in più, scegli chi (tieni premuto Ctrl o ⌘ per sceglierne più di uno). Se un {{ $plan->kind === 'agent' ? 'agente' : $who }} rientra in più piani vince quello assegnato nel modo più mirato.</p>
         <div class="ef-cols3">
             @foreach ($scopes as $scope => $label)
                 <div class="ef-field"><label for="as-{{ $scope }}">{{ $label }}</label>

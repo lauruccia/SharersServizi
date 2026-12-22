@@ -64,8 +64,9 @@ class PayPlanTest extends TestCase
     {
         $this->assertSame(1, PayPlan::query()->where('kind', 'dealer')->count());
         $this->assertSame(1, PayPlan::query()->where('kind', 'agent')->count());
+        $this->assertSame(1, PayPlan::query()->where('kind', 'area_head')->count());
         LegacyPlanImporter::run(); // già fatto: non duplica
-        $this->assertSame(2, PayPlan::query()->count());
+        $this->assertSame(3, PayPlan::query()->count());
     }
 
     public function test_most_specific_plan_wins_and_additive_plans_add_up(): void

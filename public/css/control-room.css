@@ -554,3 +554,7 @@ a.cr-notice:hover,a.cr-notice:focus-visible{border-color:var(--cr-accent)}
   .ef-cartbar .ef-btn{padding:13px 16px}
   .ef-co-steps li{font-size:.72rem;padding:6px 4px}
 }
+
+/* Cinque riquadri (home del capoarea): una riga su schermo grande, il primo a tutta larghezza su quello piccolo. */
+@media (min-width:1101px){.cr-kpis--5{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media (max-width:1100px){.cr-kpis--5>:first-child{grid-column:1/-1}}

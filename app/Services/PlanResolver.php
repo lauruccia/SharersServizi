@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Agent;
+use App\Models\AreaHead;
 use App\Models\Dealer;
 use App\Models\PayPlan;
 use App\Models\PayPlanAssignment;
@@ -11,7 +12,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Quali piani valgono per un dealer o un agente in un mese (regola scelta da Laura il 16/12/2026):
+ * Quali piani valgono per un dealer, un agente o un capoarea in un mese (regola scelta da Laura il 16/12/2026):
  * - si considerano i piani attivi, del tipo e dell'operatore giusti, validi nel mese e assegnati al soggetto;
  * - tra i piani principali vince il più mirato (dealer > agente > capoarea > area > regione > tutti);
  *   a parità, quello con il mese di validità più recente, poi l'ultimo creato;
@@ -43,6 +44,17 @@ class PlanResolver
             'agent' => (int) $a->scope_id === $agent->id,
             'area_head' => $agent->area_head_id !== null && (int) $a->scope_id === (int) $agent->area_head_id,
             'region' => $this->sameText($a->scope_value, $agent->region),
+            default => false,
+        });
+    }
+
+    /** @return array{main: ?PayPlan, additive: array<int, PayPlan>} */
+    public function forAreaHead(AreaHead $head, Carbon $month): array
+    {
+        return $this->pick($this->plans('area_head', null), $month, fn (PayPlanAssignment $a): bool => match ($a->scope) {
+            'all' => true,
+            'area_head' => (int) $a->scope_id === $head->id,
+            'region' => $this->sameText($a->scope_value, $head->region),
             default => false,
         });
     }

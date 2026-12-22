@@ -1,4 +1,5 @@
-{{-- Resoconto del mese di un agente: pezzi, target, fascia, compensi. Riceve $res (AgentEarnings::month), $agent facoltativo (regime e invito). --}}
+{{-- Resoconto del mese di un agente: pezzi, target, fascia, compensi. Riceve $res (AgentEarnings::month), $agent facoltativo (regime e invito).
+    Per un capoarea (AreaHeadEarnings::month): $areaHead = true e $missingTargets = agenti senza target. --}}
 @php
     $eur = fn (int $c) => \App\Services\ProductionReport::eur($c);
     $labels = \App\Models\Target::METRICS + \App\Models\PayPlanItem::AGENT_METRICS;
@@ -32,7 +33,9 @@
 @foreach ($res['extra_plans'] ?? [] as $x)
 <div class="ef-order-line"><span>{{ $x['name'] }} (piano aggiuntivo)</span><strong>{{ $eur($x['cents']) }}</strong></div>
 @endforeach
+@empty($areaHead)
 <div class="ef-order-line"><span>SIM altri operatori (ordini del mese)</span><strong>{{ $eur($res['other_operators'] ?? 0) }}</strong></div>
+@endempty
 <div class="ef-order-line"><span>Totale del mese (imponibile)</span><strong class="ef-kpi--good">{{ $eur($res['total']) }}</strong></div>
 @isset($agent)
 @include('partials.billing-lines', ['taxable' => $res['total'], 'regime' => $agent->billing_regime])
@@ -41,6 +44,8 @@
 @if ($res['missed'] > 0)
 <div class="ef-order-line"><span>Perdi se non raggiungi il target</span><strong class="ef-kpi--risk">{{ $eur($res['missed']) }}</strong></div>
 @endif
-@unless ($res['has_target'])
+@if (! empty($missingTargets))
+<p class="ef-muted">Manca il target di {{ implode(', ', $missingTargets) }}: finché non c'è, il target del capoarea (somma dei suoi agenti) non si può calcolare e le voci senza target sono pagate alla fascia più bassa.</p>
+@elseif (! $res['has_target'])
 <p class="ef-muted">Target del mese non ancora assegnato: le provvigioni sono calcolate sulla fascia più bassa.</p>
-@endunless
+@endif

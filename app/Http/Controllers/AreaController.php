@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\Promo;
 use App\Models\ShowcaseProduct;
 use App\Services\AgentEarnings;
+use App\Services\AreaHeadEarnings;
 use App\Services\AreaSummary;
 use App\Services\ProductionReport;
 use App\Services\TierProgress;
@@ -55,7 +56,7 @@ class AreaController extends Controller
     }
 
     /** Capoarea: i suoi agenti, i dealer sotto di loro e gli ordini, in sola lettura. */
-    public function areaHead(Request $request, AreaSummary $summary, ProductionReport $report, AgentEarnings $earnings, TierProgress $progress)
+    public function areaHead(Request $request, AreaSummary $summary, ProductionReport $report, AgentEarnings $earnings, AreaHeadEarnings $mine, TierProgress $progress)
     {
         $user = $request->user();
         $areaHead = $user->areaHead()->firstOrFail();
@@ -65,8 +66,13 @@ class AreaController extends Controller
         $byAgent = $data['lines']->groupBy(fn ($l) => $l['dealer']->agent_id)
             ->map(fn ($lines) => $report->totals($lines));
 
+        $myYtd = $mine->yearToDate($areaHead);
+
         return view('area.areahead', $data + [
             'areaHead' => $areaHead,
+            'myYtd' => $myYtd['total'],
+            'myMonth' => end($myYtd['months']),
+            'missingTargets' => AreaHeadEarnings::targetOf($areaHead, now())['missing'],
             'agents' => $agents->sortByDesc(fn ($a) => $byAgent->get($a->id)['derived']['activations'] ?? 0)->values(),
             'byAgent' => $byAgent,
             // Compensi dei suoi agenti, in sola lettura (la gerarchia: vede chi sta sotto di lui).
