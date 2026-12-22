@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Agent;
+use App\Models\AreaHead;
 use App\Models\Dealer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -112,7 +113,7 @@ class AccessTest extends TestCase
 
     public function test_hidden_services_disappear_from_reserved_areas_and_home(): void
     {
-        $this->assertSame(['sharers', 'rapicom'], config('effepi.hidden_services'));
+        config(['effepi.hidden_services' => ['sharers', 'rapicom']]);
         $dealer = $this->dealerUser([], ['registry_completed_at' => now()]);
         $agent = $this->agentUser();
 
@@ -121,7 +122,7 @@ class AccessTest extends TestCase
                 ->assertSee('scheda=altri', false)->assertSee('scheda=promo', false)
                 ->assertDontSee('scheda=sharers', false)->assertDontSee('scheda=rapicom', false);
             // L'indirizzo diretto della scheda nascosta torna su Optima.
-            $this->actingAs($user)->get($url.'?scheda=sharers')->assertOk()->assertDontSee('Il tuo sito Sharers')->assertDontSee('Clienti che hanno aderito');
+            $this->actingAs($user)->get($url.'?scheda=sharers')->assertOk()->assertDontSee('https://sharers.it', false);
             $this->actingAs($user)->get($url.'?scheda=rapicom')->assertOk()->assertDontSee('Grafiche dei servizi Rapicom')->assertDontSee('Clienti assegnati e ordini Rapicom');
             $this->actingAs($user)->get($url.'?scheda=promo')->assertOk()->assertDontSee('Dal catalogo Sharers');
         }
@@ -129,6 +130,26 @@ class AccessTest extends TestCase
         auth()->logout();
         $this->get('/')->assertOk()->assertDontSee('Sharers')->assertDontSee('Rapicom')
             ->assertSee('Optima e altri operatori mobile')->assertSee('luce, gas, fibra e mobile');
+    }
+
+    /** Dal 22/12/2026 Sharers è visibile a tutti, con i link al sito e alla gestione degli store; Rapicom resta nascosto. */
+    public function test_sharers_is_visible_with_links_to_site_and_store_admin(): void
+    {
+        $head = User::factory()->create(['role' => 'capoarea']);
+        AreaHead::query()->create(['user_id' => $head->id]);
+        $manager = User::factory()->create(['role' => 'admin']);
+
+        foreach ([[$this->dealerUser(), '/dealer?scheda=sharers'], [$this->agentUser(), '/agente?scheda=sharers'], [$head, route($head->homeRoute())], [$manager, route('manager.dashboard', ['scheda' => 'sharers'])]] as [$user, $url]) {
+            $this->actingAs($user)->get($url)->assertOk()
+                ->assertSee('Store Sharers')->assertSee('Gestisci gli store')
+                ->assertSee('href="https://sharers.it/admin"', false)->assertSee('href="https://sharers.it"', false)
+                ->assertDontSee('scheda=rapicom', false);
+        }
+        $this->actingAs($this->dealerUser())->get('/dealer?scheda=promo')->assertOk()->assertDontSee('Dal catalogo Sharers');
+
+        auth()->logout();
+        $this->get('/')->assertOk()->assertSee('href="https://sharers.it"', false)
+            ->assertDontSee('sharers.it/admin', false)->assertDontSee('Rapicom');
     }
 
     public function test_agent_sees_only_the_dealers_of_his_portfolio(): void

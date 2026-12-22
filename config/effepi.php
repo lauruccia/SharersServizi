@@ -65,7 +65,8 @@ return [
     'links' => [
         'optimaster' => env('EFFEPI_LINK_OPTIMASTER', '#'),
         'comparatore' => env('EFFEPI_LINK_COMPARATORE', '#'),
-        'sharers' => 'https://www.sharers.it',
+        'sharers' => 'https://sharers.it',
+        'sharers_admin' => 'https://sharers.it/admin', // dove i negozi gestiscono i loro store
         'rapicom' => 'https://www.rapicom.it',
     ],
 
@@ -128,13 +129,14 @@ return [
     // Caricamenti dell'anagrafica dealer (kilobyte).
     'upload_max_kb' => 8192,
 
-    // Schede della Panoramica admin nascoste finché mancano i dati (decisione di Laura, 15/12/2026).
+    // Schede della Panoramica admin nascoste finché mancano i dati (decisione di Laura, 15/12/2026; Sharers riattivato il 22/12/2026).
     // Per riattivarle basta togliere la chiave da qui: il codice delle schede è rimasto.
-    'hidden_dashboard_tabs' => ['sharers', 'fidelity'],
+    'hidden_dashboard_tabs' => ['fidelity'],
 
-    // Servizi nascosti a dealer, agenti, capoarea e nella home pubblica (decisione di Laura, 16/12/2026):
+    // Servizi nascosti a dealer, agenti, capoarea e nella home pubblica (decisione di Laura, 16/12/2026;
+    // Sharers di nuovo visibile dal 22/12/2026, con i link a sharers.it e alla gestione degli store):
     // schede delle aree, catalogo Sharers nelle Promo, brand nella home. Per riattivarli basta toglierli da qui.
-    'hidden_services' => ['sharers', 'rapicom'],
+    'hidden_services' => ['rapicom'],
 
     // Regole di prezzo degli ordini (docs/04-ordini-e-prezzi.md).
     'pricing' => [

@@ -164,7 +164,7 @@
     @include('partials.materials')
 
 @elseif ($tab === 'sharers')
-    <div class="ef-block"><h2>Sharers</h2>@include('partials.pending-data', ['text' => 'Clienti che hanno aderito e ordini dai siti dei tuoi dealer compariranno qui appena il back office collega i dati Sharers.'])</div>
+    @include('partials.sharers-links', ['text' => 'Dall\'area amministrativa di Sharers i tuoi dealer gestiscono i loro store online.'])
 
 @elseif ($tab === 'rapicom')
     <div class="ef-block"><h2>Rapicom</h2>@include('partials.pending-data', ['text' => 'Clienti assegnati e ordini Rapicom compariranno qui appena il back office collega i dati.'])</div>

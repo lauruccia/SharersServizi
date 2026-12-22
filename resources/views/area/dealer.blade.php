@@ -121,14 +121,7 @@
     @include('partials.materials')
 
 @elseif ($tab === 'sharers')
-    <div class="ef-actions">
-        <a class="ef-btn ef-btn--ghost" href="{{ config('effepi.links.sharers') }}" target="_blank" rel="noopener">Vai su sharers.it</a>
-        @if ($canOrder)<a class="ef-btn" href="{{ route('orders.shop') }}">Ordina adesso</a>@endif
-    </div>
-    <div class="ef-block">
-        <h2>Il tuo sito Sharers</h2>
-        @include('partials.pending-data', ['text' => 'Iscritti e ordini del tuo sito Sharers compariranno qui appena il back office collega i dati.'])
-    </div>
+    @include('partials.sharers-links', ['text' => 'Da qui entri nell\'area amministrativa di Sharers, dove gestisci il tuo store online.'])
 
 @elseif ($tab === 'rapicom')
     <div class="ef-actions"><a class="ef-btn ef-btn--ghost" href="{{ config('effepi.links.rapicom') }}" target="_blank" rel="noopener">Vai su rapicom.it</a></div>

@@ -18,6 +18,9 @@
         <div class="cr-navlabel">{{ $u->isBackOffice() ? 'Area manager' : 'Il tuo spazio di lavoro' }}</div>
         <nav class="cr-nav">
             @hasSection('nav') @yield('nav') @else @include('partials.role-nav') @endif
+            @unless (in_array('sharers', (array) config('effepi.hidden_services', []), true))
+                <a href="{{ config('effepi.links.sharers_admin') }}" target="_blank" rel="noopener" title="Apre l'area amministrativa di Sharers in una nuova scheda">@include('partials.nav-icon', ['i' => 'globe'])<span>Store Sharers ↗</span></a>
+            @endunless
         </nav>
         <div class="cr-side__foot">
             Effepi Master · Centro Sud<br>
