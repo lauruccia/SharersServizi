@@ -107,17 +107,26 @@ class HierarchyTest extends TestCase
         $this->actingAs($this->headUser)->get(route('orders.group', 'ORD-a3'))->assertForbidden();
         // Il capoarea vede l'ordine di un dealer sotto di lui.
         $own = Order::query()->where('number', 'ORD-a2')->first();
-        $this->actingAs($this->headUser)->get(route('orders.group', 'ORD-a2'))->assertOk()->assertDontSee('Riordina');
+        $this->actingAs($this->headUser)->get(route('orders.group', 'ORD-a2'))->assertOk()->assertSee('Riordina');
     }
 
-    public function test_area_head_is_read_only_and_stays_out_of_other_areas(): void
+    public function test_area_head_orders_only_for_dealers_of_their_agents_and_stays_out_of_other_areas(): void
     {
         $this->actingAs($this->headUser)->get('/manager')->assertForbidden();
         $this->actingAs($this->headUser)->get('/agente')->assertForbidden();
         $this->actingAs($this->headUser)->get('/dealer')->assertForbidden();
-        $this->actingAs($this->headUser)->get('/ordini/nuovo/optima')->assertForbidden();
-        $this->actingAs($this->headUser)->get('/ordini/nuovo')->assertForbidden();
-        $this->actingAs($this->headUser)->post('/ordini/cassa', [])->assertForbidden();
+        // Dal 22/12/2026 ordina per tutti i dealer dei suoi agenti, e solo per loro.
+        $this->actingAs($this->headUser)->get('/ordini/nuovo')->assertOk()->assertSee('Negozio a1')->assertSee('Negozio a2')->assertDontSee('Negozio a3');
+        $this->post(route('orders.cart.update'), ['dealer_id' => $this->dealers['a3'][1]->id, 'sim_quantity' => 20])->assertSessionHasErrors('dealer_id');
+        $this->post(route('orders.cart.update'), ['dealer_id' => $this->dealers['a2'][1]->id, 'sim_quantity' => 20])->assertRedirect(route('orders.checkout'));
+        $this->get(route('orders.checkout'))->assertOk()->assertSee('Negozio a2');
+        $this->post(route('orders.place'), ['token' => session('order_cart')['token'], 'delivery_address' => 'Via Roma 1', 'delivery_zip' => '89100', 'delivery_city' => 'Reggio Calabria',
+            'delivery_province' => 'RC', 'delivery_phone' => '0965 123456', 'payment_method' => 'bonifico'])->assertSessionHasNoErrors();
+        $order = Order::query()->latest('id')->first();
+        $this->assertSame([$this->dealers['a2'][1]->id, $this->agents['a2'][1]->id, $this->headUser->id], [$order->dealer_id, $order->agent_id, $order->user_id]);
+        // Anche per un dealer che un suo agente segue solo per gli altri prodotti.
+        $this->dealers['a3'][1]->update(['products_agent_mode' => 'other', 'products_agent_id' => $this->agents['a1'][1]->id]);
+        $this->get('/ordini/nuovo')->assertSee('Negozio a3');
         $this->actingAs($this->agents['a1'][0])->get('/capoarea')->assertForbidden();
         $this->actingAs($this->admin)->get('/capoarea')->assertForbidden();
     }

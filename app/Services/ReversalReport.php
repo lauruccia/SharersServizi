@@ -20,16 +20,18 @@ class ReversalReport
 
     /**
      * @param  array{mese?: ?string, dealer?: ?int, agente?: ?int, motivo?: ?string}  $filters
-     * @return Collection<int, array{month: Carbon, signed_at: ?Carbon, dealer_id: ?int, dealer: string, agent: string, contract: ?string, customer: ?string, type: string, reason: string, cents: int}>
+     * @return Collection<int, array{id: int, month: Carbon, signed_at: ?Carbon, dealer_id: ?int, dealer: string, agent: string, contract: ?string, customer: ?string, type: string, reason: string, cents: int}>
      */
     public function rows(string $source, array $filters = []): Collection
     {
         $rows = $source === 'dealer'
             ? DB::table('optima_dealer_invite_rows as r')->join('optima_dealer_invites as i', 'i.id', '=', 'r.optima_dealer_invite_id')
                 ->where('r.amount_cents', '<', 0)
-                ->get(['i.month', 'i.dealer_id', 'i.dealer_name', 'r.signed_at', 'r.contract_id', 'r.customer_name', 'r.contract_type', 'r.note', 'r.amount_cents'])
-            : MasterInvoiceRow::query()->where('amount_cents', '<', 0)->toBase()
-                ->get(['month', 'dealer_id', 'dealer_name', 'signed_at', 'contract_id', 'customer_name', 'contract_type', 'note', 'amount_cents']);
+                ->get(['r.id', 'i.month', 'i.dealer_id', 'i.dealer_name', 'r.signed_at', 'r.contract_id', 'r.customer_name', 'r.contract_type', 'r.note', 'r.amount_cents'])
+            // Il mese è quello dell'invito a fatturare che contiene lo storno, non quello di stipula del contratto (precisazione del cliente, 22/12/2026).
+            : MasterInvoiceRow::query()->from('master_invoice_rows as r')->join('master_invoice_imports as i', 'i.id', '=', 'r.master_invoice_import_id')
+                ->where('r.amount_cents', '<', 0)->toBase()
+                ->get(['r.id', 'i.month', 'r.dealer_id', 'r.dealer_name', 'r.signed_at', 'r.contract_id', 'r.customer_name', 'r.contract_type', 'r.note', 'r.amount_cents']);
 
         $dealers = Dealer::query()->with('agent.user')->whereIn('id', $rows->pluck('dealer_id')->filter()->unique())->get()->keyBy('id');
 
@@ -37,6 +39,7 @@ class ReversalReport
             $dealer = $dealers->get($r->dealer_id);
 
             return [
+                'id' => (int) $r->id,
                 'month' => Carbon::parse($r->month)->startOfMonth(),
                 'signed_at' => $r->signed_at ? Carbon::parse($r->signed_at) : null,
                 'dealer_id' => $dealer?->id,
@@ -78,13 +81,26 @@ class ReversalReport
         ];
     }
 
-    /** Righe per Excel e CSV. */
-    public static function table(Collection $rows): array
+    /** Perché al dealer non è stato tolto niente (vuoto se il compenso è stato tolto). */
+    public static function effectNote(?array $effect): string
     {
-        $out = [['Mese', 'Data stipula', 'Dealer', 'Agente', 'Contratto', 'Cliente', 'Tipo', 'Motivo', 'Importo']];
+        return match ($effect['state'] ?? InviteReversals::UNKNOWN) {
+            InviteReversals::APPLIED => '',
+            InviteReversals::UNPAID => 'mai pagato al dealer',
+            default => 'contratto non trovato nel ReportDealer',
+        };
+    }
+
+    /** Righe per Excel e CSV. Con $effects (InviteReversals, per id della riga) anche quanto si toglie al dealer. */
+    public static function table(Collection $rows, ?Collection $effects = null): array
+    {
+        $out = [array_merge(['Invito', 'Data stipula', 'Dealer', 'Agente', 'Contratto', 'Cliente', 'Tipo', 'Motivo', 'Importo'],
+            $effects ? ['Tolto al dealer', 'Nota'] : [])];
         foreach ($rows as $r) {
-            $out[] = [$r['month']->format('m/Y'), $r['signed_at']?->format('d/m/Y') ?? '', $r['dealer'], $r['agent'], (string) $r['contract'],
-                (string) $r['customer'], $r['type'], $r['reason'], round($r['cents'] / 100, 2)];
+            $fx = $effects?->get($r['id']);
+            $out[] = array_merge([$r['month']->format('m/Y'), $r['signed_at']?->format('d/m/Y') ?? '', $r['dealer'], $r['agent'], (string) $r['contract'],
+                (string) $r['customer'], $r['type'], $r['reason'], round($r['cents'] / 100, 2)],
+                $effects ? [round(($fx['cents'] ?? 0) / 100, 2), self::effectNote($fx)] : []);
         }
 
         return $out;

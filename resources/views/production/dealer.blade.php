@@ -41,20 +41,33 @@
     <div class="ef-card"><div class="ef-label">SIM · MNP</div><p class="ef-kpi">{{ $line['metrics']['sim'] }} · {{ $line['metrics']['sim_mnp'] }}</p></div>
     <div class="ef-card"><div class="ef-label">Luce · gas · fibra</div><p class="ef-kpi">{{ $line['metrics']['luce'] }} · {{ $line['metrics']['gas'] }} · {{ $line['metrics']['fibra'] }}</p></div>
     <div class="ef-card"><div class="ef-label">Compensi</div><p class="ef-kpi ef-kpi--good">{{ $eur($line['earnings']['total']) }}</p>
-        <div class="ef-muted">SIM {{ $eur($line['earnings']['sim']) }} · fibra {{ $eur($line['earnings']['fibra']) }} · energy {{ $eur($line['earnings']['energy']) }}@if ($line['earnings']['adjust']) · rettifiche {{ $eur($line['earnings']['adjust']) }}@endif</div></div>
+        <div class="ef-muted">SIM {{ $eur($line['earnings']['sim']) }} · fibra {{ $eur($line['earnings']['fibra']) }} · energy {{ $eur($line['earnings']['energy']) }}@if ($line['earnings']['adjust']) · rettifiche {{ $eur($line['earnings']['adjust']) }}@endif @if ($line['earnings']['reversal'])· storni {{ $eur($line['earnings']['reversal']) }}@endif</div></div>
 </div>
 
 <h3>Mese per mese</h3>
 <div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
-    <thead><tr><th>Mese</th><th>SIM</th><th>MNP</th><th>Luce</th><th>Gas</th><th>Fibra</th><th>Compenso SIM</th><th>Fibra</th><th>Energy</th><th>Rettifiche</th><th>Totale</th></tr></thead>
+    <thead><tr><th>Mese</th><th>SIM</th><th>MNP</th><th>Luce</th><th>Gas</th><th>Fibra</th><th>Compenso SIM</th><th>Fibra</th><th>Energy</th><th>Rettifiche</th><th>Storni</th><th>Totale</th></tr></thead>
     <tbody>
     @foreach ($line['months'] as $month => $m)
         <tr><td>{{ \Illuminate\Support\Carbon::createFromFormat('!Y-m', $month)->isoFormat('MMMM YYYY') }}</td>
             <td>{{ $m['metrics']['sim'] }}</td><td>{{ $m['metrics']['sim_mnp'] }}</td><td>{{ $m['metrics']['luce'] }}</td><td>{{ $m['metrics']['gas'] }}</td><td>{{ $m['metrics']['fibra'] }}</td>
-            <td>{{ $eur($m['earnings']['sim']) }}</td><td>{{ $eur($m['earnings']['fibra']) }}</td><td>{{ $eur($m['earnings']['energy']) }}</td><td>{{ $m['earnings']['adjust'] ? $eur($m['earnings']['adjust']) : '—' }}</td><td><strong>{{ $eur($m['earnings']['total']) }}</strong></td></tr>
+            <td>{{ $eur($m['earnings']['sim']) }}</td><td>{{ $eur($m['earnings']['fibra']) }}</td><td>{{ $eur($m['earnings']['energy']) }}</td><td>{{ $m['earnings']['adjust'] ? $eur($m['earnings']['adjust']) : '—' }}</td><td>{{ $m['earnings']['reversal'] ? $eur($m['earnings']['reversal']) : '—' }}</td><td><strong>{{ $eur($m['earnings']['total']) }}</strong></td></tr>
     @endforeach
     </tbody>
 </table></div>
+@endif
+
+@if ($line && $line['reversals']->isNotEmpty())
+<div class="ef-block">
+    <h3>Contratti stornati</h3>
+    <p class="ef-muted">Contratti che Optima ha stornato a Effepi: nel mese dell'invito si toglie il compenso che avevano dato nel mese di stipula.</p>
+    <div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
+        <thead><tr><th>Mese dello storno</th><th>Contratto</th><th>Stipula</th><th>Servizio</th><th>Motivo</th><th>Compenso tolto</th></tr></thead>
+        <tbody>@foreach ($line['reversals'] as $rev)
+            <tr><td>{{ $rev['month']->format('m/Y') }}</td><td>{{ $rev['contract'] }}</td><td>{{ $rev['row']->signed_at->format('d/m/Y') }}</td><td>{{ $rev['row']->service_raw }}</td><td>{{ $rev['reason'] ?: '—' }}</td><td><strong>{{ $eur($rev['cents']) }}</strong></td></tr>
+        @endforeach</tbody>
+    </table></div>
+</div>
 @endif
 
 @if ($admin)
@@ -96,7 +109,7 @@
             <td>{{ $row->signed_at->format('d/m/Y') }}</td>
             <td>{{ $row->service_raw }}@if ($row->service_type === 'voip')<br><span class="ef-muted">opzione ADSL, non conteggiata</span>@endif</td>
             <td>{{ $row->status }}<br><span class="ef-muted">{{ $row->cc_status ? 'CC: '.$row->cc_status : '' }}</span></td>
-            <td><span class="ef-badge {{ $o === 'active' ? 'ef-badge--ok' : ($o === 'pending' ? 'ef-badge--warn' : '') }}">{{ \App\Models\ProductionRow::OUTCOME_LABELS[$o] }}</span>@if ($row->force_count !== null)<br><span class="ef-muted">forzato</span>@endif</td>
+            <td><span class="ef-badge {{ $o === 'active' ? 'ef-badge--ok' : ($o === 'pending' ? 'ef-badge--warn' : '') }}">{{ \App\Models\ProductionRow::OUTCOME_LABELS[$o] }}</span>@if ($row->force_count !== null)<br><span class="ef-muted">forzato</span>@endif @if ($row->billedThenReversed)<br><span class="ef-muted">già fatturato, tolto con lo storno</span>@endif</td>
             <td>@if ($row->service_type === 'sim'){{ $row->sims_sold }} / {{ $row->sims_portability }}@else — @endif</td>
             <td>{{ $row->offer_code }}</td>
             <td>{{ $row->payment_method }}</td>

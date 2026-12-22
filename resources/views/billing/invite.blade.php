@@ -50,10 +50,10 @@
 @if (! empty($preview))
     <div class="banner">
         @if ($sent)
-            Anteprima con i dati di oggi. Il dealer ha ricevuto l'invito il {{ $sent->sent_at->format('d/m/Y H:i') }} ({{ $eur($sent->taxable_cents) }} di imponibile)@if ($sent->taxable_cents !== $b['taxable']): <strong>gli importi sono cambiati, reinvialo</strong>@endif.
+            Anteprima con i dati di oggi. {{ $recipient['name'] }} ha ricevuto l'invito il {{ $sent->sent_at->format('d/m/Y H:i') }} ({{ $eur($sent->taxable_cents) }} di imponibile)@if ($sent->taxable_cents !== $b['taxable']): <strong>gli importi sono cambiati, reinvialo</strong>@endif.
             <a href="{{ route('billing-invites.show', $sent) }}">Vedi la copia inviata</a>
         @else
-            Anteprima: il dealer non l'ha ancora ricevuto. Lo invii da <a href="{{ route('manager.billing-invites', ['mese' => $month->format('Y-m')]) }}">Inviti a fatturare</a>.
+            Anteprima: {{ $recipient['name'] }} non l'ha ancora ricevuto. Lo invii da <a href="{{ route('manager.billing-invites', array_filter(['mese' => $month->format('Y-m'), 'a' => ['agente' => 'agenti', 'capoarea' => 'capoarea'][$kind] ?? null])) }}">Inviti a fatturare</a>.
         @endif
     </div>
 @endif
@@ -84,7 +84,7 @@
         </div>
     </div>
 
-    <p>{{ $kind === 'agente' ? 'Gentile Agente' : 'Gentile Partner' }},<br>
+    <p>{{ ['agente' => 'Gentile Agente', 'capoarea' => 'Gentile Capoarea'][$kind] ?? 'Gentile Partner' }},<br>
     in calce il riepilogo dettagliato dei compensi da Voi maturati nel mese di {{ $month->translatedFormat('F Y') }}, pari a <strong>{{ $eur($b['taxable']) }}</strong>. Di seguito il layout della fattura da emettere.</p>
 
     <div class="layout">

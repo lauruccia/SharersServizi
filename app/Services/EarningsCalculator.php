@@ -18,7 +18,7 @@ class EarningsCalculator
         'pending_sim', 'pending_luce', 'pending_gas', 'pending_fibra',
     ];
 
-    public const EARNINGS = ['sim', 'fibra', 'energy', 'other', 'adjust', 'total'];
+    public const EARNINGS = ['sim', 'fibra', 'energy', 'other', 'adjust', 'reversal', 'total'];
 
     public function __construct(private readonly PlanEngine $engine = new PlanEngine) {}
 
@@ -83,7 +83,7 @@ class EarningsCalculator
                 $byRow[$ref] = ($byRow[$ref] ?? 0) + $cents;
             }
             foreach ($res['by_category'] as $cat => $cents) {
-                $e[array_key_exists($cat, $e) && ! in_array($cat, ['adjust', 'total'], true) ? $cat : 'other'] += $cents;
+                $e[array_key_exists($cat, $e) && ! in_array($cat, ['adjust', 'reversal', 'total'], true) ? $cat : 'other'] += $cents;
             }
             foreach ($res['items'] as $line) {
                 if ($line['qty'] > 0) {

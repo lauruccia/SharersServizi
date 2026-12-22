@@ -7,6 +7,7 @@ use App\Models\CommissionAdjustment;
 use App\Models\Dealer;
 use App\Models\ProductionRow;
 use App\Services\DateRange;
+use App\Services\InviteReversals;
 use App\Services\ProductionReport;
 use Illuminate\Http\Request;
 
@@ -45,6 +46,7 @@ class ProductionController extends Controller
         $rows = ProductionRow::query()->where('dealer_id', $dealer->id)
             ->whereBetween('signed_at', [$range->from->toDateString(), $range->to->toDateString()])
             ->orderByDesc('signed_at')->orderBy('service_type')->get();
+        InviteReversals::keepBilled($rows);
 
         return view('production.dealer', [
             'dealer' => $dealer->load(['agent.user', 'area', 'ambassador']),

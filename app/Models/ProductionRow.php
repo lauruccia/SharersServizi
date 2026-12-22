@@ -9,6 +9,9 @@ class ProductionRow extends Model
 {
     protected $guarded = [];
 
+    /** Annullato dopo essere stato fatturato al dealer e poi stornato: resta contato, lo storno si toglie a parte (InviteReversals::keepBilled). */
+    public bool $billedThenReversed = false;
+
     public const OUTCOME_ACTIVE = 'active';
 
     public const OUTCOME_PENDING = 'pending';
@@ -41,7 +44,7 @@ class ProductionRow extends Model
         return match ($this->force_count) {
             true => self::OUTCOME_ACTIVE,
             false => self::OUTCOME_EXCLUDED,
-            default => $this->outcome,
+            default => $this->billedThenReversed ? self::OUTCOME_ACTIVE : $this->outcome,
         };
     }
 }

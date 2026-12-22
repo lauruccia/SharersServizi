@@ -35,7 +35,9 @@ class TierProgress
         $dealers = Dealer::query()->visibleTo($user)->when($dealerIds !== null, fn ($q) => $q->whereIn('id', $dealerIds))
             ->with('agent.user')->orderBy('business_name')->get();
         $rows = ProductionRow::query()->whereIn('dealer_id', $dealers->pluck('id'))
-            ->whereBetween('signed_at', [$from->toDateString(), $to->toDateString()])->get()->groupBy('dealer_id');
+            ->whereBetween('signed_at', [$from->toDateString(), $to->toDateString()])->get();
+        InviteReversals::keepBilled($rows);
+        $rows = $rows->groupBy('dealer_id');
         $contracts = OperatorContract::query()->whereIn('dealer_id', $dealers->pluck('id'))
             ->whereBetween('signed_at', [$from->toDateString(), $to->toDateString()])->get()->groupBy('dealer_id');
         $operators = CompensationOperator::query()->where('active', true)->orderBy('name')->get();

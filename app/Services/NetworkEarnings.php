@@ -9,11 +9,13 @@ use App\Models\PayPlanItem;
 use App\Models\Target;
 use App\Models\User;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Calcolo comune ai compensi di agenti (AgentEarnings) e capoarea (AreaHeadEarnings), dal loro piano compensi:
  * fisso + provvigioni a pezzo (fascia per prodotto in base al target del mese, applicata a tutti i pezzi)
  * + bonus se tutti i target sono al 100% + premio trimestrale se il 100% è raggiunto nei 3 mesi del trimestre.
+ * Gli storni dell'invito Optima → Effepi tolgono la provvigione dei pezzi stornati (InviteReversals).
  * I pezzi sono le attivazioni dei dealer che la persona vede (ReportDealer, data di stipula). Importi in centesimi.
  *
  * @template T of Agent|AreaHead
@@ -59,7 +61,7 @@ abstract class NetworkEarnings
             $plan = AgentPlan::fromPlan($picked['main']);
             $extraPlans = array_map(fn ($p) => AgentPlan::fromPlan($p), $picked['additive']);
         }
-        $done = $this->done($who->user, $month, $plan);
+        [$done, $reversed] = $this->activity($who->user, $month, $plan);
         $assigned = $this->targets($who, $month);
         $metrics = Target::AGENT_METRICS;
 
@@ -91,6 +93,8 @@ abstract class NetworkEarnings
             }
         }
         $extraSum = array_sum(array_column($extra, 'cents'));
+        // Storni dell'invito Optima → Effepi del mese (non quando si rileggono i mesi passati per il premio trimestrale).
+        $reversal = isset($picked) ? $this->reversal($who, $reversed) : 0;
 
         return [
             'month' => $month,
@@ -106,8 +110,10 @@ abstract class NetworkEarnings
             'other_operators' => $others,
             'sharers' => $sharers,
             'extra_plans' => $extra,
+            'reversal' => $reversal,
+            'reversal_count' => $reversed->count(),
             'progress' => $progress,
-            'total' => $fixed + $sum + $bonus + $quarterly + $others + $sharers + $extraSum,
+            'total' => $fixed + $sum + $bonus + $quarterly + $others + $sharers + $extraSum + $reversal,
             'all_targets_met' => $allMet,
             'has_target' => $hasTarget,
             // "Quanto perdi se non raggiungi l'obiettivo": provvigioni alla fascia del 100% e bonus mancanti.
@@ -188,14 +194,56 @@ abstract class NetworkEarnings
         return ['total' => array_sum(array_column($months, 'total')), 'months' => $months];
     }
 
-    /** Pezzi del mese dei dealer che la persona vede: SIM (e MNP), luce, gas, fibra (e con portabilità), dealer produttivi. */
-    private function done(?User $user, Carbon $month, array $plan): array
+    /**
+     * Provvigioni a pezzo da restituire per i contratti stornati: ogni pezzo alla tariffa che aveva nel suo mese di stipula
+     * (piano principale e aggiuntivi). Fisso, bonus e premi già maturati non si toccano.
+     *
+     * @param  Collection<int, array>  $reversed  righe di InviteReversals
+     */
+    private function reversal(Agent|AreaHead $who, Collection $reversed): int
+    {
+        $sum = 0.0;
+        foreach ($reversed->groupBy(fn ($r) => $r['signed_month']->format('Y-m')) as $entries) {
+            $month = $entries->first()['signed_month'];
+            $picked = $this->picked($who, $month);
+            $plans = array_map(fn ($p) => AgentPlan::fromPlan($p), array_filter([$picked['main'], ...$picked['additive']]));
+            if (! $plans) {
+                continue;
+            }
+            [$done] = $this->activity($who->user, $month, $plans[0]);
+            $targets = $this->targets($who, $month);
+            $pieces = array_fill_keys(EarningsCalculator::METRICS, 0);
+            foreach ($entries as $r) {
+                foreach ($r['metrics'] as $k => $v) {
+                    $pieces[$k] += $v;
+                }
+            }
+            $pieces['luce_gas'] = $pieces['luce'] + $pieces['gas'];
+            foreach ($plans as $plan) {
+                foreach ($plan['items'] as $item) {
+                    $k = $item['key'];
+                    $target = in_array($k, Target::AGENT_METRICS, true) ? ($targets[$k] ?? null) : null;
+                    $value = $item['basis'] === 'target' ? ($target ? round($done[$k] / $target * 100, 1) : null) : (float) ($done[$k] ?? 0);
+                    $sum += ($pieces[$k] ?? 0) * (AgentPlan::tier($item, $value)['amount'] ?? 0);
+                }
+            }
+        }
+
+        return -(int) round($sum * 100);
+    }
+
+    /**
+     * Pezzi del mese dei dealer che la persona vede (SIM e MNP, luce, gas, fibra e con portabilità, dealer produttivi) e storni del mese.
+     *
+     * @return array{0: array<string,int>, 1: Collection<int, array>}
+     */
+    private function activity(?User $user, Carbon $month, array $plan): array
     {
         $range = new DateRange('month', $month->copy(), $month->copy()->endOfMonth()->startOfDay(), ['month' => $month->format('Y-m')]);
         $lines = $user ? $this->report->build($user, $range) : collect();
         $t = $this->report->totals($lines);
 
-        return [
+        return [[
             'productive_dealers' => $lines->filter(fn ($l) => $l['derived']['activations'] >= max(1, (int) $plan['productive_min']))->count(),
             'sim' => $t['metrics']['sim'],
             'sim_mnp' => $t['metrics']['sim_mnp'],
@@ -204,7 +252,7 @@ abstract class NetworkEarnings
             'luce_gas' => $t['derived']['luce_gas'],
             'fibra' => $t['metrics']['fibra'],
             'fibra_mnp' => $t['metrics']['fibra_mnp'],
-        ];
+        ], $lines->flatMap(fn ($l) => $l['reversals'])->values()];
     }
 
     /** Premio trimestrale: maturato nell'ultimo mese del trimestre se tutti e 3 i mesi hanno tutti i target al 100%. */

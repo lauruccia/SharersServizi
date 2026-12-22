@@ -1,5 +1,5 @@
 {{-- Resoconto del mese di un agente: pezzi, target, fascia, compensi. Riceve $res (AgentEarnings::month), $agent facoltativo (regime e invito).
-    Per un capoarea (AreaHeadEarnings::month): $areaHead = true e $missingTargets = agenti senza target. --}}
+    Per un capoarea (AreaHeadEarnings::month): $areaHead = true, $head facoltativo (regime e invito) e $missingTargets = agenti senza target. --}}
 @php
     $eur = fn (int $c) => \App\Services\ProductionReport::eur($c);
     $labels = \App\Models\Target::METRICS + \App\Models\PayPlanItem::AGENT_METRICS;
@@ -37,10 +37,17 @@
 <div class="ef-order-line"><span>SIM altri operatori (ordini del mese)</span><strong>{{ $eur($res['other_operators'] ?? 0) }}</strong></div>
 <div class="ef-order-line"><span>Acquisti Sharers dei tuoi dealer ({{ \App\Services\SharersReport::rateLabel() }} dell'imponibile)</span><strong>{{ $eur($res['sharers'] ?? 0) }}</strong></div>
 @endempty
+@if ($res['reversal'] ?? 0)
+<div class="ef-order-line"><span>Storni di Optima ({{ $res['reversal_count'] }} {{ $res['reversal_count'] === 1 ? 'contratto' : 'contratti' }})</span><strong class="ef-kpi--risk">{{ $eur($res['reversal']) }}</strong></div>
+@endif
 <div class="ef-order-line"><span>Totale del mese (imponibile)</span><strong class="ef-kpi--good">{{ $eur($res['total']) }}</strong></div>
 @isset($agent)
 @include('partials.billing-lines', ['taxable' => $res['total'], 'regime' => $agent->billing_regime])
 <p><a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('invites.agent', [$agent, $res['month']->format('Y-m')]) }}">Invito a fatturare di {{ $res['month']->translatedFormat('F Y') }}</a></p>
+@endisset
+@isset($head)
+@include('partials.billing-lines', ['taxable' => $res['total'], 'regime' => $head->billing_regime])
+<p><a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('invites.area-head', [$head, $res['month']->format('Y-m')]) }}">Invito a fatturare di {{ $res['month']->translatedFormat('F Y') }}</a></p>
 @endisset
 @if ($res['missed'] > 0)
 <div class="ef-order-line"><span>Perdi se non raggiungi il target</span><strong class="ef-kpi--risk">{{ $eur($res['missed']) }}</strong></div>

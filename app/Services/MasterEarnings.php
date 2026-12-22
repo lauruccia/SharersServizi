@@ -25,11 +25,12 @@ class MasterEarnings
         private readonly AgentEarnings $agents,
         private readonly MasterRevenue $revenue,
         private readonly AreaHeadEarnings $areaHeads,
+        private readonly InviteReversals $reversals,
     ) {}
 
     /**
      * @return array{month: Carbon, plan: array, pieces: array<string,int>, pending: array<string,int>, lines: array<string,array>,
-     *     items: array<string,array>, total: int, missed: int, scenarios: array<string,int>, target_value: ?int,
+     *     items: array<string,array>, gross: int, reversals: int, total: int, missed: int, scenarios: array<string,int>, target_value: ?int,
      *     has_target: bool, forecast: array, invoiced: ?int}
      */
     public function month(Carbon $month, ?Carbon $today = null): array
@@ -75,7 +76,9 @@ class MasterEarnings
             'pending' => $pending,
             'lines' => $lines,
             'items' => $items,
-            'total' => $total,
+            'gross' => $total,
+            'reversals' => $reversed = $this->reversals($month),
+            'total' => $total + $reversed, // al netto degli storni
             'missed' => $target ? $missed : 0,
             'scenarios' => $scenarios,
             'has_target' => $target !== null,
@@ -138,44 +141,64 @@ class MasterEarnings
     {
         $pieces = array_fill_keys(array_keys(MasterPlan::ITEMS), 0);
         $pending = $pieces;
-        $codes = array_map('strtoupper', $plan['sim_695_codes']);
         $rows = ProductionRow::query()->whereBetween('signed_at', [$month->toDateString(), $month->copy()->endOfMonth()->toDateString()])->get();
+        InviteReversals::keepBilled($rows);
         foreach ($rows as $row) {
             $outcome = $row->effectiveOutcome();
-            $bucket = match ($outcome) {
-                ProductionRow::OUTCOME_ACTIVE => 'pieces',
-                ProductionRow::OUTCOME_PENDING => 'pending',
-                default => null,
-            };
-            if (! $bucket) {
-                continue;
-            }
-            $add = function (string $key, int $qty) use ($bucket, &$pieces, &$pending) {
-                if ($bucket === 'pieces') {
+            foreach (self::piecesOf($row, $plan) as $key => $qty) {
+                if ($outcome === ProductionRow::OUTCOME_ACTIVE) {
                     $pieces[$key] += $qty;
-                } else {
+                } elseif ($outcome === ProductionRow::OUTCOME_PENDING) {
                     $pending[$key] += $qty;
                 }
-            };
-            switch ($row->service_type) {
-                case 'luce':
-                case 'gas':
-                    $add('energy', 1);
-                    break;
-                case 'fibra':
-                    $add('fibra', 1);
-                    break;
-                case 'sim':
-                    $sold = max(0, (int) $row->sims_sold);
-                    $mnp = min(max(0, (int) $row->sims_portability), $sold);
-                    $tariff = in_array(strtoupper((string) $row->offer_code), $codes, true) ? '695' : '495';
-                    $add("sim_{$tariff}_mnp", $mnp);
-                    $add("sim_{$tariff}_na", $sold - $mnp);
-                    break;
             }
         }
 
         return [$pieces, $pending];
+    }
+
+    /** Pezzi di un contratto per voce del piano del Master. @return array<string,int> */
+    private static function piecesOf(ProductionRow $row, array $plan): array
+    {
+        if ($row->service_type === 'sim') {
+            $sold = max(0, (int) $row->sims_sold);
+            $mnp = min(max(0, (int) $row->sims_portability), $sold);
+            $tariff = in_array(strtoupper((string) $row->offer_code), array_map('strtoupper', $plan['sim_695_codes']), true) ? '695' : '495';
+
+            return ["sim_{$tariff}_mnp" => $mnp, "sim_{$tariff}_na" => $sold - $mnp];
+        }
+
+        return match ($row->service_type) {
+            'luce', 'gas' => ['energy' => 1],
+            'fibra' => ['fibra' => 1],
+            default => [],
+        };
+    }
+
+    /**
+     * Guadagno da togliere per i contratti stornati nell'invito Optima del mese: la tariffa che avevano nel loro mese di stipula.
+     * Così il margine resta coerente: lo stesso storno toglie anche i compensi di dealer, agenti e capoarea.
+     */
+    private function reversals(Carbon $month): int
+    {
+        $sum = 0.0;
+        $entries = $this->reversals->between($month, $month->copy()->endOfMonth()->startOfDay())->where('state', InviteReversals::APPLIED);
+        foreach ($entries->groupBy(fn ($r) => $r['signed_month']->format('Y-m')) as $group) {
+            $signed = $group->first()['signed_month'];
+            $plan = MasterPlan::forMonth($signed);
+            [$pieces] = $this->count($signed, $plan);
+            $target = Target::master($signed);
+            foreach ($group as $r) {
+                foreach (self::piecesOf($r['row'], $plan) as $key => $qty) {
+                    $line = MasterPlan::ITEMS[$key][1];
+                    $done = array_sum(array_map(fn ($k) => $pieces[$k], self::itemsOf($line)));
+                    $percent = $target?->$line ? round($done / $target->$line * 100, 1) : null;
+                    $sum += $qty * $r['share'] * MasterPlan::rate($plan, $key, MasterPlan::band($plan, $percent));
+                }
+            }
+        }
+
+        return -(int) round($sum);
     }
 
     /** Quanti pezzi mancano alla fascia successiva della linea e quanto renderebbe in più (sui pezzi fatti più quelli mancanti). */

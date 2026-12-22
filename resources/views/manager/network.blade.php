@@ -168,6 +168,7 @@
                 <div class="ef-field"><label for="email">Email</label><input class="ef-input" id="email" type="email" name="email" required></div>
                 <div class="ef-field"><label for="phone">Telefono</label><input class="ef-input" id="phone" type="tel" name="phone" required></div>
                 <div class="ef-field"><label for="region">Regione</label>@include('manager.partials.region-select', ['id' => 'region', 'value' => null])</div>
+                <div class="ef-field"><label for="billing_regime">Regime di fatturazione</label><select class="ef-input" id="billing_regime" name="billing_regime"><option value="">Da indicare</option>@foreach (\App\Models\AreaHead::BILLING_REGIMES as $k => $label)<option value="{{ $k }}">{{ $label }}</option>@endforeach</select></div>
             </div>
             <button class="ef-btn" type="submit">Crea capoarea e invia credenziali</button>
         </form>
@@ -182,7 +183,7 @@
         <tbody>
         @foreach ($items as $head)
             <tr>
-                <td><strong>{{ $head->user->name }}</strong> <span class="ef-muted">· {{ $head->user->email }}</span></td>
+                <td><strong>{{ $head->user->name }}</strong> <span class="ef-muted">· {{ $head->user->email }}</span><br><span class="ef-muted">{{ \App\Models\AreaHead::BILLING_REGIMES[$head->billing_regime] ?? 'Regime da indicare' }}</span></td>
                 <td>@include('partials.user-state', ['user' => $head->user, 'inline' => true])</td>
                 <td>{{ $head->agents_count }}</td>
                 <td>
@@ -194,6 +195,7 @@
                             <div class="ef-field"><label>Email</label><input class="ef-input" type="email" name="email" value="{{ $head->user->email }}" required></div>
                             <div class="ef-field"><label>Telefono</label><input class="ef-input" name="phone" value="{{ $head->phone }}"></div>
                             <div class="ef-field"><label>Regione</label>@include('manager.partials.region-select', ['id' => null, 'value' => $head->region])</div>
+                            <div class="ef-field"><label>Regime di fatturazione</label><select class="ef-input" name="billing_regime"><option value="">Da indicare</option>@foreach (\App\Models\AreaHead::BILLING_REGIMES as $k => $label)<option value="{{ $k }}" @selected($head->billing_regime === $k)>{{ $label }}</option>@endforeach</select></div>
                             <button class="ef-btn ef-btn--small" type="submit">Salva</button>
                         </form>
                         <p class="ef-muted">Gli agenti si assegnano dalla scheda <a class="ef-link" href="{{ route('manager.network', 'agenti') }}">Agenti</a>.</p>

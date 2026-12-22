@@ -3,12 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Agent;
+use App\Models\AreaHead;
 use App\Models\BillingInviteSend;
 use App\Models\Dealer;
 use App\Models\OperatorContract;
 use App\Models\OptimaDealerInvite;
 use App\Models\User;
-use App\Services\BillingCalculator;
 use App\Services\BillingInvite;
 use App\Services\DateRange;
 use App\Services\ProductionReport;
@@ -28,14 +28,24 @@ class BillingInviteController extends Controller
     public function agent(Request $request, Agent $agent, string $month, BillingInvite $invites)
     {
         abort_unless(Agent::query()->visibleTo($request->user())->whereKey($agent->id)->exists(), 404);
-        $month = self::parseMonth($month);
 
-        return $this->respond($request, $invites->forAgent($agent->load('user'), $month) + [
-            'month' => $month,
-            'kind' => 'agente',
-            'recipient' => ['name' => $agent->user->name, 'rows' => array_filter([$agent->user->email, $agent->phone, $agent->region])],
-            'regimes' => BillingCalculator::REGIMES,
-            'reference' => 'AG'.$agent->id.'-'.$month->format('Ym'),
+        return $this->network($request, $agent->load('user'), self::parseMonth($month), $invites);
+    }
+
+    public function areaHead(Request $request, AreaHead $areaHead, string $month, BillingInvite $invites)
+    {
+        abort_unless(AreaHead::query()->visibleTo($request->user())->whereKey($areaHead->id)->exists(), 404);
+
+        return $this->network($request, $areaHead->load('user'), self::parseMonth($month), $invites);
+    }
+
+    private function network(Request $request, Agent|AreaHead $party, Carbon $month, BillingInvite $invites)
+    {
+        return $this->respond($request, $invites->document($party, $month, $request->user()) + [
+            'preview' => $request->user()->isBackOffice(),
+            // Come per i dealer: il calcolo si vede anche prima dell'invio, segnato come provvisorio.
+            'provisional' => $party->user_id === $request->user()->id,
+            'sent' => BillingInviteSend::query()->where(BillingInviteSend::keyFor($party), $party->id)->whereDate('month', $month->toDateString())->first(),
         ]);
     }
 
@@ -54,11 +64,11 @@ class BillingInviteController extends Controller
         ]);
     }
 
-    /** Inviti a fatturare ricevuti dal dealer (e, per chi sta sopra, quelli inviati ai suoi dealer). */
+    /** Inviti a fatturare ricevuti (e, per chi sta sopra, quelli inviati a chi sta sotto di lui). */
     public function index(Request $request)
     {
         $user = $request->user();
-        $sends = BillingInviteSend::query()->visibleTo($user)->with('dealer')->orderByDesc('month')->orderBy('dealer_id')->paginate(30);
+        $sends = BillingInviteSend::query()->visibleTo($user)->with(['dealer', 'agent.user', 'areaHead.user'])->orderByDesc('month')->orderBy('area_head_id', 'desc')->orderBy('agent_id', 'desc')->orderBy('dealer_id')->paginate(30);
 
         return view('billing.sent-index', ['sends' => $sends, 'isDealer' => $user->role === 'dealer']);
     }
@@ -67,7 +77,7 @@ class BillingInviteController extends Controller
     public function show(Request $request, BillingInviteSend $send)
     {
         abort_unless(BillingInviteSend::query()->visibleTo($request->user())->whereKey($send->id)->exists(), 404);
-        if ($request->user()->role === 'dealer' && ! $send->viewed_at && ! session()->has('impersonator_id')) {
+        if ($send->isFor($request->user()) && ! $send->viewed_at && ! session()->has('impersonator_id')) {
             $send->forceFill(['viewed_at' => now()])->save();
         }
 

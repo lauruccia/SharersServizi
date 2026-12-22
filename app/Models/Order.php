@@ -127,7 +127,8 @@ class Order extends Model
     {
         return match ($user->role) {
             User::ROLE_SUPERADMIN, User::ROLE_ADMIN => $query,
-            User::ROLE_AREA_HEAD => $query->whereIn('agent_id', Agent::query()->visibleTo($user)->select('id')),
+            // Gli ordini dei suoi agenti e quelli inseriti da lui.
+            User::ROLE_AREA_HEAD => $query->where(fn (Builder $q) => $q->whereIn('agent_id', Agent::query()->visibleTo($user)->select('id'))->orWhere('user_id', $user->id)),
             // Gli ordini assegnati a lui e quelli inseriti da lui (un dealer può avere un altro agente per l'altra linea di prodotti).
             User::ROLE_AGENT => $query->where(fn (Builder $q) => $q->where('agent_id', $user->agent?->id ?? 0)->orWhere('user_id', $user->id)),
             default => $query->where('dealer_id', $user->dealer?->id ?? 0),

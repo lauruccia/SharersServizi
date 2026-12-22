@@ -78,7 +78,7 @@ class BillingInviteSendTest extends TestCase
         $this->actingAs($this->admin)->get(route('invites.dealer', [$this->dealer, '2026-11']))->assertOk()
             ->assertSee('Layout della fattura da emettere')->assertSee('Dettaglio contratti')
             ->assertSee('C100')->assertSee('ROSSI MARIO')->assertSee('20,00 €')->assertSee('Mancata attivazione fibra')
-            ->assertSee('30,50 €')->assertSee('1,15 €')->assertSee('29,35 €')->assertSee('il dealer non l\'ha ancora ricevuto', false);
+            ->assertSee('30,50 €')->assertSee('1,15 €')->assertSee('29,35 €')->assertSee('4 Tacche non l\'ha ancora ricevuto', false);
     }
 
     public function test_send_saves_a_copy_emails_the_dealer_and_opens_whatsapp(): void

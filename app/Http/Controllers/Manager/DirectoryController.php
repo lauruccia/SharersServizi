@@ -182,10 +182,11 @@ class DirectoryController extends Controller
             'email' => ['required', 'email', 'max:190', Rule::unique('users', 'email')->ignore($areaHead->user_id)],
             'phone' => ['nullable', 'string', 'max:40'],
             'region' => ['nullable', 'string', 'max:60'],
+            'billing_regime' => ['nullable', Rule::in(array_keys(AreaHead::BILLING_REGIMES))],
         ]);
         DB::transaction(function () use ($areaHead, $data) {
             $areaHead->user->update(['name' => $data['name'], 'email' => $data['email']]);
-            $areaHead->update(['phone' => $data['phone'] ?? null, 'region' => Region::clean($data['region'] ?? null)]);
+            $areaHead->update(['phone' => $data['phone'] ?? null, 'region' => Region::clean($data['region'] ?? null), 'billing_regime' => $data['billing_regime'] ?? null]);
         });
         ActivityLog::record('area_head.updated', $areaHead);
 

@@ -116,11 +116,13 @@ class NetworkController extends Controller
             'email' => ['required', 'email', 'max:190', 'unique:users,email'],
             'phone' => [Rule::requiredIf($request->input('role') === User::ROLE_AREA_HEAD), 'nullable', 'string', 'max:40'],
             'region' => ['nullable', 'string', 'max:60'],
+            'billing_regime' => ['nullable', Rule::in(array_keys(AreaHead::BILLING_REGIMES))],
         ]);
 
         [$user, $password] = $provisioner->createStaff($data['role'], $data['name'], $data['email'], [
             'phone' => $data['phone'] ?? null,
             'region' => Region::clean($data['region'] ?? null),
+            'billing_regime' => $data['billing_regime'] ?? null,
         ]);
         ActivityLog::record('user.staff_created', $user, ['role' => $user->role]);
         Mail::to($user->email)->send(new TemporaryPasswordMail($user, $password));

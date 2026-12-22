@@ -6,7 +6,7 @@
 |---|---|---|
 | `superadmin` | Laura | Controllo completo, compreso il sistema e gli altri superadmin |
 | `admin` | Sharers / Effepi (Roberto e Stefania) | Controllo completo tranne il sistema e i superadmin: approvazioni, promo, import, contenuti, utenti |
-| `capoarea` | Responsabile di più agenti | In sola lettura: i suoi agenti, i dealer sotto di loro e i loro ordini |
+| `capoarea` | Responsabile di più agenti | I suoi agenti, i dealer sotto di loro e i loro ordini; ordina per i dealer dei suoi agenti (dal 22/12/2026) |
 | `agent` | Agente di zona | Solo il proprio portafoglio di dealer; inserisce nuove anagrafiche |
 | `dealer` | Negozio di prossimità | Solo i propri dati, ordini, segnalazioni, materiali |
 
@@ -17,7 +17,7 @@ punto: lo scope `visibleTo($user)` di `Agent`, `Dealer`, `Order` e `Ticket`.
 **Chi gestisce chi:** un admin agisce su tutti gli account tranne i superadmin; nessuno agisce
 su se stesso (password, sospensione). Il superadmin crea admin e capoarea dalla pagina "Rete";
 l'admin crea solo capoarea. Agenti e dealer nascono dall'approvazione delle richieste.
-Il capoarea ha una scheda "Area capoarea" e l'elenco ordini dei suoi agenti, senza poter ordinare.
+Il capoarea ha una scheda "Area capoarea" e l'elenco ordini dei suoi agenti, può ordinare per i loro dealer e riceve il suo invito a fatturare.
 Il back office assegna gli agenti ai capoarea dalla pagina "Rete".
 
 Competenza videocall: **Stefania** Lazio e Sardegna; **Roberto** Abruzzo, Basilicata, Calabria,

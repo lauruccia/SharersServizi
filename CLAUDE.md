@@ -160,13 +160,20 @@ Fatto e coperto da test (66 test):
     l'agente dell'ordine. Produzione, target e compensi Optima restano su `agent_id`;
   - *Invio documenti per contratti*: `ContractRequest` (IBAN cifrato, file in archivio privato, li vedono solo il dealer e il back office,
     cancellabili a pratica chiusa), `CustomerCall` per la chiamata QCC dopo 48 ore lavorative; l'email è solo un avviso senza dati del cliente;
-  - *Produzione → Storni*: righe negative di fatture Optima e inviti ai dealer (`ReversalReport`), due conti che non si sommano;
+  - *Produzione → Storni*: righe negative di fatture Optima e inviti ai dealer (`ReversalReport`), due conti che non si sommano; il mese è quello dell'invito, non della stipula;
   - Panoramica Optima con filtri per produzione, regione e agente (valgono per la parte "Il periodo");
   - Sharers e Fidelity Card: dati da file con scelta delle colonne (`DataFileImporter`) o a mano, *Vendite → Dati Sharers / Dati Fidelity Card*;
     1% dell'imponibile Sharers all'agente degli altri prodotti (`SharersReport`, `effepi.sharers.agent_rate`), nei compensi e nell'invito.
   SQL per cPanel: `database/sql/2026_12_22_richieste_cliente.sql`.
 
-Non ancora fatto: collegamento automatico con sharers.it (iscritti e acquisti si caricano da file), invito a fatturare del capoarea,
+- **storni nei compensi e capoarea** (22/12, deciso da Laura): lo storno dell'invito Optima → Effepi toglie, nel mese dell'invito, il compenso
+  che il contratto aveva dato nel mese di stipula (`InviteReversals`: dealer, provvigione a pezzo di agente e capoarea, tariffa del Master).
+  Un contratto annullato nel ReportDealer dopo essere stato fatturato resta contato nel suo mese (`keepBilled`). Regole in `docs/05`.
+  Il capoarea ordina per tutti i dealer dei suoi agenti, ha il regime fiscale e il suo invito a fatturare; gli inviti si inviano anche ad
+  agenti e capoarea (`billing_invite_sends.agent_id` / `area_head_id`, *Produzione → Inviti a fatturare*, schede).
+  SQL per cPanel (prima dei file): `database/sql/2026_12_22_inviti_agenti_capoarea.sql`.
+
+Non ancora fatto: collegamento automatico con sharers.it (iscritti e acquisti si caricano da file),
 supplemento SIM Optima oltre le 40 nel piano compensi.
 Dove mancano i dati le aree mostrano "—".
 

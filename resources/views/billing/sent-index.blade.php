@@ -8,19 +8,19 @@
     @if ($isDealer)
         Qui trovi gli inviti a fatturare che ti manda il back office, mese per mese: apri l'invito per vedere il layout della fattura da emettere e il dettaglio dei contratti, e per stamparlo o salvarlo in PDF o Excel.
     @else
-        Inviti a fatturare inviati dal back office ai dealer che segui.
+        Gli inviti a fatturare che ti manda il back office e quelli inviati a chi sta sotto di te.
     @endif
 </p>
 @if ($sends->isEmpty())
     <div class="ef-empty">Non hai ancora ricevuto inviti a fatturare.</div>
 @else
     <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--cards">
-        <thead><tr><th>Mese</th>@unless ($isDealer)<th>Dealer</th>@endunless<th>Imponibile</th><th>Netto da pagare</th><th>Inviato il</th><th></th></tr></thead>
+        <thead><tr><th>Mese</th>@unless ($isDealer)<th>A chi</th>@endunless<th>Imponibile</th><th>Netto da pagare</th><th>Inviato il</th><th></th></tr></thead>
         <tbody>
         @foreach ($sends as $s)
             <tr>
-                <td data-label="Mese"><strong>{{ ucfirst($s->month->translatedFormat('F Y')) }}</strong>@if ($isDealer && ! $s->viewed_at) <span class="ef-badge ef-badge--warn">nuovo</span>@endif</td>
-                @unless ($isDealer)<td data-label="Dealer">{{ $s->dealer->business_name }}</td>@endunless
+                <td data-label="Mese"><strong>{{ ucfirst($s->month->translatedFormat('F Y')) }}</strong>@if (! $s->viewed_at && $s->isFor(auth()->user())) <span class="ef-badge ef-badge--warn">nuovo</span>@endif</td>
+                @unless ($isDealer)<td data-label="A chi">@if ($s->isFor(auth()->user()))<strong>A te</strong>@else{{ $s->partyName() }}<br><span class="ef-muted">{{ $s->dealer_id ? 'dealer' : ($s->agent_id ? 'agente' : 'capoarea') }}</span>@endif</td>@endunless
                 <td data-label="Imponibile">{{ $eur($s->taxable_cents) }}</td>
                 <td data-label="Netto"><strong>{{ $eur($s->net_cents) }}</strong></td>
                 <td data-label="Inviato il">{{ $s->sent_at->format('d/m/Y') }}</td>

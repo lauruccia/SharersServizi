@@ -4,7 +4,7 @@
     $home = $u->homeRoute();
     $canOrder = match ($u->role) {
         'dealer' => (bool) $u->dealer?->canOrder(),
-        'agent' => true,
+        'agent', 'capoarea' => true,
         default => false,
     };
     $icons = [

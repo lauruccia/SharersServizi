@@ -28,7 +28,7 @@
             ['Import ReportDealer', 'manager.production.import', 'manager.production.*'],
             ['Fatture Optima', 'manager.invoices', 'manager.invoices*'],
             ['Storni', 'manager.reversals', 'manager.reversals'],
-            ['Inviti a fatturare ai dealer', 'manager.billing-invites', 'manager.billing-invites*'],
+            ['Inviti a fatturare', 'manager.billing-invites', 'manager.billing-invites*'],
             ['Inviti Optima ai dealer', 'manager.optima-invites', 'manager.optima-invites*'],
             ['Gare', 'contests.index', 'contests.*'],
         ]],

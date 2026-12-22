@@ -96,12 +96,12 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
     Route::get('/agente', [AreaController::class, 'agent'])->middleware('role:agent')->name('agent.area');
     Route::get('/capoarea', [AreaController::class, 'areaHead'])->middleware('role:capoarea')->name('areahead.area');
     // Ordini: dealer per sé, agente per conto di un dealer del suo portafoglio.
-    // L'elenco ordini lo vede anche il capoarea (in sola lettura, solo i suoi agenti).
+    // L'elenco ordini lo vede anche il capoarea (solo i suoi agenti).
     Route::get('/ordini', [OrderController::class, 'index'])->middleware('role:dealer,agent,capoarea')->name('orders.index');
     // "Acquista adesso" (richiesta del cliente 11/12/2026): anche il back office ordina per un dealer.
-    // Il capoarea resta in sola lettura (decisione del 26/11/2026).
+    // Dal 22/12/2026 anche il capoarea, per tutti i dealer dei suoi agenti.
     // Negozio (21/12/2026): catalogo unico → carrello → cassa → conferma. I vecchi /ordini/nuovo/{slug} portano al catalogo.
-    Route::middleware('role:dealer,agent,admin,superadmin')->group(function () {
+    Route::middleware('role:dealer,agent,capoarea,admin,superadmin')->group(function () {
         Route::get('/ordini/nuovo', [OrderController::class, 'shop'])->name('orders.shop');
         Route::get('/ordini/nuovo/{slug}', [OrderController::class, 'create'])->whereIn('slug', array_keys(OrderController::SLUGS))->name('orders.create');
         Route::post('/ordini/carrello', [OrderController::class, 'updateCart'])->middleware('throttle:60,10')->name('orders.cart.update');
@@ -166,6 +166,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/gare', [ContestController::class, 'index'])->name('contests.index');
         // Inviti a fatturare del mese (pagina da stampare o salvare in PDF).
         Route::get('/inviti/agente/{agent}/{month}', [BillingInviteController::class, 'agent'])->whereNumber('agent')->name('invites.agent');
+        Route::get('/inviti/capoarea/{areaHead}/{month}', [BillingInviteController::class, 'areaHead'])->whereNumber('areaHead')->middleware('role:capoarea,admin,superadmin')->name('invites.area-head');
         Route::get('/inviti/dealer/{dealer}/{month}', [BillingInviteController::class, 'dealer'])->whereNumber('dealer')->name('invites.dealer');
         Route::get('/inviti/dealer-del-mese/{month}', [BillingInviteController::class, 'dealersMonth'])->middleware('role:agent,capoarea,admin,superadmin')->name('invites.dealers-month');
         // Inviti a fatturare inviati dal back office (copia salvata): il dealer li riceve qui, per email e su WhatsApp.

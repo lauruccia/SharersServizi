@@ -107,6 +107,15 @@ class Dealer extends Model
             ->orWhere(fn (Builder $q) => $q->where('products_agent_mode', 'other')->where('products_agent_id', $id)));
     }
 
+    /** Dealer seguiti da uno degli agenti del capoarea, per Optima o per gli altri prodotti. */
+    public function scopeFollowedByAreaHead(Builder $query, ?AreaHead $head): Builder
+    {
+        $agents = Agent::query()->where('area_head_id', $head?->id ?? 0)->select('id');
+
+        return $query->where(fn (Builder $q) => $q->whereIn('agent_id', $agents)
+            ->orWhere(fn (Builder $q) => $q->where('products_agent_mode', 'other')->whereIn('products_agent_id', $agents)));
+    }
+
     public function area(): BelongsTo
     {
         return $this->belongsTo(Area::class);

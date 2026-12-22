@@ -15,7 +15,7 @@
             ['Materiali', route('materials.index'), request()->routeIs('materials.*'), 'folder'],
             ['Inviti a fatturare', route('billing-invites.index'), request()->routeIs('billing-invites.*'), 'doc'],
         ];
-        if ($u->role === 'agent' || ($u->role === 'dealer' && $u->dealer?->canOrder())) {
+        if (in_array($u->role, ['agent', 'capoarea'], true) || ($u->role === 'dealer' && $u->dealer?->canOrder())) {
             array_splice($links, 1, 0, [['Nuovo ordine', route('orders.shop'), request()->routeIs('orders.shop', 'orders.checkout'), 'cart']]);
         }
         if (in_array($u->role, ['dealer', 'agent'], true)) {

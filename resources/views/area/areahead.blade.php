@@ -17,8 +17,8 @@
 @include('partials.cr-welcome', [
     'eyebrow' => 'Capoarea · La tua struttura',
     'name' => auth()->user()->name,
-    'note' => 'Vedi i tuoi agenti, i loro dealer e i loro ordini, in sola lettura.',
-    'actions' => [['Ordini dei tuoi agenti ('.$ordersCount.')', route('orders.index'), 'ghost', false]],
+    'note' => 'Vedi i tuoi agenti, i loro dealer e i loro ordini, e puoi ordinare per i dealer.',
+    'actions' => [['Ordina per un dealer', route('orders.shop'), null, false], ['Ordini dei tuoi agenti ('.$ordersCount.')', route('orders.index'), 'ghost', false]],
 ])
 
 <div class="cr-kpis cr-kpis--5">
@@ -66,6 +66,9 @@
     </section>
     <section class="cr-panel" aria-labelledby="prossimo-passo">
         <h2 id="prossimo-passo">Il prossimo passo</h2>
+        @if ($newInvite = \App\Models\BillingInviteSend::unread($areaHead))
+            <a class="cr-notice cr-notice--ok" href="{{ route('billing-invites.show', $newInvite) }}"><b>Nuovo invito a fatturare: {{ $newInvite->month->translatedFormat('F Y') }}</b>Imponibile {{ $eur($newInvite->taxable_cents) }}, netto {{ $eur($newInvite->net_cents) }}.<br><span class="cr-go">Apri l'invito →</span></a>
+        @endif
         @if ($idle->isNotEmpty())
             <a class="cr-notice cr-notice--warn" href="#dealer"><b>Dealer da ricontattare: {{ $idle->count() }}</b>Attivi ma senza contratti a {{ $month }}.<br><span class="cr-go">Vedi i dealer →</span></a>
         @endif
@@ -83,7 +86,7 @@
 
 <div class="ef-block" id="miei-compensi">
 <h2 class="ef-h2-small">I tuoi compensi di {{ now()->translatedFormat('F Y') }}</h2>
-<div class="ef-card">@include('partials.agent-month', ['res' => $myMonth, 'agent' => null, 'areaHead' => true])</div>
+<div class="ef-card">@include('partials.agent-month', ['res' => $myMonth, 'agent' => null, 'head' => $areaHead, 'areaHead' => true])</div>
 </div>
 
 <div class="ef-block" id="agenti">
@@ -161,7 +164,7 @@
                 @elseif ($dealer->registryState() === 'in_verifica')<span class="ef-badge">in verifica</span>
                 @else<span class="ef-badge ef-badge--warn">anagrafica da completare</span>@endif
             </td>
-            <td class="ef-td-actions"><a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('production.dealer', $dealer) }}">Dettaglio</a></td>
+            <td class="ef-td-actions">@if ($dealer->canOrder())<a class="ef-btn ef-btn--small" href="{{ route('orders.shop', ['dealer' => $dealer->id]) }}">Ordina</a> @endif<a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('production.dealer', $dealer) }}">Dettaglio</a></td>
         </tr>
     @endforeach
     </tbody>

@@ -81,6 +81,9 @@
 
         <section class="cr-panel" aria-labelledby="prossimo-passo">
             <h2 id="prossimo-passo">Il prossimo passo</h2>
+        @if ($newInvite = \App\Models\BillingInviteSend::unread($agent))
+            <a class="cr-notice cr-notice--ok" href="{{ route('billing-invites.show', $newInvite) }}"><b>Nuovo invito a fatturare: {{ $newInvite->month->translatedFormat('F Y') }}</b>Imponibile {{ $eur($newInvite->taxable_cents) }}, netto {{ $eur($newInvite->net_cents) }}.<br><span class="cr-go">Apri l'invito →</span></a>
+        @endif
             @foreach ($returned as $r)
                 <a class="cr-notice cr-notice--warn" href="{{ route('registry.create', $r) }}"><b>Il back office ha rimandato l'anagrafica di {{ $r->business_name }}</b>Il {{ $r->registry_returned_at->format('d/m/Y') }}: «{{ $r->registry_return_note }}»<br><span class="cr-go">Correggi e invia di nuovo →</span></a>
             @endforeach

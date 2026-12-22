@@ -22,34 +22,39 @@ class ProductionReport
         'area' => 'Area',
     ];
 
-    public function __construct(private readonly EarningsCalculator $calculator, private readonly PlanResolver $plans = new PlanResolver) {}
+    public function __construct(private readonly EarningsCalculator $calculator, private readonly InviteReversals $reversals, private readonly PlanResolver $plans = new PlanResolver) {}
 
     /**
-     * @return Collection<int, array{dealer: Dealer, metrics: array, earnings: array, months: array}>
+     * @return Collection<int, array{dealer: Dealer, metrics: array, earnings: array, months: array, reversals: Collection}>
      */
     public function build(User $user, DateRange $range): Collection
     {
         $rows = ProductionRow::query()
             ->whereIn('dealer_id', Dealer::query()->visibleTo($user)->select('id'))
             ->whereBetween('signed_at', [$range->from->toDateString(), $range->to->toDateString()])
-            ->get()
-            ->groupBy('dealer_id');
+            ->get();
+        InviteReversals::keepBilled($rows);
+        $rows = $rows->groupBy('dealer_id');
 
         $adjustments = CommissionAdjustment::query()
             ->whereIn('dealer_id', Dealer::query()->visibleTo($user)->select('id'))
             ->whereBetween('month', [$range->from->copy()->startOfMonth()->toDateString(), $range->to->toDateString()])
             ->get()->groupBy('dealer_id');
 
+        // Storni dell'invito Optima → Effepi, nel mese dell'invito.
+        $reversals = $this->reversals->between($range->from, $range->to, Dealer::query()->visibleTo($user)->select('id'))
+            ->where('state', InviteReversals::APPLIED)->groupBy('dealer_id');
+
         $dealers = Dealer::query()->with(['agent.user', 'agent.areaHead.user', 'area', 'ambassador'])
-            ->whereIn('id', $rows->keys()->merge($adjustments->keys())->unique())->get()->keyBy('id');
-        foreach ($adjustments->keys() as $id) {
+            ->whereIn('id', $rows->keys()->merge($adjustments->keys())->merge($reversals->keys())->unique())->get()->keyBy('id');
+        foreach ($adjustments->keys()->merge($reversals->keys()) as $id) {
             $rows[$id] ??= collect();
         }
 
         $lines = collect();
         foreach ($rows as $dealerId => $dealerRows) {
             $line = ['dealer' => $dealers[$dealerId], 'metrics' => array_fill_keys(EarningsCalculator::METRICS, 0),
-                'earnings' => array_fill_keys(EarningsCalculator::EARNINGS, 0), 'months' => []];
+                'earnings' => array_fill_keys(EarningsCalculator::EARNINGS, 0), 'months' => [], 'reversals' => $reversals->get($dealerId, collect())->values()];
 
             foreach ($dealerRows->groupBy(fn ($r) => $r->signed_month->format('Y-m')) as $month => $monthRows) {
                 $plans = PlanResolver::flat($this->plans->forDealer($dealers[$dealerId], $monthRows->first()->signed_month));
@@ -69,6 +74,14 @@ class ProductionReport
                 $line['months'][$key]['earnings']['total'] += $adj->amount_cents;
                 $line['earnings']['adjust'] += $adj->amount_cents;
                 $line['earnings']['total'] += $adj->amount_cents;
+            }
+            foreach ($line['reversals'] as $rev) {
+                $key = $rev['month']->format('Y-m');
+                $line['months'][$key] ??= ['metrics' => array_fill_keys(EarningsCalculator::METRICS, 0), 'earnings' => array_fill_keys(EarningsCalculator::EARNINGS, 0)];
+                foreach (['reversal', 'total'] as $k) {
+                    $line['months'][$key]['earnings'][$k] += $rev['cents'];
+                    $line['earnings'][$k] += $rev['cents'];
+                }
             }
             ksort($line['months']);
             $lines->put($dealerId, $line + ['derived' => self::derived($line['metrics'])]);

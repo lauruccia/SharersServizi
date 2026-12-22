@@ -103,6 +103,7 @@ class AccountProvisioner
                     'user_id' => $user->id,
                     'phone' => $profile['phone'] ?? null,
                     'region' => $profile['region'] ?? null,
+                    'billing_regime' => $profile['billing_regime'] ?? null,
                 ]);
             }
 

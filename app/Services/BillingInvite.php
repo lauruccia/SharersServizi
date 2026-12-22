@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Agent;
+use App\Models\AreaHead;
 use App\Models\CommissionAdjustment;
 use App\Models\Dealer;
 use App\Models\PayPlanItem;
@@ -16,14 +17,25 @@ use Illuminate\Support\Carbon;
  */
 class BillingInvite
 {
-    public function __construct(private readonly AgentEarnings $earnings, private readonly ProductionReport $report, private readonly OperatorCompensation $operators) {}
+    public function __construct(private readonly AgentEarnings $earnings, private readonly AreaHeadEarnings $headEarnings, private readonly ProductionReport $report, private readonly OperatorCompensation $operators) {}
 
     /**
      * @return array{lines: array<int, array{label: string, detail: ?string, cents: int}>, regime: ?string, billing: array}
      */
     public function forAgent(Agent $agent, Carbon $month): array
     {
-        $res = $this->earnings->month($agent, $month->copy()->startOfMonth());
+        return $this->forNetwork($this->earnings->month($agent, $month->copy()->startOfMonth()), $agent->billing_regime);
+    }
+
+    /** Compensi del capoarea nel mese (piano compensi capoarea) con il suo regime fiscale. */
+    public function forAreaHead(AreaHead $head, Carbon $month): array
+    {
+        return $this->forNetwork($this->headEarnings->month($head, $month->copy()->startOfMonth()), $head->billing_regime);
+    }
+
+    /** Righe dell'invito dal resoconto del mese di un agente o di un capoarea (NetworkEarnings::month). */
+    private function forNetwork(array $res, ?string $regime): array
+    {
         $labels = PayPlanItem::AGENT_METRICS;
         $lines = [['label' => 'Fisso mensile', 'detail' => null, 'cents' => $res['fixed']]];
         foreach ($res['commissions'] as $product => $cents) {
@@ -44,7 +56,11 @@ class BillingInvite
             $lines[] = ['label' => 'Acquisti Sharers dei dealer', 'detail' => SharersReport::rateLabel().' dell\'imponibile', 'cents' => $res['sharers']];
         }
 
-        return $this->finish($lines, $agent->billing_regime);
+        if ($res['reversal'] ?? 0) {
+            $lines[] = self::reversalLine($res['reversal_count'], $res['reversal']);
+        }
+
+        return $this->finish($lines, $regime);
     }
 
     /**
@@ -67,7 +83,10 @@ class BillingInvite
             $lines[] = ['label' => 'Optima · Altre voci del piano', 'detail' => null, 'cents' => $e['other']];
         }
         if ($e['adjust']) {
-            $lines[] = ['label' => 'Rettifiche e storni', 'detail' => null, 'cents' => $e['adjust']];
+            $lines[] = ['label' => 'Rettifiche', 'detail' => null, 'cents' => $e['adjust']];
+        }
+        if ($e['reversal'] ?? 0) {
+            $lines[] = self::reversalLine($line['reversals']->count(), $e['reversal']);
         }
         // Altri operatori: piano compensi per operatore e contratti importati dai loro file.
         foreach ($this->operators->month($from, [$dealer->id]) as $l) {
@@ -102,9 +121,37 @@ class BillingInvite
             $rows[] = ['contract' => '—', 'date' => $from->format('m/Y'), 'customer' => null, 'segment' => '', 'type' => 'Rettifica',
                 'cents' => $adj->amount_cents, 'note' => $adj->note];
         }
-        $optima = ($line['earnings']['total'] ?? 0) - ($line['earnings']['adjust'] ?? 0);
+        foreach ($line['reversals'] ?? [] as $rev) {
+            $r = $rev['row'];
+            $rows[] = ['contract' => $rev['contract'], 'date' => $r->signed_at->format('d/m/Y'), 'customer' => $r->customer_name,
+                'segment' => $r->is_consumer ? 'Consumer' : 'Business', 'type' => (string) $r->service_raw, 'cents' => $rev['cents'],
+                'note' => 'Storno'.($rev['reason'] !== '' ? ': '.$rev['reason'] : '')];
+        }
+        $optima = ($line['earnings']['total'] ?? 0) - ($line['earnings']['adjust'] ?? 0) - ($line['earnings']['reversal'] ?? 0);
 
         return ['rows' => $rows, 'bonus' => $optima - $paid];
+    }
+
+    /** Tutti i dati del documento per un dealer, un agente o un capoarea. */
+    public function document(Dealer|Agent|AreaHead $party, Carbon $month, User $viewer): array
+    {
+        if ($party instanceof Dealer) {
+            return $this->dealerDocument($party, $month, $viewer);
+        }
+        $agent = $party instanceof Agent;
+
+        return ($agent ? $this->forAgent($party, $month) : $this->forAreaHead($party, $month)) + [
+            'month' => $month->copy()->startOfMonth(),
+            'kind' => $agent ? 'agente' : 'capoarea',
+            'recipient' => ['name' => $party->user->name, 'rows' => array_values(array_filter([$party->user->email, $party->phone, $party->region]))],
+            'regimes' => BillingCalculator::REGIMES,
+            'reference' => ($agent ? 'AG' : 'CA').$party->id.'-'.$month->format('Ym'),
+        ];
+    }
+
+    private static function reversalLine(int $count, int $cents): array
+    {
+        return ['label' => 'Storni', 'detail' => $count.($count === 1 ? ' contratto stornato' : ' contratti stornati').' da Optima', 'cents' => $cents];
     }
 
     /**
@@ -148,7 +195,7 @@ class BillingInvite
             ['Invito a fatturare', 'Compensi di '.$data['month']->translatedFormat('F Y'), null],
             ['Riferimento', $data['reference'], null],
             ['Da fatturare a', trim($company['name'].' '.($company['vat'] ? 'P.IVA '.$company['vat'] : '')), null],
-            [$data['kind'] === 'agente' ? 'Agente' : 'Dealer', $data['recipient']['name'], null],
+            [ucfirst($data['kind']), $data['recipient']['name'], null],
             ['Regime', BillingCalculator::REGIMES[$data['regime']] ?? 'da indicare (calcolato come ordinario)', null],
             [null, null, null],
             ['Voce', 'Dettaglio', 'Importo (€)'],

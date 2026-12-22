@@ -9,7 +9,7 @@
 @endphp
 @section('content')
 <h1>Fatture Optima (fatturato del Master)</h1>
-<p>Carica l'invito a fatturare che Optima manda a Effepi ogni mese (lo stesso formato di "Effepi Telefonia.xlsx": DEALER, IdCtr, TipoCtr, # SIM, Totale a Ctr, Note). Ogni riga finisce da sola nel mese della sua DataStipula, anche se l'invito contiene contratti di mesi diversi; le righe già caricate con un invito precedente vengono saltate, quindi puoi ricaricare un file senza raddoppiare gli importi. La somma dal 1° gennaio è il fatturato del Master che vedi in Panoramica. Gli storni (righe negative) restano in negativo, nel mese di stipula del contratto stornato.</p>
+<p>Carica l'invito a fatturare che Optima manda a Effepi ogni mese (lo stesso formato di "Effepi Telefonia.xlsx": DEALER, IdCtr, TipoCtr, # SIM, Totale a Ctr, Note). Ogni riga finisce da sola nel mese della sua DataStipula, anche se l'invito contiene contratti di mesi diversi; le righe già caricate con un invito precedente vengono saltate, quindi puoi ricaricare un file senza raddoppiare gli importi. La somma dal 1° gennaio è il fatturato del Master che vedi in Panoramica. Gli storni (righe negative) restano in negativo, nel mese di stipula del contratto stornato. Nei compensi della rete, invece, uno storno si toglie nel mese dell'invito: lo vedi in <a class="ef-link" href="{{ route('manager.reversals') }}">Storni</a>.</p>
 
 <div class="ef-cols3 ef-block">
     <div class="ef-card">
@@ -40,7 +40,7 @@
         <div class="ef-field">
             <label for="month">Mese dell'invito (facoltativo)</label>
             <input class="ef-input" id="month" type="month" name="month" value="{{ old('month') }}">
-            <div class="ef-muted">Serve solo come promemoria nell'elenco e per le righe senza DataStipula. Se lo lasci vuoto si usa il mese di stipula più recente del file.</div>
+            <div class="ef-muted">Decide in quale mese gli storni si tolgono dai compensi di dealer, agenti e capoarea; vale anche per le righe senza DataStipula. Se lo lasci vuoto si usa il mese di stipula più recente del file.</div>
             @error('month')<div class="ef-muted" style="color:var(--red)">{{ $message }}</div>@enderror
         </div>
     </div>

@@ -256,12 +256,15 @@ class ClientRequests22DecTest extends TestCase
     {
         $import = DB::table('master_invoice_imports')->insertGetId(['month' => '2026-10-01', 'filename' => 'ottobre.xlsx']);
         foreach ([['Disdetta Cliente', -1500], ['Switch Prevalente', -500], [null, 2000]] as [$note, $cents]) {
-            DB::table('master_invoice_rows')->insert(['master_invoice_import_id' => $import, 'month' => '2026-10-01', 'dealer_id' => $this->dealer->id, 'dealer_name' => 'NEGOZIO UNO',
+            DB::table('master_invoice_rows')->insert(['master_invoice_import_id' => $import, 'month' => '2026-09-01', 'signed_at' => '2026-09-15', 'dealer_id' => $this->dealer->id, 'dealer_name' => 'NEGOZIO UNO',
                 'customer_name' => '=1+1', 'contract_type' => 'GAS', 'service_type' => 'gas', 'amount_cents' => $cents, 'note' => $note]);
         }
         $this->actingAs($this->admin)->get(route('manager.reversals'))->assertOk()->assertSee('-20,00')->assertSee('Disdetta Cliente');
         $this->assertSame(-500, (new ReversalReport)->rows('effepi', ['motivo' => 'Switch Prevalente'])->sum('cents'));
         $this->assertCount(0, (new ReversalReport)->rows('dealer'));
+        // Contratti di settembre stornati nell'invito di ottobre: contano in ottobre.
+        $this->assertCount(2, (new ReversalReport)->rows('effepi', ['mese' => '2026-10']));
+        $this->assertCount(0, (new ReversalReport)->rows('effepi', ['mese' => '2026-09']));
         $csv = $this->get(route('manager.reversals', ['formato' => 'csv']));
         $csv->assertOk();
         $this->assertStringNotContainsString(';=1+1', str_replace('"', '', $csv->streamedContent()));

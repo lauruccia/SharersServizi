@@ -31,7 +31,7 @@
     <div class="ef-card ef-card--dark">
         <div class="ef-label">Guadagno del Master (pezzi attivi)</div>
         <p class="ef-kpi">{{ $eur($res['total']) }}</p>
-        <div class="ef-muted">{{ array_sum($res['pieces']) }} pezzi attivi · {{ array_sum($res['pending']) }} in lavorazione</div>
+        <div class="ef-muted">{{ array_sum($res['pieces']) }} pezzi attivi · {{ array_sum($res['pending']) }} in lavorazione @if ($res['reversals'])· storni {{ $eur($res['reversals']) }} @endif</div>
     </div>
     <div class="ef-card">
         <div class="ef-label">{{ $isCurrent ? 'Previsto a fine mese' : 'Previsto con le pratiche in lavorazione' }}</div>
@@ -77,7 +77,7 @@
         </tr>
     @endforeach
     </tbody>
-    <tfoot><tr><th>Totale</th><th>{{ array_sum($res['pieces']) }}</th><th>{{ array_sum($res['pending']) }}</th><th></th><th>{{ $eur($res['total']) }}</th>
+    <tfoot><tr><th>Totale</th><th>{{ array_sum($res['pieces']) }}</th><th>{{ array_sum($res['pending']) }}</th><th></th><th>{{ $eur($res['gross']) }}</th>
         @foreach ($bands as $b => $l)<th>{{ $eur($res['scenarios'][$b]) }}</th>@endforeach</tr></tfoot>
 </table></div>
 <p class="ef-muted">Le ultime colonne dicono quanto varrebbero gli stessi pezzi in ogni fascia. @if ($res['target_value'] !== null) Il target del mese, raggiunto esattamente al 100%, vale circa <strong>{{ $eur($res['target_value']) }}</strong> (SIM ripartite con le ipotesi del piano: {{ number_format($res['plan']['sim_na_share'], 0, ',', '.') }}% nuove attivazioni, {{ number_format($res['plan']['sim_695_share'], 0, ',', '.') }}% a 6,95). @endif</p>

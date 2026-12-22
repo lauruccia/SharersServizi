@@ -398,14 +398,14 @@ class OrderController extends Controller
     {
         return match ($user->role) {
             User::ROLE_DEALER => (bool) $user->dealer?->canOrder(),
-            User::ROLE_AGENT, User::ROLE_ADMIN, User::ROLE_SUPERADMIN => true,
+            User::ROLE_AGENT, User::ROLE_AREA_HEAD, User::ROLE_ADMIN, User::ROLE_SUPERADMIN => true,
             default => false,
         };
     }
 
     /**
      * I dealer per cui l'utente può ordinare: sé stesso (dealer) o il proprio
-     * portafoglio (agente), in entrambi i casi solo con anagrafica completa.
+     * portafoglio (agente) o tutti i dealer dei propri agenti (capoarea), sempre solo con anagrafica completa.
      *
      * @return Collection<int, Dealer>
      */
@@ -413,6 +413,9 @@ class OrderController extends Controller
     {
         if ($user->role === User::ROLE_AGENT) {
             return Dealer::query()->followedBy($user->agent)->with(['agent.user', 'productsAgent.user', 'user'])->whereNotNull('registry_completed_at')->orderBy('business_name')->get();
+        }
+        if ($user->role === User::ROLE_AREA_HEAD) {
+            return Dealer::query()->followedByAreaHead($user->areaHead)->with(['agent.user', 'productsAgent.user', 'user'])->whereNotNull('registry_completed_at')->orderBy('business_name')->get();
         }
         if ($user->isBackOffice()) {
             // Back office: tutti i dealer con anagrafica completa (scope visibleTo).

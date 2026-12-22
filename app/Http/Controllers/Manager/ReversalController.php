@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Manager;
 
 use App\Http\Controllers\Controller;
+use App\Services\InviteReversals;
 use App\Services\ReversalReport;
 use App\Support\TableDownload;
 use Illuminate\Http\Request;
@@ -10,7 +11,7 @@ use Illuminate\Http\Request;
 /** Storni: tutte le righe negative che Optima ha tolto a Effepi o ai dealer, con filtri ed export. */
 class ReversalController extends Controller
 {
-    public function index(Request $request, ReversalReport $report)
+    public function index(Request $request, ReversalReport $report, InviteReversals $reversals)
     {
         $source = array_key_exists((string) $request->query('fonte'), ReversalReport::SOURCES) ? $request->query('fonte') : 'effepi';
         $all = $report->rows($source);
@@ -24,8 +25,11 @@ class ReversalController extends Controller
         ];
         $rows = array_filter($filters) ? $report->rows($source, $filters) : $all;
 
+        // Conseguenza sui compensi: solo gli storni dell'invito di Effepi.
+        $effects = $source === 'effepi' && $rows->isNotEmpty() ? $reversals->between($rows->min('month'), $rows->max('month')) : null;
+
         if (in_array($request->query('formato'), ['xlsx', 'csv'], true)) {
-            return TableDownload::response(ReversalReport::table($rows), 'storni-'.$source.'-'.($filters['mese'] ?? now()->format('Y-m-d')), $request->query('formato'));
+            return TableDownload::response(ReversalReport::table($rows, $effects), 'storni-'.$source.'-'.($filters['mese'] ?? now()->format('Y-m-d')), $request->query('formato'));
         }
 
         return view('manager.reversals', [
@@ -33,6 +37,8 @@ class ReversalController extends Controller
             'filters' => $filters,
             'options' => $options,
             'rows' => $rows,
+            'effects' => $effects,
+            'takenFromDealers' => (int) $effects?->only($rows->pluck('id'))->sum('cents'),
             'total' => (int) $rows->sum('cents'),
             'yearTotal' => (int) $all->filter(fn ($r) => $r['month']->year === now()->year)->sum('cents'),
             'byReason' => ReversalReport::groupBy($rows, 'reason'),

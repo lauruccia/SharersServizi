@@ -144,3 +144,17 @@ Lo stesso file caricato due volte non raddoppia i dati; i negozi non riconosciut
   All'agente degli altri prodotti va l'1% dell'imponibile del mese. Cambiando agente, gli acquisti già registrati restano al precedente.
 - *Fidelity Card vendute*: negozio, numero carta; facoltativi cliente, tipo, data di attivazione, stato.
 - *Punti*: numero carta, data, punti emessi e riscattati (due colonne, o una sola con i negativi riscattati). Prima si caricano le carte.
+
+## Storni nei compensi (22/12/2026)
+
+Contano gli storni dell'**invito a fatturare Optima → Effepi** (righe negative in *Fatture Optima*); quelli degli inviti Optima ai dealer
+servono solo per il confronto. Calcolo in `InviteReversals`:
+
+- si toglie nel **mese dell'invito**, non in quello di stipula, che resta com'era;
+- si toglie **il compenso che il contratto aveva dato**, non l'importo scritto nell'invito (è la quota di Effepi): al dealer il compenso del
+  contratto con lo scaglione del mese di stipula, ad agente e capoarea la provvigione a pezzo della fascia di quel mese, al Master la tariffa
+  del suo piano. Fisso, bonus, premi e scaglioni già maturati non si ricalcolano;
+- SIM: se la riga dell'invito indica meno SIM del contratto si toglie in proporzione; lo stesso contratto non si toglie due volte;
+- contratto già annullato nel ReportDealer: se era in un invito inviato al dealer resta contato nel mese di stipula e si toglie con lo storno;
+  se non era mai stato fatturato non c'è niente da togliere;
+- contratto non presente nel ReportDealer: nessun effetto, la pagina *Storni* lo segnala.
