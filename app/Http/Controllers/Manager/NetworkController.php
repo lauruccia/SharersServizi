@@ -79,6 +79,16 @@ class NetworkController extends Controller
         return back()->with('status', 'Assegnazione di '.$dealer->business_name.' aggiornata.');
     }
 
+    /** Segna se il dealer ha lo store online Sharers: solo chi lo ha vede "Gestisci il tuo store". */
+    public function setSharersStore(Request $request, Dealer $dealer)
+    {
+        $data = $request->validate(['has_store' => ['required', 'boolean']]);
+        $dealer->update(['has_sharers_store' => (bool) $data['has_store']]);
+        ActivityLog::record('dealer.sharers_store', $dealer, ['has_store' => $dealer->has_sharers_store]);
+
+        return back()->with('status', $dealer->business_name.($dealer->has_sharers_store ? ' ora ha lo store Sharers.' : ' ora risulta senza store Sharers.'));
+    }
+
     public function assignAreaHead(Request $request, Agent $agent)
     {
         $data = $request->validate(['area_head_id' => ['nullable', 'exists:area_heads,id']]);

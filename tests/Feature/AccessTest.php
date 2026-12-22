@@ -132,24 +132,51 @@ class AccessTest extends TestCase
             ->assertSee('Optima e altri operatori mobile')->assertSee('luce, gas, fibra e mobile');
     }
 
-    /** Dal 22/12/2026 Sharers è visibile a tutti, con i link al sito e alla gestione degli store; Rapicom resta nascosto. */
-    public function test_sharers_is_visible_with_links_to_site_and_store_admin(): void
+    /** Dal 22/12/2026 Sharers è visibile a tutti; "Gestisci il tuo store" solo ai dealer che lo hanno. Rapicom resta nascosto. */
+    public function test_sharers_is_visible_and_only_dealers_with_a_store_manage_it(): void
     {
+        $agent = $this->agentUser();
+        $with = $this->dealerUser([], ['business_name' => 'Negozio Con', 'agent_id' => $agent->agent->id, 'has_sharers_store' => true]);
+        $without = $this->dealerUser([], ['business_name' => 'Negozio Senza', 'agent_id' => $agent->agent->id]);
+        $this->dealerUser([], ['business_name' => 'Negozio Altrui', 'has_sharers_store' => true]);
         $head = User::factory()->create(['role' => 'capoarea']);
-        AreaHead::query()->create(['user_id' => $head->id]);
+        $agent->agent->update(['area_head_id' => AreaHead::query()->create(['user_id' => $head->id])->id]);
         $manager = User::factory()->create(['role' => 'admin']);
+        $admin = 'href="https://sharers.it/admin"';
 
-        foreach ([[$this->dealerUser(), '/dealer?scheda=sharers'], [$this->agentUser(), '/agente?scheda=sharers'], [$head, route($head->homeRoute())], [$manager, route('manager.dashboard', ['scheda' => 'sharers'])]] as [$user, $url]) {
-            $this->actingAs($user)->get($url)->assertOk()
-                ->assertSee('Store Sharers')->assertSee('Gestisci gli store')
-                ->assertSee('href="https://sharers.it/admin"', false)->assertSee('href="https://sharers.it"', false)
-                ->assertDontSee('scheda=rapicom', false);
+        $this->actingAs($with)->get('/dealer?scheda=sharers')->assertOk()->assertSee('Gestisci il tuo store')->assertSee('Il tuo store ↗')
+            ->assertSee($admin, false)->assertDontSee('scheda=rapicom', false);
+        $this->actingAs($without)->get('/dealer?scheda=sharers')->assertOk()
+            ->assertSee('href="https://sharers.it"', false)->assertDontSee($admin, false)->assertDontSee('Gestisci il tuo store');
+
+        foreach ([[$agent, '/agente?scheda=sharers'], [$head, route($head->homeRoute())]] as [$user, $url]) {
+            $this->actingAs($user)->get($url)->assertOk()->assertSee($admin, false)
+                ->assertSee('<strong>1</strong> su 2', false)->assertDontSee('Negozio Altrui')->assertDontSee('Gestisci il tuo store');
         }
-        $this->actingAs($this->dealerUser())->get('/dealer?scheda=promo')->assertOk()->assertDontSee('Dal catalogo Sharers');
+        $this->actingAs($manager)->get(route('manager.dashboard', ['scheda' => 'sharers']))->assertOk()->assertSee('<strong>2</strong> su 3', false);
 
+        $this->actingAs($without)->get('/dealer?scheda=promo')->assertOk()->assertDontSee('Dal catalogo Sharers');
         auth()->logout();
         $this->get('/')->assertOk()->assertSee('href="https://sharers.it"', false)
             ->assertDontSee('sharers.it/admin', false)->assertDontSee('Rapicom');
+    }
+
+    public function test_back_office_marks_which_dealers_have_a_store(): void
+    {
+        $dealerUser = $this->dealerUser();
+        $dealer = $dealerUser->dealer;
+        $manager = User::factory()->create(['role' => 'admin']);
+        $url = route('manager.network.sharers-store', $dealer);
+
+        $this->actingAs($dealerUser)->post($url, ['has_store' => 1])->assertForbidden();
+        $this->actingAs($this->agentUser())->post($url, ['has_store' => 1])->assertForbidden();
+        $this->assertFalse($dealer->fresh()->has_sharers_store);
+
+        $this->actingAs($manager)->post($url, ['has_store' => 1])->assertSessionHasNoErrors();
+        $this->assertTrue($dealer->fresh()->has_sharers_store);
+        $this->get(route('manager.network', 'dealer'))->assertOk()->assertSee('Ha lo store Sharers');
+        $this->post($url, ['has_store' => 0]);
+        $this->assertFalse($dealer->fresh()->has_sharers_store);
     }
 
     public function test_agent_sees_only_the_dealers_of_his_portfolio(): void

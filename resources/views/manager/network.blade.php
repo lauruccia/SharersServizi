@@ -26,7 +26,7 @@
         <div class="ef-empty">Nessun dealer trovato.</div>
     @else
     <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap">
-        <thead><tr><th>Negozio</th><th>Codice</th><th>Area · ambassador</th><th class="cr-col-dot" title="Verde: può entrare · Rosso: senza accesso o sospeso">Accesso</th><th>Anagrafica</th><th>Agente di riferimento</th><th></th></tr></thead>
+        <thead><tr><th>Negozio</th><th>Codice</th><th>Area · ambassador</th><th class="cr-col-dot" title="Verde: può entrare · Rosso: senza accesso o sospeso">Accesso</th><th class="cr-col-dot" title="Store online Sharers: clicca per segnarlo o toglierlo">Store</th><th>Anagrafica</th><th>Agente di riferimento</th><th></th></tr></thead>
         <tbody>
         @foreach ($items as $dealer)
             <tr>
@@ -37,6 +37,15 @@
                 <td>{{ $dealer->external_code }}</td>
                 <td class="ef-col-area"><span class="cr-clip" title="{{ $dealer->area?->name }}">{{ $dealer->area?->name ?: '—' }}</span>@if ($dealer->ambassador)<span class="cr-clip ef-muted" title="{{ $dealer->ambassador->name }}">{{ $dealer->ambassador->name }}</span>@endif</td>
                 <td class="cr-col-dot">@include('partials.user-dot', ['user' => $dealer->user])</td>
+                <td class="cr-col-dot">
+                    @php
+                        $storeText = $dealer->has_sharers_store ? 'Ha lo store Sharers: clicca per togliere la spunta' : 'Senza store Sharers: clicca se lo ha';
+                    @endphp
+                    <form class="ef-inline-form" method="post" action="{{ route('manager.network.sharers-store', $dealer) }}">@csrf
+                        <input type="hidden" name="has_store" value="{{ $dealer->has_sharers_store ? 0 : 1 }}">
+                        <button class="cr-dot cr-dot--btn {{ $dealer->has_sharers_store ? 'cr-dot--ok' : 'cr-dot--off' }}" type="submit" title="{{ $storeText }}" aria-label="{{ $dealer->business_name }}: {{ $storeText }}">{{ $dealer->has_sharers_store ? '✓' : '–' }}</button>
+                    </form>
+                </td>
                 <td class="ef-col-anag">@if ($dealer->registryState() === 'completa')<span class="ef-badge ef-badge--ok">completa</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Modifica dati</a>@elseif ($dealer->registryState() === 'in_verifica')<a class="ef-badge" href="{{ route('manager.registries') }}">da verificare</a>@else<span class="ef-badge ef-badge--warn">da completare</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Completa dati</a>@endif</td>
                 <td>
                     <form class="ef-actions cr-assign" method="post" action="{{ route('manager.network.assign', $dealer) }}">@csrf

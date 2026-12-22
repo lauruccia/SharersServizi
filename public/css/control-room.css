@@ -412,6 +412,9 @@ a.cr-notice:hover,a.cr-notice:focus-visible{border-color:var(--cr-accent)}
 .cr-dot{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;font-size:.78rem;font-weight:700;line-height:1;cursor:help}
 .cr-dot--ok{background:#16382b;color:#8ce4ac;box-shadow:inset 0 0 0 1px #245c45}
 .cr-dot--no{background:#3a1d24;color:#ff8f99;box-shadow:inset 0 0 0 1px #6b2f38}
+.cr-dot--off{background:#1b2b35;color:#8fa3af;box-shadow:inset 0 0 0 1px #34495a}
+.cr-dot--btn{border:0;padding:0;font-family:inherit;cursor:pointer}
+.cr-dot--btn:hover,.cr-dot--btn:focus-visible{outline:2px solid #43d9f5;outline-offset:2px}
 
 /* ===== Negozio ordini (21/12/2026): catalogo, carrello, cassa, conferma. Pensato prima per il telefono. ===== */
 .ef-small{font-size:.84rem}

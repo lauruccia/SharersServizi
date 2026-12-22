@@ -121,7 +121,7 @@
     @include('partials.materials')
 
 @elseif ($tab === 'sharers')
-    @include('partials.sharers-links', ['text' => 'Da qui entri nell\'area amministrativa di Sharers, dove gestisci il tuo store online.'])
+    @include('partials.sharers-links')
 
 @elseif ($tab === 'rapicom')
     <div class="ef-actions"><a class="ef-btn ef-btn--ghost" href="{{ config('effepi.links.rapicom') }}" target="_blank" rel="noopener">Vai su rapicom.it</a></div>

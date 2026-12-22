@@ -137,7 +137,7 @@
 @include('partials.closest-tiers', ['closest' => $closest])
 
 @unless (in_array('sharers', (array) config('effepi.hidden_services', []), true))
-    @include('partials.sharers-links', ['text' => 'Dall\'area amministrativa di Sharers i dealer della tua rete gestiscono i loro store online.'])
+    @include('partials.sharers-links')
 @endunless
 
 <div class="ef-block" id="dealer">

@@ -18,6 +18,7 @@ class Dealer extends Model
             'registry_submitted_at' => 'datetime',
             'registry_returned_at' => 'datetime',
             'privacy_confirmed_at' => 'datetime',
+            'has_sharers_store' => 'boolean',
         ];
     }
 

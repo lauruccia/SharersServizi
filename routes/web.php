@@ -283,6 +283,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/rete/dealer/{dealer}/agente', [NetworkController::class, 'assign'])->name('network.assign');
         Route::get('/rete/dealer/{dealer}/anagrafica', [RegistryController::class, 'create'])->name('network.registry');
         Route::post('/rete/dealer/{dealer}/anagrafica', [RegistryController::class, 'store'])->name('network.registry.store');
+        Route::post('/rete/dealer/{dealer}/store-sharers', [NetworkController::class, 'setSharersStore'])->name('network.sharers-store');
         Route::post('/rete/dealer/{dealer}/accesso', [NetworkController::class, 'createDealerAccess'])->name('network.dealer-access');
         Route::post('/rete/utenti/{user}/password', [NetworkController::class, 'resendPassword'])->name('network.password');
         Route::post('/rete/utenti/{user}/stato', [NetworkController::class, 'toggleActive'])->name('network.toggle');

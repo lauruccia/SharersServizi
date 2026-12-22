@@ -93,7 +93,7 @@ Fatto e coperto da test (66 test):
   per gli inviti); listino SIM altri operatori a 5 operatori con minimo 50; il back office può ordinare per un dealer; telefono
   obbligatorio nel «Nuovo capoarea». SQL per cPanel: `database/sql/2026_12_11_target_fatture_agenti.sql`.
   Scheda Fidelity Card in attesa dei dati del cliente. Sharers visibile dal 22/12/2026 con i link a sharers.it e sharers.it/admin
-  (gestione store dei negozi), `effepi.links`; iscritti, ordini e acquisti Sharers ancora da collegare.
+  (gestione store dei negozi), `effepi.links`; `dealers.has_sharers_store` (spunta in Rete) decide chi vede «Gestisci il tuo store»; iscritti, ordini e acquisti Sharers ancora da collegare.
 
 - **piani compensi componibili** (16/12): un solo modello per dealer Optima, dealer altri operatori e agenti
   (`PayPlan` → `PayPlanItem` voci con servizi, clienti, codici offerta, portabilità, unità, gruppo di conteggio, scaglione
