@@ -25,17 +25,36 @@
     @if ($items->isEmpty())
         <div class="ef-empty">Nessun dealer trovato.</div>
     @else
-    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap">
-        <thead><tr><th>Negozio</th><th>Codice</th><th>Area · ambassador</th><th class="cr-col-dot" title="Verde: può entrare · Rosso: senza accesso o sospeso">Accesso</th><th class="cr-col-dot" title="Store online Sharers: clicca per segnarlo o toglierlo">Store</th><th>Anagrafica</th><th>Agente Optima · altri prodotti</th><th></th></tr></thead>
+    <div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--compact ef-table--wrap ef-table--cards cr-dealers">
+        <thead><tr><th>Negozio</th><th>Area · ambassador</th><th>Agente</th><th>Anagrafica</th><th class="cr-col-dot" title="Verde: può entrare · Rosso: senza accesso o sospeso">Accesso</th><th class="cr-col-dot" title="Store online Sharers: clicca per segnarlo o toglierlo">Store</th><th></th></tr></thead>
         <tbody>
         @foreach ($items as $dealer)
             <tr>
                 @php
-                    $dealerSub = collect([$dealer->contact_name, $dealer->region, $dealer->municipality])->filter()->implode(' · ');
+                    $dealerSub = collect([$dealer->external_code, $dealer->contact_name, $dealer->region, $dealer->municipality])->filter()->implode(' · ');
+                    $productsAgent = match ($dealer->productsAgentChoice()) {
+                        'same' => null,
+                        'none' => 'nessuno (Effepi)',
+                        default => $dealer->productsAgent?->user->name ?? 'nessuno (Effepi)',
+                    };
                 @endphp
-                <td class="cr-col-name"><strong class="cr-clip" title="{{ $dealer->business_name }}">{{ $dealer->business_name }}</strong><span class="cr-clip ef-muted" title="{{ $dealerSub }}">{{ $dealerSub }}</span></td>
-                <td>{{ $dealer->external_code }}</td>
-                <td class="ef-col-area"><span class="cr-clip" title="{{ $dealer->area?->name }}">{{ $dealer->area?->name ?: '—' }}</span>@if ($dealer->ambassador)<span class="cr-clip ef-muted" title="{{ $dealer->ambassador->name }}">{{ $dealer->ambassador->name }}</span>@endif</td>
+                <td class="cr-col-name"><strong>{{ $dealer->business_name }}</strong><span class="cr-sub">{{ $dealerSub }}</span></td>
+                <td><div>{{ $dealer->area?->name ?: '—' }}@if ($dealer->ambassador)<span class="cr-sub">{{ $dealer->ambassador->name }}</span>@endif</div></td>
+                <td><div>
+                    <button class="cr-agent-btn" type="button" data-edit="agents-dealer-{{ $dealer->id }}" data-title="Agenti di {{ $dealer->business_name }}" title="Clicca per cambiare agente">{{ $dealer->agent?->user->name ?? 'Assegna agente' }}</button>
+                    @if ($productsAgent)<span class="cr-sub">Altri prodotti: {{ $productsAgent }}</span>@endif
+                    <template id="agents-dealer-{{ $dealer->id }}">
+                    <form method="post" action="{{ route('manager.network.assign', $dealer) }}">@csrf
+                        <div class="ef-field"><label>Agente Optima</label><select class="ef-input" name="agent_id" aria-label="Agente Optima di {{ $dealer->business_name }}">
+                            <option value="">Nessuno</option>
+                            @foreach ($agents as $agent)<option value="{{ $agent->id }}" @selected($dealer->agent_id === $agent->id)>{{ $agent->user->name }}</option>@endforeach
+                        </select></div>
+                        <div class="ef-field"><label>Agente per gli altri prodotti</label>@include('manager.partials.products-agent-select', ['dealer' => $dealer, 'class' => ''])</div>
+                        <button class="ef-btn ef-btn--small" type="submit">Salva</button>
+                    </form>
+                    </template>
+                </div></td>
+                <td><div class="cr-anag">@if ($dealer->registryState() === 'completa')<span class="ef-badge ef-badge--ok">completa</span><a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Modifica dati</a>@elseif ($dealer->registryState() === 'in_verifica')<a class="ef-badge" href="{{ route('manager.registries') }}">da verificare</a>@else<span class="ef-badge ef-badge--warn">da completare</span><a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Completa dati</a>@endif</div></td>
                 <td class="cr-col-dot">@include('partials.user-dot', ['user' => $dealer->user])</td>
                 <td class="cr-col-dot">
                     @php
@@ -46,20 +65,8 @@
                         <button class="cr-dot cr-dot--btn {{ $dealer->has_sharers_store ? 'cr-dot--ok' : 'cr-dot--off' }}" type="submit" title="{{ $storeText }}" aria-label="{{ $dealer->business_name }}: {{ $storeText }}">{{ $dealer->has_sharers_store ? '✓' : '–' }}</button>
                     </form>
                 </td>
-                <td class="ef-col-anag">@if ($dealer->registryState() === 'completa')<span class="ef-badge ef-badge--ok">completa</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Modifica dati</a>@elseif ($dealer->registryState() === 'in_verifica')<a class="ef-badge" href="{{ route('manager.registries') }}">da verificare</a>@else<span class="ef-badge ef-badge--warn">da completare</span> <a class="ef-link" href="{{ route('manager.network.registry', $dealer) }}">Completa dati</a>@endif</td>
                 <td>
-                    <form class="ef-actions cr-assign" method="post" action="{{ route('manager.network.assign', $dealer) }}">@csrf
-                        <select class="ef-input ef-input--small cr-agent-select" name="agent_id" aria-label="Agente Optima di {{ $dealer->business_name }}">
-                            <option value="">Nessuno</option>
-                            @foreach ($agents as $agent)<option value="{{ $agent->id }}" @selected($dealer->agent_id === $agent->id)>{{ $agent->user->name }}</option>@endforeach
-                        </select>
-                        @include('manager.partials.products-agent-select', ['dealer' => $dealer, 'class' => 'ef-input--small cr-agent-select'])
-                        <button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Salva</button>
-                    </form>
-                </td>
-                <td>
-                    <div class="ef-actions">
-                        <button class="ef-btn ef-btn--small ef-btn--ghost" type="button" data-edit="edit-dealer-{{ $dealer->id }}" data-title="Modifica {{ $dealer->business_name }}">Modifica</button>
+                        <button class="ef-btn ef-btn--small ef-btn--ghost" type="button" data-edit="edit-dealer-{{ $dealer->id }}" data-title="{{ $dealer->business_name }}">Gestisci</button>
                         <template id="edit-dealer-{{ $dealer->id }}">
                         <form method="post" action="{{ route('manager.directory.dealer.update', $dealer) }}">@csrf
                             @include('manager.partials.dealer-fields', ['dealer' => $dealer])
@@ -68,14 +75,20 @@
                                 <button class="ef-btn ef-btn--small ef-btn--danger" type="submit" formaction="{{ route('manager.directory.dealer.destroy', $dealer) }}" formnovalidate onclick="return confirm('Eliminare questo dealer?')">Elimina dealer</button>
                             </div>
                         </form>
+                        <section class="cr-manage">
+                            <h4>Accesso al portale</h4>
+                            @if ($dealer->user)
+                                <p class="ef-muted">Nome utente: {{ $dealer->user->username }}{{ $dealer->user->active ? '' : ' · sospeso' }}</p>
+                                @include('partials.user-action-forms', ['user' => $dealer->user])
+                            @elseif ($dealer->email)
+                                <form method="post" action="{{ route('manager.network.dealer-access', $dealer) }}">@csrf
+                                    <button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Crea accesso e invia credenziali</button>
+                                </form>
+                            @else
+                                <p class="ef-muted">Senza accesso. Per crearlo inserisci prima l'email qui sopra e salva.</p>
+                            @endif
+                        </section>
                         </template>
-                        @include('partials.user-actions', ['user' => $dealer->user])
-                        @if (! $dealer->user && $dealer->email)
-                            <form method="post" action="{{ route('manager.network.dealer-access', $dealer) }}">@csrf
-                                <button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Crea accesso e invia credenziali</button>
-                            </form>
-                        @endif
-                    </div>
                 </td>
             </tr>
         @endforeach

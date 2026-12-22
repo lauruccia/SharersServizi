@@ -135,4 +135,22 @@ class ImpersonationTest extends TestCase
         $this->actingAs($this->admin)->get(route('manager.network', ['tab' => 'dealer', 'q' => 'Extra 07']))->assertOk()->assertSee('Extra 07')->assertDontSee('Extra 08');
         $this->actingAs($this->admin)->get('/manager/rete/inesistente')->assertNotFound();
     }
+
+    public function test_dealer_row_shows_names_and_keeps_the_controls_in_the_dialogs(): void
+    {
+        $dealer = Dealer::query()->firstWhere('business_name', 'Negozio Uno');
+        $agentName = $this->agentUser->name;
+
+        // Stesso agente per tutto: nessuna riga in più. I comandi restano nelle finestre.
+        $this->actingAs($this->admin)->get(route('manager.network', 'dealer'))->assertOk()
+            ->assertSee($agentName.'</button>', false)->assertDontSee('class="cr-sub">Altri prodotti', false)
+            ->assertSee('Gestisci</button>', false)
+            ->assertSee(route('manager.network.assign', $dealer), false)
+            ->assertSee(route('manager.network.password', $this->dealerUser), false)
+            ->assertSee(route('manager.network.toggle', $this->dealerUser), false);
+
+        $this->post(route('manager.network.assign', $dealer), ['agent_id' => '', 'products_agent' => 'none']);
+        $this->get(route('manager.network', 'dealer'))->assertOk()
+            ->assertSee('Assegna agente</button>', false)->assertSee('class="cr-sub">Altri prodotti: nessuno (Effepi)', false);
+    }
 }

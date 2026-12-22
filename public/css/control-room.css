@@ -389,23 +389,13 @@ a.cr-notice:hover,a.cr-notice:focus-visible{border-color:var(--cr-accent)}
   .cr-theme--public #contatti>.ef-wrap{padding:26px 20px;margin:0 15px;width:auto}
 }
 
-/* Pagina Rete (21/12/2026, richiesta di Laura): righe più basse. Area e ambassador su una riga ciascuno
-   (testo lungo tagliato con i puntini, nome intero al passaggio del mouse), agente e Salva affiancati. */
+/* Pagina Rete (21/12/2026, richiesta di Laura): righe più basse. */
 .cr-theme .ef-table--wrap{font-size:.86rem}
 .cr-theme .ef-table--wrap th,.cr-theme .ef-table--wrap td{padding:7px 12px;line-height:1.4;vertical-align:middle}
 .cr-theme .ef-table--wrap th{white-space:nowrap}
-.cr-theme .ef-table--wrap td.cr-col-name{min-width:0;max-width:230px}
-.cr-theme .ef-table--wrap td.cr-col-name .cr-clip{max-width:230px}
 .cr-theme .ef-table--wrap .cr-nowrap{white-space:nowrap}
-.cr-theme .ef-table--wrap .ef-col-area{min-width:0;max-width:190px}
-.cr-clip{display:block;max-width:190px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cr-theme .ef-table--wrap .ef-col-anag{white-space:nowrap}
-.cr-theme .ef-table--wrap .ef-col-anag .ef-link{margin-left:4px}
-.cr-theme .cr-assign{flex-wrap:nowrap;gap:6px}
-.cr-theme .cr-agent-select{width:150px;max-width:150px;min-width:0;padding:5px 8px;font-size:.84rem;border-bottom-width:1px}
 .cr-theme .ef-table--wrap .ef-btn--small{padding:5px 11px;font-size:.8rem}
 .cr-theme .ef-table--wrap .ef-badge{font-size:.72rem;padding:1px 8px}
-@media (min-width:1700px){.cr-theme .ef-table--wrap .ef-col-area{min-width:0}.cr-theme .ef-table--wrap .ef-col-anag{min-width:0}}
 .cr-theme .ef-area>.ef-wrap.ef-wrap--full{max-width:none}
 /* Accesso del dealer in una spunta (21/12/2026) */
 .cr-theme .ef-table--wrap .cr-col-dot{width:1%;text-align:center;white-space:nowrap}
@@ -566,7 +556,24 @@ a.cr-notice:hover,a.cr-notice:focus-visible{border-color:var(--cr-accent)}
 .ef-agent{margin:6px 0}
 .ef-agent__links{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px}
 .ef-agent__links a{padding:4px 0;overflow-wrap:anywhere}
-.cr-theme .cr-assign select{flex:none}
-.cr-theme .cr-assign{flex-wrap:wrap}
-.cr-theme .cr-assign .cr-agent-select{width:185px;max-width:185px}
 .ef-order-line--split{justify-content:space-between}
+
+/* Rete › Dealer (22/12/2026, richiesta di Laura): in riga solo le informazioni, al massimo su due livelli;
+   i comandi stanno nella finestra che si apre da «Gestisci» o dal nome dell'agente. */
+.cr-theme .cr-dealers{font-size:.9rem}
+.cr-theme .cr-dealers th,.cr-theme .cr-dealers td{padding:11px 14px}
+.cr-sub{display:block;margin-top:2px;color:var(--muted);font-size:.82rem;font-weight:400}
+.cr-theme .cr-dealers .cr-anag{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.cr-agent-btn{border:0;padding:0;background:none;color:var(--ink);font:inherit;text-align:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:#43d9f566;text-underline-offset:4px}
+.cr-agent-btn:hover,.cr-agent-btn:focus-visible{color:#43d9f5}
+.cr-manage{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+.cr-manage h4{margin:0 0 6px}
+@media (min-width:641px){.cr-theme .cr-dealers td:last-child{width:1%;text-align:right}}
+@media (max-width:640px){
+  .cr-theme .cr-dealers td{display:flex;justify-content:space-between;align-items:center;gap:14px;width:100%;max-width:none;padding:9px 0;text-align:right}
+  .cr-theme .cr-dealers td::before{flex:none;float:none;padding:0}
+  .cr-theme .cr-dealers td.cr-col-name{display:block;text-align:left}
+  .cr-theme .cr-dealers .cr-col-dot{width:100%}
+  .cr-theme .cr-dealers .cr-anag{justify-content:flex-end}
+  .cr-theme .cr-dealers .ef-td-actions .ef-btn{flex:1;padding:10px}
+}
