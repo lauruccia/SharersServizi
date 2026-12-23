@@ -158,3 +158,13 @@ servono solo per il confronto. Calcolo in `InviteReversals`:
 - contratto già annullato nel ReportDealer: se era in un invito inviato al dealer resta contato nel mese di stipula e si toglie con lo storno;
   se non era mai stato fatturato non c'è niente da togliere;
 - contratto non presente nel ReportDealer: nessun effetto, la pagina *Storni* lo segnala.
+
+## Storico e analisi del portafoglio (23/12/2026)
+
+- Lo storico (gennaio 2025 – ottobre 2026) viene dalle pagine HTML del cliente: per negozio e mese compenso a Effepi, compenso al negozio, pezzi di
+  SIM, luce, gas e fibra. I mesi dopo l'ultimo dello storico arrivano dal portale: compensi a Effepi dalle Fatture Optima, compensi ai negozi
+  dagli Inviti Optima ai dealer (se mancano, dal calcolo del portale), pezzi dal ReportDealer dopo l'ultimo invito.
+- Un mese coperto dallo storico non si somma mai a un invito caricato per lo stesso mese.
+- Stati: ultimi 3 mesi contro i 3 precedenti, oltre +30% «In crescita», oltre -30% «In calo», altrimenti «Stabile»; «Fermo» senza compensi
+  negli ultimi 3 mesi; «Nuovo» fino a 10 mesi dal codice. Le soglie sono le costanti di `PortfolioAnalysis`.
+- Sharers, file «Clienti che hanno aderito»: un sito già presente si aggiorna. File «Ordini prodotti dai siti»: i doppioni si saltano.

@@ -16,9 +16,11 @@ use App\Services\DateRange;
 use App\Services\FidelityReport;
 use App\Services\MasterEarnings;
 use App\Services\MasterRevenue;
+use App\Services\NetworkProductivity;
 use App\Services\OtherOperatorsReport;
 use App\Services\ProductionReport;
 use App\Services\SharersReport;
+use App\Services\SharersSitesReport;
 use App\Support\Region;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -56,7 +58,7 @@ class DashboardController extends Controller
         return array_diff_key(self::TABS, array_flip([...(array) config('effepi.hidden_dashboard_tabs', []), ...(array) config('effepi.hidden_services', [])]));
     }
 
-    public function index(Request $request, ProductionReport $report, MasterRevenue $revenue, OtherOperatorsReport $others, MasterEarnings $earnings)
+    public function index(Request $request, ProductionReport $report, MasterRevenue $revenue, OtherOperatorsReport $others, MasterEarnings $earnings, NetworkProductivity $network)
     {
         $tabs = self::tabs();
         $tab = array_key_exists($request->query('scheda'), $tabs) ? $request->query('scheda') : 'optima';
@@ -71,7 +73,7 @@ class DashboardController extends Controller
             return view('manager.dashboard', $common + ['promos' => Promo::query()->active()->orderBy('ends_at')->get()]);
         }
         if ($tab === 'sharers') {
-            return view('manager.dashboard', $common + $this->sharers($request));
+            return view('manager.dashboard', $common + $this->sharers($request) + (new SharersSitesReport)->build(now()));
         }
         if ($tab === 'fidelity') {
             return view('manager.dashboard', $common + $this->fidelity($request));
@@ -86,7 +88,7 @@ class DashboardController extends Controller
 
         $orders = Order::query()->notCancelled()->whereBetween('order_date', [$range->from->toDateString(), $range->to->toDateString()]);
 
-        return view('manager.dashboard', $common + $this->master($request, $report, $revenue, $earnings) + [
+        return view('manager.dashboard', $common + $this->master($request, $report, $revenue, $earnings, $network) + [
             'range' => $range,
             'totals' => $report->totals($lines),
             'filters' => $filters,
@@ -172,7 +174,7 @@ class DashboardController extends Controller
     }
 
     /** Fatturato del Master, target del mese e stima di fine mese. */
-    private function master(Request $request, ProductionReport $report, MasterRevenue $revenue, MasterEarnings $earnings): array
+    private function master(Request $request, ProductionReport $report, MasterRevenue $revenue, MasterEarnings $earnings, NetworkProductivity $network): array
     {
         $now = now();
         $month = new DateRange('month', $now->copy()->startOfMonth(), $now->copy()->endOfMonth()->startOfDay(), ['month' => $now->format('Y-m')]);
@@ -185,7 +187,15 @@ class DashboardController extends Controller
             $targetValues[$m] = $target?->$m;
         }
 
+        $view = array_key_exists((string) $request->query('rete'), NetworkProductivity::VIEWS) ? $request->query('rete') : 'capoarea';
+        $productivity = $network->build($request->user(), $view, $lines, $now);
+        $page = LengthAwarePaginator::resolveCurrentPage();
+
         return [
+            'networkView' => $view,
+            'productivity' => $productivity,
+            'networkRows' => (new LengthAwarePaginator($productivity['rows']->forPage($page, 20), $productivity['rows']->count(), 20, $page,
+                ['path' => $request->url(), 'query' => $request->query()]))->fragment('produttivita'),
             'ytd' => $revenue->yearToDate($now),
             'masterDone' => $done,
             'masterTarget' => $targetValues,

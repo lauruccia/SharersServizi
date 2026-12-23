@@ -8,6 +8,8 @@ use App\Models\FidelityCard;
 use App\Models\FidelityMovement;
 use App\Models\Setting;
 use App\Models\SharersPurchase;
+use App\Models\SharersSite;
+use App\Models\SharersSiteOrder;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -28,6 +30,18 @@ class DataFileImporter
             'amount' => ['Importo', true],
             'shipping' => ['Spese di trasporto comprese nell\'importo (si tolgono)', false],
             'reference' => ['Numero ordine o fattura', false],
+        ]],
+        'sharers-siti' => ['area' => 'sharers', 'title' => 'Clienti che hanno aderito, con il loro sito', 'fields' => [
+            'customer' => ['Cliente', true],
+            'site' => ['Sito', true],
+            'date' => ['Data di adesione', false],
+            'subscribers' => ['Iscritti al sito', false],
+        ]],
+        'sharers-ordini-siti' => ['area' => 'sharers', 'title' => 'Ordini prodotti dai siti', 'fields' => [
+            'site' => ['Sito', true],
+            'date' => ['Data dell\'ordine', true],
+            'amount' => ['Importo', true],
+            'reference' => ['Numero ordine', false],
         ]],
         'fidelity-carte' => ['area' => 'fidelity', 'title' => 'Fidelity Card vendute', 'fields' => [
             'dealer' => ['Negozio', true],
@@ -78,6 +92,8 @@ class DataFileImporter
             $import = DataImport::query()->create(['kind' => $kind, 'filename' => Str::limit($filename, 250, ''), 'user_id' => $user->id]);
             $result = match ($kind) {
                 'sharers' => $this->sharers($import, $lines, $vatIncluded),
+                'sharers-siti' => $this->sites($import, $lines),
+                'sharers-ordini-siti' => $this->siteOrders($import, $lines),
                 'fidelity-carte' => $this->cards($import, $lines),
                 'fidelity-movimenti' => $this->movements($import, $lines),
             } + ['updated' => 0, 'unmatched' => 0, 'unknown_cards' => 0];
@@ -132,6 +148,60 @@ class DataFileImporter
         }
 
         return ['rows' => count($rows), 'skipped' => $skipped, 'unmatched' => collect($rows)->whereNull('dealer_id')->pluck('dealer_name')->unique()->count()];
+    }
+
+    /** Un sito già presente si aggiorna con i dati nuovi del file (cliente, adesione, iscritti). */
+    private function sites(DataImport $import, array $lines): array
+    {
+        $dealers = $this->dealers();
+        $sites = SharersSite::query()->get()->keyBy('site');
+        $rows = $updated = $skipped = 0;
+        foreach ($lines as $line) {
+            $site = SharersSite::normalize($line['site']);
+            $name = Str::limit(trim((string) $line['customer']), 190, '');
+            if ($site === '' || $name === '') {
+                continue;
+            }
+            $data = array_filter([
+                'customer_name' => $name,
+                'dealer_id' => ($dealers[OperatorContractImporter::key($name)] ?? null)?->id,
+                'joined_at' => ReportDealerReader::parseDate($line['date'])?->toDateString(),
+                'subscribers' => trim((string) $line['subscribers']) === '' ? null : max(0, self::points($line['subscribers'])),
+            ], fn ($v) => $v !== null);
+            if ($existing = $sites->get($site)) {
+                $changed = $existing->fill($data)->isDirty();
+                $existing->save();
+                $changed ? $updated++ : $skipped++;
+
+                continue;
+            }
+            $sites->put($site, SharersSite::query()->create($data + ['site' => $site, 'data_import_id' => $import->id]));
+            $rows++;
+        }
+
+        return ['rows' => $rows, 'updated' => $updated, 'skipped' => $skipped];
+    }
+
+    private function siteOrders(DataImport $import, array $lines): array
+    {
+        $rows = [];
+        foreach ($lines as $line) {
+            $site = SharersSite::normalize($line['site']);
+            $date = ReportDealerReader::parseDate($line['date']);
+            if ($site === '' || ! $date || trim((string) $line['amount']) === '') {
+                continue;
+            }
+            $rows[] = ['data_import_id' => $import->id, 'site' => $site, 'ordered_at' => $date->toDateString(), 'number' => Str::limit(self::text($line['reference']), 80, '') ?: null,
+                'amount_cents' => MasterInvoiceImporter::cents($line['amount']), 'created_at' => now(), 'updated_at' => now()];
+        }
+        $sign = fn ($r) => $r['site'].'|'.($r['number'] !== null ? 'n'.mb_strtolower($r['number']) : substr((string) $r['ordered_at'], 0, 10).'|'.$r['amount_cents']);
+        $existing = DB::table('sharers_site_orders')->get(['site', 'ordered_at', 'number', 'amount_cents'])->countBy(fn ($r) => $sign((array) $r))->all();
+        [$rows, $skipped] = $this->fresh($rows, $existing, $sign);
+        foreach (array_chunk($rows, 500) as $chunk) {
+            SharersSiteOrder::query()->insert($chunk);
+        }
+
+        return ['rows' => count($rows), 'skipped' => $skipped];
     }
 
     /** Una carta già presente si aggiorna con i dati nuovi del file (cliente, negozio, tipo, stato). */

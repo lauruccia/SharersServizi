@@ -69,6 +69,7 @@
 @endif
 
 @if ($area === 'sharers')
+@include('manager.partials.data-sharers-sites')
 @php
     $resellers = $dealers->filter(fn ($d) => $d->sharers_since);
 @endphp

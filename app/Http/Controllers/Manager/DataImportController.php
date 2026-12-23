@@ -9,11 +9,15 @@ use App\Models\Dealer;
 use App\Models\FidelityCard;
 use App\Models\FidelityMovement;
 use App\Models\SharersPurchase;
+use App\Models\SharersSite;
+use App\Models\SharersSiteOrder;
 use App\Services\DataFileImporter;
 use App\Services\MasterInvoiceImporter;
+use App\Services\SharersSitesReport;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -107,7 +111,7 @@ class DataImportController extends Controller implements HasMiddleware
 
         return redirect()->route('manager.data', DataFileImporter::KINDS[$kind]['area'])->with('status', implode(' ', array_filter([
             'Righe importate: '.$res['rows'].'.',
-            $res['updated'] ? 'Carte aggiornate: '.$res['updated'].'.' : null,
+            $res['updated'] ? ($kind === 'sharers-siti' ? 'Siti aggiornati: ' : 'Carte aggiornate: ').$res['updated'].'.' : null,
             $res['skipped'] ? 'Già presenti e saltate: '.$res['skipped'].'.' : null,
             $res['unmatched'] ? 'Negozi da abbinare a un dealer: '.$res['unmatched'].' (li trovi qui sotto).' : null,
             $res['unknown_cards'] ? 'Carte non trovate nel portale: '.$res['unknown_cards'].'. Carica prima il file delle carte e poi ricarica questo.' : null,
@@ -187,6 +191,72 @@ class DataImportController extends Controller implements HasMiddleware
         ActivityLog::record('sharers.reseller', $dealer, ['since' => $data['sharers_since'] ?? null]);
 
         return back()->with('status', $dealer->business_name.($dealer->sharers_since ? ' abilitato su Sharers.' : ' tolto dai rivenditori Sharers.'));
+    }
+
+    // --- Siti Sharers a mano (disegno del cliente, 23/12/2026) --------------
+
+    public function sharersTarget(Request $request)
+    {
+        $data = $request->validate([
+            'month' => ['required', 'date_format:Y-m'],
+            'target_amount' => ['nullable', 'regex:/^[\d.,]{1,14}$/'],
+            'signups' => ['nullable', 'integer', 'min:0', 'max:1000000'],
+        ], ['target_amount.regex' => 'Scrivi l\'importo come 1.234,50.']);
+        $month = Carbon::createFromFormat('!Y-m', $data['month']);
+        $cents = isset($data['target_amount']) ? MasterInvoiceImporter::cents($data['target_amount']) : null;
+        SharersSitesReport::saveTarget($month, $cents ?: null, isset($data['signups']) ? ((int) $data['signups'] ?: null) : null);
+        ActivityLog::record('sharers.target_updated', null, ['month' => $data['month'], 'cents' => $cents, 'signups' => $data['signups'] ?? null]);
+
+        return back()->with('status', 'Target Sharers di '.$month->translatedFormat('F Y').' salvato.');
+    }
+
+    public function storeSite(Request $request)
+    {
+        $data = $request->validate([
+            'customer_name' => ['required', 'string', 'max:190'],
+            'joined_at' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'site' => ['required', 'string', 'max:190', 'regex:#^(https?://)?[\w\-]+(\.[\w\-]+)+(/[^\s"<>]*)?$#i'],
+            'subscribers' => ['required', 'integer', 'min:0', 'max:100000000'],
+        ], ['site.regex' => 'Scrivi l\'indirizzo del sito, per esempio negozio.sharers.it.']);
+        $site = SharersSite::query()->updateOrCreate(['site' => SharersSite::normalize($data['site'])], array_diff_key($data, ['site' => 1]));
+        ActivityLog::record('sharers.site_saved', $site, ['site' => $site->site]);
+
+        return back()->with('status', 'Sito '.$site->site.' salvato.');
+    }
+
+    public function destroySite(SharersSite $site)
+    {
+        ActivityLog::record('sharers.site_deleted', $site, ['site' => $site->site, 'customer' => $site->customer_name]);
+        $site->delete();
+
+        return back()->with('status', 'Sito eliminato.');
+    }
+
+    public function storeSiteOrder(Request $request)
+    {
+        $data = $request->validate([
+            'order_site' => ['required', 'string', 'max:190'],
+            'ordered_at' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'number' => ['nullable', 'string', 'max:80'],
+            'order_amount' => ['required', 'regex:/^-?[\d.,]{1,14}$/'],
+        ], ['order_amount.regex' => 'Scrivi l\'importo come 1.234,50.']);
+        $site = SharersSite::normalize($data['order_site']);
+        if (! empty($data['number']) && SharersSiteOrder::query()->where('site', $site)->where('number', $data['number'])->exists()) {
+            return back()->withInput()->withErrors(['number' => 'L\'ordine '.$data['number'].' di '.$site.' è già registrato.']);
+        }
+        $order = SharersSiteOrder::query()->create(['site' => $site, 'ordered_at' => $data['ordered_at'], 'number' => $data['number'] ?? null,
+            'amount_cents' => MasterInvoiceImporter::cents($data['order_amount'])]);
+        ActivityLog::record('sharers.site_order_added', $order);
+
+        return back()->with('status', 'Ordine di '.$site.' registrato.');
+    }
+
+    public function destroySiteOrder(SharersSiteOrder $order)
+    {
+        ActivityLog::record('sharers.site_order_deleted', $order, ['site' => $order->site, 'cents' => $order->amount_cents]);
+        $order->delete();
+
+        return back()->with('status', 'Ordine eliminato.');
     }
 
     // --- Fidelity Card a mano ----------------------------------------------

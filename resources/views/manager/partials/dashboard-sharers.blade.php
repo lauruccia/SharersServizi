@@ -41,3 +41,5 @@
     @endforeach
     </tbody></table></div>
 @endif
+
+@include('manager.partials.dashboard-sharers-sites')

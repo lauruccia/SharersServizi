@@ -174,6 +174,17 @@ Fatto e coperto da test (66 test):
   agenti e capoarea (`billing_invite_sends.agent_id` / `area_head_id`, *Produzione → Inviti a fatturare*, schede).
   SQL per cPanel (prima dei file): `database/sql/2026_12_22_inviti_agenti_capoarea.sql`.
 
+- **dashboard del cliente nel portale** (23/12, dagli HTML e dai disegni della cartella Drive; Fidelity Card esclusa):
+  - *Produzione → Analisi portafoglio* (`/manager/analisi`, solo back office) e *Analisi punto vendita* (`/analisi-punto-vendita`, back office,
+    capoarea e agenti con `visibleTo`; agenti e capoarea non ricevono mai importi di Effepi né note interne). Calcoli in `PortfolioAnalysis`
+    (stati e azioni proposte), grafici in `public/js/analisi-*.js`;
+  - storico prima del portale in `history_shops`, `history_months`, `history_totals`: `PortfolioHistory` lo unisce ai dati del portale
+    (i mesi coperti dallo storico non si sommano agli inviti caricati). Abbinamento negozio → dealer per nome o a mano (`/manager/analisi/negozi`);
+  - **i dati storici del cliente non vanno mai nel repository** (è pubblico): si caricano con un file SQL a parte;
+  - Panoramica Optima: «Produttività della rete» per capoarea, agenti o dealer (`NetworkProductivity`); Panoramica Sharers: target del mese
+    (`settings.sharers_targets`), siti dei clienti e ordini dai siti (`SharersSitesReport`), da file o a mano in *Dati Sharers*.
+  SQL per cPanel (prima dei file): `database/sql/2026_12_23_storico_e_siti_sharers.sql`. Dettagli in `docs/05`.
+
 Non ancora fatto: collegamento automatico con sharers.it (iscritti e acquisti si caricano da file),
 supplemento SIM Optima oltre le 40 nel piano compensi.
 Dove mancano i dati le aree mostrano "—".

@@ -94,6 +94,8 @@
     </section>
 </div>
 
+@include('manager.partials.dashboard-productivity')
+
 <div class="ef-dash__head">
     <h2 class="ef-dash__title">Il periodo: {{ mb_strtolower($range->label()) }}</h2>
     @include('partials.date-filter', ['range' => $range, 'action' => route('manager.dashboard'), 'bare' => true, 'extra' => array_filter($filters, fn ($v) => $v !== null)])
@@ -140,7 +142,7 @@
     </a>
 </div>
 
-<h2 class="ef-dash__title">Produttività della rete</h2>
+<h2 class="ef-dash__title">La rete nel periodo</h2>
 <div class="ef-cols2 ef-block">
     <div class="ef-card">
         <h3><a class="ef-link" href="{{ route('production.index', $q + ['group' => 'agent']) }}">Agenti →</a></h3>

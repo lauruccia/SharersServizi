@@ -24,6 +24,8 @@
         ['Produzione', [
             ['Produzione', 'production.index', 'production.*'],
             ['Guadagni del Master', 'manager.master-earnings', 'manager.master-*'],
+            ['Analisi portafoglio', 'manager.analysis', 'manager.analysis*'],
+            ['Analisi punto vendita', 'shop-analysis', 'shop-analysis'],
             ['Avanzamento scaglioni', 'progress.index', 'progress.*'],
             ['Import ReportDealer', 'manager.production.import', 'manager.production.*'],
             ['Fatture Optima', 'manager.invoices', 'manager.invoices*'],
