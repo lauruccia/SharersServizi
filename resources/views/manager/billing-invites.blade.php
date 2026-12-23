@@ -6,14 +6,14 @@
     $eur = fn (int $c) => \App\Services\ProductionReport::eur($c);
     $regimes = \App\Services\BillingCalculator::REGIMES;
     $k = $kinds[$kind];
-    $toSend = collect($rows)->filter(fn ($r) => $r['billing']['taxable'] > 0 && (! $r['sent'] || $r['changed']));
+    $toSend = collect($rows)->filter(fn ($r) => $r['sent'] ? $r['changed'] : $r['billing']['taxable'] > 0);
 @endphp
 @section('content')
 <h1>Inviti a fatturare {{ $k['to'] }}</h1>
 <nav class="ef-tabs" aria-label="A chi">
     @foreach ($kinds as $key => $info)<a class="ef-tab" href="{{ route('manager.billing-invites', ['mese' => $month->format('Y-m')] + ($key === 'dealer' ? [] : ['a' => $key])) }}" @if ($kind === $key) aria-current="page" @endif>{{ $info['label'] }}</a>@endforeach
 </nav>
-<p class="ef-muted">Scegli il mese, controlla gli importi (apri l'anteprima del documento) e clicca <strong>Invia</strong>. Chi lo riceve trova l'invito nella sua area riservata e per email; poi con il pulsante <strong>WhatsApp</strong> si apre WhatsApp con il messaggio già scritto e il link all'invito. IVA e ritenuta seguono il regime fiscale dell'anagrafica. Gli storni dell'invito Optima di Effepi sono già tolti. Reinviare lo stesso mese sostituisce l'invito precedente.</p>
+<p class="ef-muted">Scegli il mese, controlla gli importi (apri l'anteprima del documento) e clicca <strong>Invia</strong>. Chi lo riceve trova l'invito nella sua area riservata e per email; poi con il pulsante <strong>WhatsApp</strong> si apre WhatsApp con il messaggio già scritto e il link all'invito. IVA e ritenuta seguono il regime fiscale dell'anagrafica. Gli storni dell'invito Optima di Effepi sono già tolti; se superano i compensi del mese, la differenza passa al mese dopo. Reinviare lo stesso mese sostituisce l'invito precedente.</p>
 
 @if (session('problems'))
     <div class="ef-alert ef-alert--warn">Da sistemare: {{ implode(' · ', session('problems')) }}.</div>
@@ -55,7 +55,7 @@
                 <td data-label="Invia"><input class="ef-pick" type="checkbox" form="ef-send" name="{{ $k['field'] }}[]" value="{{ $d->id }}" aria-label="Invia a {{ $r['name'] }}" @checked($toSend->contains(fn ($x) => $x['party']->id === $d->id))></td>
                 <td data-label="Dealer"><strong>{{ $r['name'] }}</strong>@if ($r['sub'])<br><span class="ef-muted">{{ $r['sub'] }}</span>@endif</td>
                 <td data-label="Regime">@if ($r['regime']){{ $regimes[$r['regime']] ?? $r['regime'] }}@else<span class="ef-badge ef-badge--warn">da indicare in anagrafica</span><br><span class="ef-muted">calcolato come ordinario</span>@endif</td>
-                <td data-label="Imponibile">{{ $eur($r['billing']['taxable']) }}</td>
+                <td data-label="Imponibile">{{ $eur($r['billing']['taxable']) }}@if ($r['deferred'])<br><span class="ef-muted">{{ $eur($r['deferred']) }} di storni al mese dopo</span>@endif</td>
                 <td data-label="Netto"><strong>{{ $eur($r['billing']['net']) }}</strong></td>
                 <td data-label="Contatti">
                     @if ($r['email'])<span class="ef-muted">{{ $r['email'] }}</span>@else<span class="ef-badge ef-badge--warn">manca l'email</span>@endif<br>
@@ -63,7 +63,7 @@
                 </td>
                 <td data-label="Stato">
                     @if (! $s)
-                        <span class="ef-badge">da inviare</span>
+                        <span class="ef-badge">{{ $r['billing']['taxable'] > 0 ? 'da inviare' : 'niente da fatturare' }}</span>
                     @else
                         <span class="ef-badge ef-badge--ok">inviato il {{ $s->sent_at->format('d/m H:i') }}</span>@if ($s->version > 1) <span class="ef-muted">({{ $s->version }}° invio)</span>@endif
                         @if ($r['changed'])<br><span class="ef-badge ef-badge--warn">importi cambiati: reinvia</span>@endif

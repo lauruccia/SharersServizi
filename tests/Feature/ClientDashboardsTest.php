@@ -127,7 +127,14 @@ class ClientDashboardsTest extends TestCase
         $this->actingAs($this->agent->user)->get('/analisi-punto-vendita')->assertOk()->assertSee('ALFA TELEFONI')->assertDontSee('BETA')->assertDontSee('NOTA RISERVATA');
         $other = Agent::query()->create(['user_id' => User::factory()->create(['role' => 'agent'])->id]);
         $this->actingAs($other->user)->get('/analisi-punto-vendita')->assertOk()->assertDontSee('ALFA');
-        $this->actingAs(User::factory()->create(['role' => 'dealer']))->get('/analisi-punto-vendita')->assertForbidden();
+        // Il dealer vede solo il suo negozio (deciso da Laura il 23/12/2026), senza importi di Effepi né confronti con altri negozi.
+        $owner = User::factory()->create(['role' => 'dealer']);
+        $this->actingAs($owner)->get('/analisi-punto-vendita')->assertOk()->assertDontSee('ALFA')->assertDontSee('BETA');
+        $this->dealer->update(['user_id' => $owner->id]);
+        $this->actingAs($owner->fresh())->get('/analisi-punto-vendita')->assertOk()->assertSee('ALFA TELEFONI')->assertDontSee('BETA')->assertDontSee('NOTA RISERVATA')
+            ->assertSee('"owner":true', false)->assertSee('Analisi del negozio');
+        $this->get('/manager/analisi')->assertForbidden();
+        $this->assertCount(1, app(PortfolioAnalysis::class)->shops($owner->fresh())['shops']);
     }
 
     public function test_pages_work_without_history(): void

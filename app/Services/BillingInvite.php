@@ -17,24 +17,29 @@ use Illuminate\Support\Carbon;
  */
 class BillingInvite
 {
-    public function __construct(private readonly AgentEarnings $earnings, private readonly AreaHeadEarnings $headEarnings, private readonly ProductionReport $report, private readonly OperatorCompensation $operators) {}
+    public function __construct(private readonly AgentEarnings $earnings, private readonly AreaHeadEarnings $headEarnings, private readonly ProductionReport $report, private readonly OperatorCompensation $operators, private readonly InviteReversals $reversals) {}
+
+    /** Resoconti di produzione già calcolati, per utente e mese: la pagina degli inviti chiede lo stesso mese per ogni dealer. */
+    private array $reports = [];
 
     /**
      * @return array{lines: array<int, array{label: string, detail: ?string, cents: int}>, regime: ?string, billing: array}
      */
     public function forAgent(Agent $agent, Carbon $month): array
     {
-        return $this->forNetwork($this->earnings->month($agent, $month->copy()->startOfMonth()), $agent->billing_regime);
+        return $this->finish(fn (Carbon $m) => $this->networkLines($this->earnings->month($agent, $m)), $month, $agent->billing_regime,
+            $agent->user ? Dealer::query()->visibleTo($agent->user)->select('id') : []);
     }
 
     /** Compensi del capoarea nel mese (piano compensi capoarea) con il suo regime fiscale. */
     public function forAreaHead(AreaHead $head, Carbon $month): array
     {
-        return $this->forNetwork($this->headEarnings->month($head, $month->copy()->startOfMonth()), $head->billing_regime);
+        return $this->finish(fn (Carbon $m) => $this->networkLines($this->headEarnings->month($head, $m)), $month, $head->billing_regime,
+            $head->user ? Dealer::query()->visibleTo($head->user)->select('id') : []);
     }
 
     /** Righe dell'invito dal resoconto del mese di un agente o di un capoarea (NetworkEarnings::month). */
-    private function forNetwork(array $res, ?string $regime): array
+    private function networkLines(array $res): array
     {
         $labels = PayPlanItem::AGENT_METRICS;
         $lines = [['label' => 'Fisso mensile', 'detail' => null, 'cents' => $res['fixed']]];
@@ -60,7 +65,7 @@ class BillingInvite
             $lines[] = self::reversalLine($res['reversal_count'], $res['reversal']);
         }
 
-        return $this->finish($lines, $regime);
+        return $lines;
     }
 
     /**
@@ -70,8 +75,24 @@ class BillingInvite
     public function forDealer(Dealer $dealer, Carbon $month, User $viewer): array
     {
         $from = $month->copy()->startOfMonth();
-        $range = new DateRange('month', $from, $from->copy()->endOfMonth()->startOfDay(), ['month' => $from->format('Y-m')]);
-        $line = $this->report->build($viewer, $range)->firstWhere(fn ($l) => $l['dealer']->id === $dealer->id);
+
+        return $this->finish(fn (Carbon $m) => $this->dealerLines($dealer, $m, $viewer), $from, $dealer->billing_regime, [$dealer->id])
+            + ['contracts' => $this->contracts($dealer, $from, $this->production($dealer, $from, $viewer))];
+    }
+
+    /** Conteggi e compensi Optima del dealer nel mese (riga di ProductionReport), null se non ha movimenti. */
+    private function production(Dealer $dealer, Carbon $from, User $viewer): ?array
+    {
+        $range = new DateRange('month', $from->copy(), $from->copy()->endOfMonth()->startOfDay(), ['month' => $from->format('Y-m')]);
+        $this->reports[$viewer->id.'|'.$from->format('Y-m')] ??= $this->report->build($viewer, $range)->keyBy(fn ($l) => $l['dealer']->id);
+
+        return $this->reports[$viewer->id.'|'.$from->format('Y-m')]->get($dealer->id);
+    }
+
+    /** Voci dell'invito del dealer nel mese. */
+    private function dealerLines(Dealer $dealer, Carbon $from, User $viewer): array
+    {
+        $line = $this->production($dealer, $from, $viewer);
         $m = $line['metrics'] ?? [];
         $e = $line['earnings'] ?? array_fill_keys(EarningsCalculator::EARNINGS, 0);
         $lines = [
@@ -97,7 +118,7 @@ class BillingInvite
                 'detail' => $l['qty'].' × '.number_format($l['unit'], 2, ',', '.').' €', 'cents' => $l['cents']];
         }
 
-        return $this->finish($lines, $dealer->billing_regime) + ['contracts' => $this->contracts($dealer, $from, $line)];
+        return $lines;
     }
 
     /**
@@ -151,7 +172,7 @@ class BillingInvite
 
     private static function reversalLine(int $count, int $cents): array
     {
-        return ['label' => 'Storni', 'detail' => $count.($count === 1 ? ' contratto stornato' : ' contratti stornati').' da Optima', 'cents' => $cents];
+        return ['label' => 'Storni', 'detail' => $count.($count === 1 ? ' contratto stornato' : ' contratti stornati').' da Optima', 'cents' => $cents, 'reversal' => true];
     }
 
     /**
@@ -173,12 +194,53 @@ class BillingInvite
         ];
     }
 
-    private function finish(array $lines, ?string $regime): array
+    /**
+     * Aggiunge il riporto degli storni e calcola imponibile, IVA e netto. Se gli storni superano i compensi del mese l'invito resta a zero
+     * e la differenza passa al mese dopo (deciso da Laura il 23/12/2026), finché non è recuperata.
+     *
+     * @param  callable(Carbon): array  $linesOf  voci del mese dato, senza riporti
+     * @param  mixed  $dealerIds  dealer i cui storni pesano su chi fattura
+     */
+    private function finish(callable $linesOf, Carbon $month, ?string $regime, mixed $dealerIds): array
     {
+        $month = $month->copy()->startOfMonth();
+        $lines = $linesOf($month->copy());
+        $carried = $this->carried($linesOf, $month, $dealerIds);
+        $deferred = self::excess($lines, $carried);
+        if ($carried) {
+            $lines[] = ['label' => 'Storni riportati', 'detail' => 'non recuperati nei mesi precedenti', 'cents' => $carried];
+        }
+        if ($deferred) {
+            $lines[] = ['label' => 'Storni rinviati', 'detail' => 'superano i compensi: si tolgono dal mese dopo', 'cents' => -$deferred];
+        }
         $taxable = array_sum(array_column($lines, 'cents'));
 
-        return ['lines' => $lines, 'regime' => $regime, 'billing' => BillingCalculator::invoice($taxable, $regime),
+        return ['lines' => $lines, 'regime' => $regime, 'deferred' => $deferred, 'billing' => BillingCalculator::invoice($taxable, $regime),
             'notes' => BillingCalculator::invoiceNotes($regime, $taxable)];
+    }
+
+    /** Storni dei mesi precedenti ancora da recuperare all'inizio del mese (zero o negativo). */
+    private function carried(callable $linesOf, Carbon $month, mixed $dealerIds): int
+    {
+        $months = $this->reversals->monthsBefore($month, $dealerIds);
+        $carried = 0;
+        for ($m = $months ? Carbon::parse($months[0].'-01') : $month->copy(); $m->lt($month); $m->addMonth()) {
+            // Senza storni nuovi né riporti il mese non lascia niente: non serve calcolarlo.
+            if ($carried || in_array($m->format('Y-m'), $months, true)) {
+                $carried = self::excess($linesOf($m->copy()), $carried);
+            }
+        }
+
+        return $carried;
+    }
+
+    /** Parte degli storni (del mese e riportati) che i compensi del mese non coprono. Una rettifica negativa da sola non si riporta. */
+    private static function excess(array $lines, int $carried): int
+    {
+        $total = array_sum(array_column($lines, 'cents')) + $carried;
+        $reversals = array_sum(array_column(array_filter($lines, fn ($l) => $l['reversal'] ?? false), 'cents')) + $carried;
+
+        return min(0, max($total, $reversals));
     }
 
     /**

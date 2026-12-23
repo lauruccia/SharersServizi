@@ -48,7 +48,7 @@ class BillingInviteSendController extends Controller
                 'capoarea' => $invites->forAreaHead($party, $month),
             };
             $s = BillingInviteSend::query()->where(BillingInviteSend::keyFor($party), $party->id)->whereDate('month', $month->toDateString())->first();
-            if ($kind !== 'dealer' && ! $s && $doc['billing']['taxable'] === 0) {
+            if ($kind !== 'dealer' && ! $s && $doc['billing']['taxable'] === 0 && ! $doc['deferred']) {
                 continue; // nessun compenso nel mese
             }
             $rows[] = [
@@ -57,6 +57,7 @@ class BillingInviteSendController extends Controller
                 'sub' => $kind === 'capoarea' ? null : ($kind === 'dealer' ? $party->agent?->user?->name : $party->areaHead?->user?->name),
                 'billing' => $doc['billing'],
                 'regime' => $doc['regime'],
+                'deferred' => $doc['deferred'], // storni che passano al mese dopo
                 'email' => BillingInviteSend::emailFor($party),
                 'whatsapp' => BillingInviteSend::whatsappNumber($party),
                 'sent' => $s,

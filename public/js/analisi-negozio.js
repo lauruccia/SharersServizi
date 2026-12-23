@@ -27,7 +27,7 @@ const sget = k => {try{return store?store.getItem(k):null}catch(e){return null}}
 const sset = (k,v) => {try{store&&store.setItem(k,v)}catch(e){}};
 
 // stato
-const S = {excl:new Set(), agent:'Tutti', shop: sget('pv_shop') || null, reg:'Tutte', q:'', preset:'all', from:0, to:N-1, cmp:'prev', cf:0, ct:0, line:'S', locked:false, pin:null, unlocking:false, lockErr:''};
+const S = {excl:new Set(), agent:'Tutti', shop: sget('pv_shop') || null, reg:'Tutte', q:'', preset:'all', from:0, to:N-1, cmp:'prev', cf:0, ct:0, line:'S', locked:!!D.owner, pin:null, unlocking:false, lockErr:''};
 const W_EN=5, W_FI=3, W_SIM=1;
 const byName = Object.fromEntries(D.shops.map(s=>[s.n,s]));
 if(!byName[S.shop]) S.shop = D.shops[0].n;
@@ -108,6 +108,7 @@ const nice = s => s===s.toUpperCase()? s.toLowerCase().replace(/(^|[\s.&'(-])([a
 // ---------- blocco negozio
 function renderLock(){
   const a=$('lockArea');
+  if(D.owner){ a.innerHTML=''; return; } // il dealer vede sempre e solo il suo negozio
   if(!S.locked && !S.unlocking && S.pin===null && S._setting){
     a.innerHTML = `<form class="pinbox" id="setPin"><span>Codice per sbloccare</span><input id="pin1" type="password" inputmode="numeric" autocomplete="off" placeholder="es. 1234" aria-label="Codice per sbloccare"><button class="btn pri" type="submit">Blocca su questo negozio</button><button class="btn" type="button" id="cancelPin">Annulla</button>${S.lockErr?`<span class="err">${S.lockErr}</span>`:''}</form>`;
     $('pin1').focus();
@@ -473,7 +474,7 @@ function simCalc(){
   // posizione tra i negozi del filtro (media mensile punti del periodo)
   const others=D.shops.filter(x=>inPool(x)&&x.n!==sh.n).map(x=>{let p=0;for(let i=f;i<=t;i++)p+=((x.L[i]||0)+(x.G[i]||0))*5+(x.A[i]||0)*3+(x.S[i]||0);return p/pm});
   const posNow=1+others.filter(v=>v>avgPts).length, posSim=1+others.filter(v=>v>pts).length, tot=others.length+1;
-  $('simPtsD').innerHTML = `${vr(pts,avgPts)} sulla media mensile (${af1(avgPts)}) · posizione ${posSim}° su ${tot}`+(posSim!==posNow?` (oggi ${posNow}°)`:'')+(scopeTxt()?` · ${scopeTxt()}`:'');
+  $('simPtsD').innerHTML = `${vr(pts,avgPts)} sulla media mensile (${af1(avgPts)})`+(others.length&&!S.locked?` · posizione ${posSim}° su ${tot}`:'')+(others.length&&!S.locked&&posSim!==posNow?` (oggi ${posNow}°)`:'')+(scopeTxt()?` · ${scopeTxt()}`:'');
   const rows=[
     ['Compensi Optima',opt,avgC,v=>eur(v)],
     ['SIM (nuove + MNP)',sim.SIM,avg('S'),af1],

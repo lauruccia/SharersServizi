@@ -6,6 +6,7 @@ use App\Mail\BillingInviteMail;
 use App\Models\Agent;
 use App\Models\AreaHead;
 use App\Models\BillingInviteSend;
+use App\Models\CommissionAdjustment;
 use App\Models\Dealer;
 use App\Models\MasterInvoiceImport;
 use App\Models\ProductionRow;
@@ -151,6 +152,39 @@ class ReversalCompensationTest extends TestCase
         // «Non conta» scelto a mano dall'admin vince sempre.
         $this->row('LUCE1')->update(['force_count' => false]);
         $this->assertNull($this->line('2027-03'));
+    }
+
+    public function test_gli_storni_che_superano_i_compensi_passano_al_mese_dopo(): void
+    {
+        $pay = $this->line('2027-02')['months']['2027-02']['by_row'];
+        $owed = -array_sum(array_map(fn ($c) => $pay[$this->row($c)->id], ['LUCE1', 'LUCE2']));
+        $doc = fn (string $m) => app(BillingInvite::class)->document($this->dealer, Carbon::parse($m.'-01'), $this->admin);
+        $cents = fn (array $d, string $label) => collect($d['lines'])->firstWhere('label', $label)['cents'] ?? null;
+        $feb = $doc('2027-02')['billing']['taxable'];
+        $this->invite('2027-03', [['LUCE1', 0], ['LUCE2', 0]]);
+
+        // Marzo: nessun compenso, invito a zero e tutto rinviato; febbraio non cambia.
+        $this->assertSame([0, $owed, -$owed], [$doc('2027-03')['billing']['taxable'], $doc('2027-03')['deferred'], $cents($doc('2027-03'), 'Storni rinviati')]);
+        $this->assertSame([$feb, 0], [$doc('2027-02')['billing']['taxable'], $doc('2027-02')['deferred']]);
+
+        // Aprile: 10 € di compensi, il resto passa ancora avanti. Maggio copre tutto, giugno è pulito.
+        $adjust = fn (string $m, int $c) => CommissionAdjustment::query()->create(['dealer_id' => $this->dealer->id, 'month' => $m.'-01', 'amount_cents' => $c, 'note' => 'Bonus']);
+        $adjust('2027-04', 1000);
+        $adjust('2027-05', 50000);
+        $adjust('2027-06', -700);
+        $this->assertSame([$owed, 0, $owed + 1000], [$cents($doc('2027-04'), 'Storni riportati'), $doc('2027-04')['billing']['taxable'], $doc('2027-04')['deferred']]);
+        $this->assertSame([$owed + 1000, 50000 + $owed + 1000, 0], [$cents($doc('2027-05'), 'Storni riportati'), $doc('2027-05')['billing']['taxable'], $doc('2027-05')['deferred']]);
+        // Una rettifica negativa da sola non si riporta.
+        $this->assertSame([-700, 0, null], [$doc('2027-06')['billing']['taxable'], $doc('2027-06')['deferred'], $cents($doc('2027-06'), 'Storni riportati')]);
+
+        $this->actingAs($this->admin)->get(route('manager.billing-invites', ['mese' => '2027-03']))->assertOk()->assertSee('di storni al mese dopo')->assertSee('niente da fatturare');
+        $this->get(route('invites.dealer', [$this->dealer, '2027-03']))->assertOk()->assertSee('si toglieranno dal mese dopo');
+        $this->get(route('invites.dealer', [$this->dealer, '2027-05']))->assertOk()->assertSee('Storni riportati')->assertDontSee('si toglieranno dal mese dopo');
+
+        // Anche per il capoarea: fisso di 2 € a marzo, storni più alti.
+        $head = app(BillingInvite::class)->document($this->head, Carbon::parse('2027-04-01'), $this->admin);
+        $march = app(AreaHeadEarnings::class)->month($this->head, Carbon::parse('2027-03-01'));
+        $this->assertSame(min(0, $march['total']), $cents($head, 'Storni riportati') ?? 0);
     }
 
     public function test_invito_a_fatturare_del_capoarea_con_il_suo_regime(): void

@@ -81,6 +81,18 @@ class InviteReversals
     }
 
     /**
+     * Mesi, prima di quello dato, degli inviti Optima con storni di contratti dei dealer dati.
+     *
+     * @return array<int, string> in ordine, "2026-10"
+     */
+    public function monthsBefore(Carbon $month, mixed $dealerIds): array
+    {
+        return self::query()->where('i.month', '<', $month->toDateString())
+            ->whereIn('r.contract_id', ProductionRow::query()->whereIn('dealer_id', $dealerIds)->whereNotNull('contract_id')->select('contract_id'))
+            ->distinct()->orderBy('i.month')->pluck('i.month')->map(fn ($m) => substr((string) $m, 0, 7))->unique()->values()->all();
+    }
+
+    /**
      * Contratti annullati dal ReportDealer dopo essere stati fatturati (sono in un invito inviato al dealer) e poi stornati da Optima:
      * restano contati nel mese di stipula, perché il compenso si toglie nel mese dello storno.
      *

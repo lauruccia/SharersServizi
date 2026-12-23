@@ -119,7 +119,7 @@ energy = luce + gas; churn minimo 4% riportato ma non usato.
 Fonte: "PIANO COMPENSI EFFEPI MASTER.xlsx" del cliente (Drive, 22/12/2026), che raccoglie i piani di Master, dealer, agenti e capoarea.
 Master, dealer e agenti coincidono con quelli già nel portale; il piano capoarea è nuovo.
 
-Fisso 2.000 € al mese (nel file è scritto "2,00 €"), bonus 500 € con tutti i target del mese al 100%, premio 1.000 € con 3 mesi del trimestre al 100%.
+Fisso 2 € al mese (come nel file, confermato il 23/12/2026), bonus 500 € con tutti i target del mese al 100%, premio 1.000 € con 3 mesi del trimestre al 100%.
 
 | Fascia (% del target) | SIM | Luce e/o gas | Fibra |
 |---|---|---|---|
@@ -157,6 +157,9 @@ servono solo per il confronto. Calcolo in `InviteReversals`:
 - SIM: se la riga dell'invito indica meno SIM del contratto si toglie in proporzione; lo stesso contratto non si toglie due volte;
 - contratto già annullato nel ReportDealer: se era in un invito inviato al dealer resta contato nel mese di stipula e si toglie con lo storno;
   se non era mai stato fatturato non c'è niente da togliere;
+- se gli storni superano i compensi del mese l'invito a fatturare resta a zero e la differenza passa al mese dopo, finché non è recuperata
+  (`BillingInvite::finish`, dal 23/12/2026). Vale per dealer, agenti e capoarea; Produzione e riepiloghi mostrano il mese senza riporti.
+  Una rettifica negativa da sola non si riporta;
 - contratto non presente nel ReportDealer: nessun effetto, la pagina *Storni* lo segnala.
 
 ## Storico e analisi del portafoglio (23/12/2026)

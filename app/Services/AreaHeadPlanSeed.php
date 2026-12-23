@@ -18,8 +18,8 @@ class AreaHeadPlanSeed
 
     public const FROM = '2026-12-01';
 
-    /** Nel file il fisso è scritto "2,00 €": letto come 2.000 (l'agente ha 1.000). */
-    public const PARAMS = ['fixed' => 2000, 'bonus' => 500, 'quarterly' => 1000, 'productive_min' => 1];
+    /** Fisso di 2 € come nel file, confermato da Laura il 23/12/2026 (prima era stato letto come 2.000). */
+    public const PARAMS = ['fixed' => 2, 'bonus' => 500, 'quarterly' => 1000, 'productive_min' => 1];
 
     /** € a pezzo per fascia, da % del target in su. */
     public const BANDS = [

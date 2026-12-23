@@ -165,7 +165,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/produzione', [ProductionController::class, 'index'])->name('production.index');
         Route::get('/produzione/dealer/{dealer}', [ProductionController::class, 'dealer'])->whereNumber('dealer')->name('production.dealer');
         Route::get('/avanzamento-scaglioni', [TierProgressController::class, 'index'])->name('progress.index');
-        Route::get('/analisi-punto-vendita', ShopAnalysisController::class)->middleware('role:agent,capoarea,admin,superadmin')->name('shop-analysis');
+        Route::get('/analisi-punto-vendita', ShopAnalysisController::class)->name('shop-analysis');
         Route::get('/gare', [ContestController::class, 'index'])->name('contests.index');
         // Inviti a fatturare del mese (pagina da stampare o salvare in PDF).
         Route::get('/inviti/agente/{agent}/{month}', [BillingInviteController::class, 'agent'])->whereNumber('agent')->name('invites.agent');

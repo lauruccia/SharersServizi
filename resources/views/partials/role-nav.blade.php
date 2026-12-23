@@ -18,9 +18,8 @@
         if (in_array($u->role, ['agent', 'capoarea'], true) || ($u->role === 'dealer' && $u->dealer?->canOrder())) {
             array_splice($links, 1, 0, [['Nuovo ordine', route('orders.shop'), request()->routeIs('orders.shop', 'orders.checkout'), 'cart']]);
         }
-        if (in_array($u->role, ['agent', 'capoarea'], true)) {
-            array_splice($links, 4, 0, [['Analisi negozi', route('shop-analysis'), request()->routeIs('shop-analysis'), 'chart']]);
-        }
+        $at = array_search('Produzione', array_column($links, 0), true) + 1;
+        array_splice($links, $at, 0, [[$u->role === 'dealer' ? 'Analisi del negozio' : 'Analisi negozi', route('shop-analysis'), request()->routeIs('shop-analysis'), 'chart']]);
         if (in_array($u->role, ['dealer', 'agent'], true)) {
             $links[] = ['Assistenza', route('tickets.index'), request()->routeIs('tickets.*'), 'help'];
         }

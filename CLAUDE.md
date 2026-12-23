@@ -170,13 +170,14 @@ Fatto e coperto da test (66 test):
 - **storni nei compensi e capoarea** (22/12, deciso da Laura): lo storno dell'invito Optima → Effepi toglie, nel mese dell'invito, il compenso
   che il contratto aveva dato nel mese di stipula (`InviteReversals`: dealer, provvigione a pezzo di agente e capoarea, tariffa del Master).
   Un contratto annullato nel ReportDealer dopo essere stato fatturato resta contato nel suo mese (`keepBilled`). Regole in `docs/05`.
+  Se gli storni superano i compensi del mese, l'invito è a zero e la differenza passa al mese dopo (23/12, `BillingInvite::finish`).
   Il capoarea ordina per tutti i dealer dei suoi agenti, ha il regime fiscale e il suo invito a fatturare; gli inviti si inviano anche ad
   agenti e capoarea (`billing_invite_sends.agent_id` / `area_head_id`, *Produzione → Inviti a fatturare*, schede).
   SQL per cPanel (prima dei file): `database/sql/2026_12_22_inviti_agenti_capoarea.sql`.
 
 - **dashboard del cliente nel portale** (23/12, dagli HTML e dai disegni della cartella Drive; Fidelity Card esclusa):
   - *Produzione → Analisi portafoglio* (`/manager/analisi`, solo back office) e *Analisi punto vendita* (`/analisi-punto-vendita`, back office,
-    capoarea e agenti con `visibleTo`; agenti e capoarea non ricevono mai importi di Effepi né note interne). Calcoli in `PortfolioAnalysis`
+    capoarea, agenti e dealer con `visibleTo`; importi di Effepi e note interne li riceve solo il back office). Calcoli in `PortfolioAnalysis`
     (stati e azioni proposte), grafici in `public/js/analisi-*.js`;
   - storico prima del portale in `history_shops`, `history_months`, `history_totals`: `PortfolioHistory` lo unisce ai dati del portale
     (i mesi coperti dallo storico non si sommano agli inviti caricati). Abbinamento negozio → dealer per nome o a mano (`/manager/analisi/negozi`);

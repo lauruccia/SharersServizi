@@ -85,7 +85,8 @@
     </div>
 
     <p>{{ ['agente' => 'Gentile Agente', 'capoarea' => 'Gentile Capoarea'][$kind] ?? 'Gentile Partner' }},<br>
-    in calce il riepilogo dettagliato dei compensi da Voi maturati nel mese di {{ $month->translatedFormat('F Y') }}, pari a <strong>{{ $eur($b['taxable']) }}</strong>. Di seguito il layout della fattura da emettere.</p>
+    in calce il riepilogo dettagliato dei compensi da Voi maturati nel mese di {{ $month->translatedFormat('F Y') }}, pari a <strong>{{ $eur($b['taxable']) }}</strong>.@if ($b['taxable'] > 0) Di seguito il layout della fattura da emettere.@else Questo mese non c'è niente da fatturare.@endif
+    @if (! empty($deferred)) Gli storni di Optima superano i compensi del mese: {{ $eur(-$deferred) }} si toglieranno dal mese dopo.@endif</p>
 
     <div class="layout">
         <div class="label">Layout della fattura da emettere</div>

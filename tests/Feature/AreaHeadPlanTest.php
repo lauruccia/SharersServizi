@@ -82,7 +82,7 @@ class AreaHeadPlanTest extends TestCase
         AreaHeadPlanSeed::run();
         $plan = PayPlan::query()->where('kind', 'area_head')->sole();
 
-        $this->assertEquals(['fixed' => 2000, 'bonus' => 500, 'quarterly' => 1000, 'productive_min' => 1], $plan->params);
+        $this->assertEquals(['fixed' => 2, 'bonus' => 500, 'quarterly' => 1000, 'productive_min' => 1], $plan->params);
         $tiers = $plan->items->mapWithKeys(fn ($i) => [$i->category => $i->tiers->map(fn ($t) => [(float) $t->min_qty, (float) $t->amount])->all()])->all();
         $this->assertSame([
             'sim' => [[0.0, 0.0], [80.0, 0.0], [100.0, 1.0], [135.0, 2.0]],
@@ -91,7 +91,7 @@ class AreaHeadPlanTest extends TestCase
         ], $tiers);
         // Prima di dicembre 2026 nessun compenso.
         $this->assertSame(0, $this->month('2026-11')['total']);
-        $this->assertSame(200000, $this->month('2026-12')['fixed']);
+        $this->assertSame(200, $this->month('2026-12')['fixed']);
     }
 
     public function test_dealer_agenti_e_master_coincidono_con_il_file(): void
@@ -132,7 +132,7 @@ class AreaHeadPlanTest extends TestCase
         $this->assertEquals(['productive_dealers' => 2, 'sim' => 10, 'luce_gas' => 4, 'fibra' => 2], array_filter($res['target'], fn ($t) => $t !== null));
         // Tutto al 100%: 10 SIM × 1 + 4 × 2 + 2 × 2, più fisso e bonus.
         $this->assertSame(['sim' => 1000, 'luce_gas' => 800, 'fibra' => 400], $res['commissions']);
-        $this->assertSame(200000 + 2200 + 50000, $res['total']);
+        $this->assertSame(200 + 2200 + 50000, $res['total']);
         $this->assertSame(0, $res['quarterly']); // gennaio e febbraio senza target
     }
 
@@ -150,7 +150,7 @@ class AreaHeadPlanTest extends TestCase
         $res = $this->month();
         $this->assertSame(['sim' => 2000, 'luce_gas' => 400, 'fibra' => 400], $res['commissions']);
         $this->assertSame(0, $res['bonus'] + $res['quarterly']);
-        $this->assertSame(200000 + 2800, $res['total']);
+        $this->assertSame(200 + 2800, $res['total']);
         $this->assertSame(50000 + 400, $res['missed']);
     }
 
@@ -212,7 +212,7 @@ class AreaHeadPlanTest extends TestCase
         $this->actingAs($this->admin)->get(route('progress.index', ['mese' => '2027-03']))->assertOk()->assertSee('Carla Capo');
 
         // Il capoarea vede i suoi compensi, gli altri ruoli no.
-        $this->actingAs($this->head->user)->get(route('areahead.area'))->assertOk()->assertSee('I tuoi compensi di marzo 2027')->assertSee('2.003,00 €');
+        $this->actingAs($this->head->user)->get(route('areahead.area'))->assertOk()->assertSee('I tuoi compensi di marzo 2027')->assertSee('5,00 €');
         $this->actingAs($this->head->user)->get(route('progress.index'))->assertOk()->assertSee('Le tue fasce');
         $this->actingAs($this->head->user)->get(route('manager.area-head-plan'))->assertForbidden();
         $this->actingAs($this->a1->user)->get(route('progress.index'))->assertOk()->assertDontSee('Carla Capo');
