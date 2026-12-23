@@ -32,6 +32,12 @@ class Ticket extends Model
         return ['open' => 'in attesa di risposta', 'answered' => 'risposto', 'closed' => 'chiusa'][$this->status] ?? $this->status;
     }
 
+    /** Tipi che si possono scegliere: quelli dei servizi in effepi.hidden_services restano solo come etichetta delle segnalazioni già aperte. */
+    public static function categories(): array
+    {
+        return array_diff_key(config('effepi.ticket_categories'), array_flip((array) config('effepi.hidden_services', [])));
+    }
+
     public function categoryLabel(): string
     {
         return config('effepi.ticket_categories')[$this->category] ?? $this->category;

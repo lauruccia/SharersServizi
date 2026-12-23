@@ -167,7 +167,7 @@
     @if ($productDealers->isNotEmpty())
     <div class="ef-block">
         <h2 class="ef-h2-small">Dealer che segui solo per gli altri prodotti</h2>
-        <p class="ef-muted">Per Optima non sono tuoi: li segui per SIM altri operatori, promo, Sharers e Fidelity Card.</p>
+        <p class="ef-muted">Per Optima non sono tuoi: li segui per SIM altri operatori, {{ in_array('fidelity', (array) config('effepi.hidden_services', []), true) ? 'promo e Sharers' : 'promo, Sharers e Fidelity Card' }}.</p>
         <div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
             <thead><tr><th>Dealer</th><th>Comune</th><th></th></tr></thead>
             <tbody>

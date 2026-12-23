@@ -11,7 +11,9 @@ use App\Models\FidelityMovement;
 use App\Models\SharersPurchase;
 use App\Services\DataFileImporter;
 use App\Services\MasterInvoiceImporter;
+use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -19,9 +21,21 @@ use Illuminate\Validation\Rule;
 use RuntimeException;
 
 /** Dati di Sharers e Fidelity Card: caricamento dei file con scelta delle colonne, inserimento a mano, negozi da abbinare. */
-class DataImportController extends Controller
+class DataImportController extends Controller implements HasMiddleware
 {
     public const AREAS = ['sharers' => 'Sharers', 'fidelity' => 'Fidelity Card'];
+
+    /** Le pagine dei servizi in effepi.hidden_services non si aprono nemmeno dall'indirizzo diretto. */
+    public static function middleware(): array
+    {
+        return [function (Request $request, Closure $next) {
+            foreach (array_intersect(array_keys(self::AREAS), (array) config('effepi.hidden_services', [])) as $area) {
+                abort_if($request->is("manager/dati/{$area}", "manager/dati/{$area}/*", "manager/dati/file/{$area}*"), 404);
+            }
+
+            return $next($request);
+        }];
+    }
 
     public function index(string $area)
     {

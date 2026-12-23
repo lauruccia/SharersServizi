@@ -162,7 +162,8 @@ Fatto e coperto da test (66 test):
     cancellabili a pratica chiusa), `CustomerCall` per la chiamata QCC dopo 48 ore lavorative; l'email è solo un avviso senza dati del cliente;
   - *Produzione → Storni*: righe negative di fatture Optima e inviti ai dealer (`ReversalReport`), due conti che non si sommano; il mese è quello dell'invito, non della stipula;
   - Panoramica Optima con filtri per produzione, regione e agente (valgono per la parte "Il periodo");
-  - Sharers e Fidelity Card: dati da file con scelta delle colonne (`DataFileImporter`) o a mano, *Vendite → Dati Sharers / Dati Fidelity Card*;
+  - Sharers e Fidelity Card: dati da file con scelta delle colonne (`DataFileImporter`) o a mano, *Vendite → Dati Sharers / Dati Fidelity Card*
+    (Fidelity Card in sospeso dal 23/12/2026: nascosta con `effepi.hidden_services`, si riattiva togliendo `'fidelity'` da lì);
     1% dell'imponibile Sharers all'agente degli altri prodotti (`SharersReport`, `effepi.sharers.agent_rate`), nei compensi e nell'invito.
   SQL per cPanel: `database/sql/2026_12_22_richieste_cliente.sql`.
 

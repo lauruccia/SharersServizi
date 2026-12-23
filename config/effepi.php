@@ -131,8 +131,8 @@ return [
     // Caricamenti dell'anagrafica dealer (kilobyte).
     'upload_max_kb' => 8192,
 
-    // Schede della Panoramica admin nascoste: Sharers e Punti Fidelity Card sono di nuovo visibili dal 22/12/2026.
-    // Per nasconderne una basta scrivere qui la sua chiave (es. 'fidelity').
+    // Schede della Panoramica admin nascoste, oltre a quelle dei servizi in hidden_services.
+    // Per nasconderne una basta scrivere qui la sua chiave (es. 'promo').
     'hidden_dashboard_tabs' => [],
 
     // Sharers: percentuale dell'imponibile (trasporto escluso) degli acquisti del dealer riconosciuta al suo agente.
@@ -141,7 +141,9 @@ return [
     // Servizi nascosti a dealer, agenti, capoarea e nella home pubblica (decisione di Laura, 16/12/2026;
     // Sharers di nuovo visibile dal 22/12/2026, con i link a sharers.it e alla gestione degli store):
     // schede delle aree, catalogo Sharers nelle Promo, brand nella home. Per riattivarli basta toglierli da qui.
-    'hidden_services' => ['rapicom'],
+    // Fidelity Card in sospeso dal 23/12/2026, fino al via di Laura: via menu e pagina dei dati, scheda della Panoramica
+    // e tipo di segnalazione. I dati già caricati restano nel database.
+    'hidden_services' => ['rapicom', 'fidelity'],
 
     // Regole di prezzo degli ordini (docs/04-ordini-e-prezzi.md).
     'pricing' => [

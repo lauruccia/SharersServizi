@@ -10,7 +10,7 @@ class TicketController extends Controller
 {
     public function index(Request $request)
     {
-        $categories = config('effepi.ticket_categories');
+        $categories = Ticket::categories();
         $category = array_key_exists((string) $request->query('tipo'), $categories) ? $request->query('tipo') : null;
 
         return view('manager.tickets', [

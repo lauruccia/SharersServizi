@@ -20,7 +20,7 @@
     <div class="ef-field">
         <label for="category">Di cosa si tratta</label>
         <select class="ef-input" id="category" name="category" required>
-            @foreach (config('effepi.ticket_categories') as $key => $label)<option value="{{ $key }}" @selected(old('category') === $key)>{{ $label }}</option>@endforeach
+            @foreach (\App\Models\Ticket::categories() as $key => $label)<option value="{{ $key }}" @selected(old('category') === $key)>{{ $label }}</option>@endforeach
         </select>
     </div>
     <div class="ef-field">

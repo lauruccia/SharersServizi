@@ -41,7 +41,7 @@ class TicketController extends Controller
         $user = $request->user();
         $portfolio = $this->portfolio($user);
         $data = $request->validate([
-            'category' => ['required', Rule::in(array_keys(config('effepi.ticket_categories')))],
+            'category' => ['required', Rule::in(array_keys(Ticket::categories()))],
             'subject' => ['required', 'string', 'max:150'],
             'body' => ['required', 'string', 'max:5000'],
             'dealer_id' => ['nullable', Rule::in($portfolio->pluck('id')->all())],

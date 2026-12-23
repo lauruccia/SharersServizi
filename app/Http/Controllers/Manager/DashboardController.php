@@ -50,10 +50,10 @@ class DashboardController extends Controller
         'fibra' => 'Fibra',
     ];
 
-    /** Schede visibili: quelle in effepi.hidden_dashboard_tabs restano nel codice ma non si vedono. */
+    /** Schede visibili: quelle in effepi.hidden_dashboard_tabs e i servizi in effepi.hidden_services restano nel codice ma non si vedono. */
     public static function tabs(): array
     {
-        return array_diff_key(self::TABS, array_flip((array) config('effepi.hidden_dashboard_tabs', [])));
+        return array_diff_key(self::TABS, array_flip([...(array) config('effepi.hidden_dashboard_tabs', []), ...(array) config('effepi.hidden_services', [])]));
     }
 
     public function index(Request $request, ProductionReport $report, MasterRevenue $revenue, OtherOperatorsReport $others, MasterEarnings $earnings)

@@ -48,6 +48,9 @@
             ['Google Calendar', 'manager.google', 'manager.google*'],
         ]],
     ];
+    // Servizi in sospeso (effepi.hidden_services): via la voce dei loro dati.
+    $hiddenServices = (array) config('effepi.hidden_services', []);
+    $groups = array_map(fn ($g) => [$g[0], array_filter($g[1], fn ($i) => ! in_array($i[3]['area'] ?? null, $hiddenServices, true))], $groups);
     if ($isSuper) {
         $groups[] = ['Sistema', [['Manutenzione', 'manager.maintenance', 'manager.maintenance*']]];
     }

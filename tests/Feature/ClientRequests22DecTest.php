@@ -160,6 +160,7 @@ class ClientRequests22DecTest extends TestCase
 
     public function test_tipi_di_segnalazione_optima_e_fidelity(): void
     {
+        config(['effepi.hidden_services' => []]);
         Mail::fake();
         foreach (['optima' => 'Pratica ferma', 'fidelity' => 'Punti mancanti'] as $category => $subject) {
             $this->actingAs($this->dealer->user)->post(route('tickets.store'), ['category' => $category, 'subject' => $subject, 'message' => 'Mi aiutate?', 'body' => 'Mi aiutate?'])->assertSessionHasNoErrors();
@@ -349,8 +350,28 @@ class ClientRequests22DecTest extends TestCase
 
     // --- Fidelity ----------------------------------------------------------
 
+    /** In sospeso dal 23/12/2026: con la configurazione di partenza non compare da nessuna parte e i dati restano. */
+    public function test_fidelity_card_in_sospeso(): void
+    {
+        Mail::fake();
+        FidelityCard::query()->create(['dealer_id' => $this->dealer->id, 'dealer_name' => 'Negozio Uno', 'number' => '1001', 'type' => 'fisica', 'active' => true]);
+        $this->actingAs($this->admin)->get(route('manager.dashboard', ['scheda' => 'fidelity']))->assertOk()->assertSee('Target totale del Master')->assertDontSee('Fidelity')->assertSee('Dati Sharers');
+        $this->get(route('manager.data', 'sharers'))->assertOk()->assertDontSee('Fidelity');
+        $this->get(route('manager.tickets'))->assertOk()->assertDontSee('Fidelity');
+        $this->get(route('manager.data', 'fidelity'))->assertNotFound();
+        $this->get(route('manager.data.mapping', 'fidelity-carte'))->assertNotFound();
+        $this->post(route('manager.data.upload', 'fidelity-movimenti'))->assertNotFound();
+        $this->post(route('manager.data.card'), ['dealer_id' => $this->dealer->id, 'number' => '1002', 'type' => 'fisica'])->assertNotFound();
+        $this->post(route('manager.data.movement'))->assertNotFound();
+
+        $this->actingAs($this->dealer->user)->get(route('tickets.create'))->assertOk()->assertDontSee('Fidelity');
+        $this->post(route('tickets.store'), ['category' => 'fidelity', 'subject' => 'Punti', 'body' => 'Mi aiutate?'])->assertSessionHasErrors('category');
+        $this->assertSame(1, FidelityCard::query()->count());
+    }
+
     public function test_fidelity_card_da_file_e_a_mano(): void
     {
+        config(['effepi.hidden_services' => []]);
         $importer = app(DataFileImporter::class);
         $path = fn (string $csv) => tap(tempnam(sys_get_temp_dir(), 'fid').'.csv', fn ($p) => file_put_contents($p, $csv));
         $cards = $path("Negozio;Carta;Cliente;Tipo;Attivazione;Stato\nNegozio Uno;1001;Anna Verdi;Fisica;01/12/2026;attiva\nNegozio Uno;1002;Luca Neri;Digitale;15/11/2026;disattivata\nAltro Shop;1003;Ada Blu;app;;si\n");

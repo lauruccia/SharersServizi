@@ -265,7 +265,8 @@ class ClientRequestsTest extends TestCase
             ->assertSee('Iliad')->assertSee('625,00 €')->assertSee('400,00 €')->assertSee('100,00 €'); // costo 50 × 8, margine 50 × 2
         $this->actingAs($this->admin)->get(route('manager.dashboard', ['scheda' => 'promo']))->assertOk();
 
-        // Tutte le schede sono visibili (22/12/2026).
+        // Senza servizi nascosti tutte le schede sono visibili.
+        config(['effepi.hidden_services' => []]);
         foreach (['sharers', 'fidelity'] as $tab) {
             $this->actingAs($this->admin)->get(route('manager.dashboard', ['scheda' => $tab]))->assertOk()->assertSee('Punti Fidelity Card')->assertDontSee('Target totale del Master');
         }
