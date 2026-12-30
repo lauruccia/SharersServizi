@@ -834,3 +834,11 @@ a.ef-card--risk:hover,a.ef-card--risk:focus-visible{border-color:var(--red)}
   .ef-mat-list.is-list .ef-mat__actions{grid-column:2;padding:0 12px 10px;flex-wrap:wrap}
   .ef-mat-list.is-list .ef-mat__actions .ef-btn{flex:1 1 0}
 }
+/* Elenchi lunghi (30/12/2026): barra di ricerca comune e filtro veloce delle tabelle. */
+.ef-listsearch{justify-content:flex-start;margin:4px 0 14px;padding:0}
+.ef-listsearch__q{flex:1 1 260px;width:auto;max-width:460px}
+.ef-quickfilter{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 10px}
+.ef-quickfilter input{max-width:340px}
+.ef-quickfilter__none{display:none}
+.ef-quickfilter__none.is-on{display:block}
+.ef-table tr[hidden]{display:none!important}

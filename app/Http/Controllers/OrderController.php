@@ -39,16 +39,22 @@ class OrderController extends Controller
     {
         $user = $request->user();
         $filter = in_array($request->query('vista'), ['da-pagare', 'in-viaggio'], true) ? $request->query('vista') : null;
-        $orders = Order::query()->with(['items', 'user'])
-            ->visibleTo($user)
+        $term = trim((string) $request->query('q', ''));
+        $base = Order::query()->visibleTo($user)
             ->when($filter === 'da-pagare', fn ($q) => $q->where('payment_status', '!=', 'pagato')->notCancelled())
             ->when($filter === 'in-viaggio', fn ($q) => $q->where('status', 'spedito'))
-            ->latest('id')->limit(300)->get();
+            ->when($term !== '', fn ($q) => $q->where(fn ($w) => $w->where('number', 'like', "%{$term}%")->orWhere('cart_ref', 'like', "%{$term}%")->orWhere('business_name', 'like', "%{$term}%")));
 
-        // Un carrello inviato insieme è un ordine solo per chi lo guarda.
-        $groups = $orders->groupBy(fn (Order $o) => $o->groupRef())->map(fn (Collection $g) => $g->sortBy('id')->values())->take(150);
+        // Un carrello inviato insieme è un ordine solo per chi lo guarda: le pagine (20 ordini) contano i carrelli.
+        $pages = (clone $base)->selectRaw('coalesce(cart_ref, number) as gref, max(id) as last_id')
+            ->groupBy('gref')->orderByDesc('last_id')->paginate(20)->withQueryString();
+        $refs = $pages->getCollection()->pluck('gref')->map(fn ($r) => (string) $r)->all();
+        $orders = (clone $base)->with(['items', 'user'])
+            ->where(fn ($q) => $q->whereIn('cart_ref', $refs)->orWhere(fn ($w) => $w->whereNull('cart_ref')->whereIn('number', $refs)))
+            ->orderBy('id')->get()->groupBy(fn (Order $o) => $o->groupRef());
+        $groups = collect($refs)->mapWithKeys(fn ($r) => [$r => $orders->get($r, collect())])->filter->isNotEmpty();
 
-        return view('orders.index', ['groups' => $groups, 'filter' => $filter, 'canOrder' => $this->canOrder($user),
+        return view('orders.index', ['groups' => $groups, 'pages' => $pages, 'q' => $term, 'filter' => $filter, 'canOrder' => $this->canOrder($user),
             'newRefs' => $user->role === User::ROLE_DEALER ? Order::query()->newForDealer($user)->get(['id', 'number', 'cart_ref'])->map->groupRef()->unique() : collect()]);
     }
 

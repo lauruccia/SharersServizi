@@ -17,15 +17,22 @@ use Illuminate\Support\Facades\Storage;
 /** Verifica delle anagrafiche inviate dagli agenti e attivazione dei dealer. */
 class RegistryController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
         $with = ['agent.user', 'user', 'documents', 'customLines'];
+        $q = trim((string) $request->query('q', ''));
+        $like = '%'.$q.'%';
 
         return view('manager.registries', [
             'filterOptions' => DealerFilters::options(),
             'pending' => Dealer::query()->with($with)->whereNotNull('registry_submitted_at')->whereNull('registry_completed_at')->orderBy('registry_submitted_at')->get(),
             'returned' => Dealer::query()->with(['agent.user'])->whereNotNull('registry_returned_at')->whereNull('registry_submitted_at')->whereNull('registry_completed_at')->latest('registry_returned_at')->get(),
-            'completed' => Dealer::query()->with($with)->whereNotNull('registry_completed_at')->latest('registry_completed_at')->limit(50)->get(),
+            // Dealer attivi: tutti, a pagine da 30, con ricerca per negozio, partita IVA o agente.
+            'completed' => Dealer::query()->with($with)->whereNotNull('registry_completed_at')
+                ->when($q !== '', fn ($w) => $w->where(fn ($w) => $w->where('business_name', 'like', $like)->orWhere('vat_number', 'like', $like)
+                    ->orWhereHas('agent.user', fn ($u) => $u->where('name', 'like', $like))))
+                ->latest('registry_completed_at')->paginate(30)->withQueryString(),
+            'q' => $q,
         ]);
     }
 

@@ -63,7 +63,8 @@
     @if ($agents->isEmpty())
         <div class="ef-empty">Ancora nessun agente: creali da <a class="ef-link" href="{{ route('manager.network', 'agenti') }}">Rete</a>.</div>
     @else
-    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--cards">
+    @include('partials.quick-filter', ['target' => '#qf-target-agenti', 'count' => $agents->count(), 'what' => 'agenti', 'placeholder' => 'Cerca un agente'])
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--cards" id="qf-target-agenti">
         <thead><tr><th>Agente</th>@foreach (\App\Models\Target::AGENT_METRICS as $m)<th>{{ $labels[$m] }}</th>@endforeach</tr></thead>
         <tbody>
         @foreach ($agents as $agent)

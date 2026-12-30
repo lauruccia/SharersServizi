@@ -10,7 +10,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Ticket extends Model
 {
     public const OPEN = 'open';
+
     public const ANSWERED = 'answered';
+
     public const CLOSED = 'closed';
 
     protected $guarded = [];
@@ -20,12 +22,30 @@ class Ticket extends Model
         return ['last_message_at' => 'datetime'];
     }
 
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
-    public function dealer(): BelongsTo { return $this->belongsTo(Dealer::class); }
-    public function agent(): BelongsTo { return $this->belongsTo(Agent::class); }
-    public function messages(): HasMany { return $this->hasMany(TicketMessage::class)->oldest('id'); }
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 
-    public function isClosed(): bool { return $this->status === self::CLOSED; }
+    public function dealer(): BelongsTo
+    {
+        return $this->belongsTo(Dealer::class);
+    }
+
+    public function agent(): BelongsTo
+    {
+        return $this->belongsTo(Agent::class);
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(TicketMessage::class)->oldest('id');
+    }
+
+    public function isClosed(): bool
+    {
+        return $this->status === self::CLOSED;
+    }
 
     public function statusLabel(): string
     {
@@ -44,6 +64,17 @@ class Ticket extends Model
     }
 
     /** Segnalazioni visibili: le proprie e quelle degli agenti sotto di sé. */
+    /** Ricerca per oggetto, testo dei messaggi, autore o negozio. */
+    public function scopeSearch(Builder $query, string $term): Builder
+    {
+        $like = '%'.trim($term).'%';
+
+        return $query->where(fn (Builder $q) => $q->where('subject', 'like', $like)
+            ->orWhereHas('user', fn ($u) => $u->where('name', 'like', $like))
+            ->orWhereHas('dealer', fn ($d) => $d->where('business_name', 'like', $like))
+            ->orWhereHas('messages', fn ($m) => $m->where('body', 'like', $like)));
+    }
+
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
         return match ($user->role) {

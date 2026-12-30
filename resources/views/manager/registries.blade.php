@@ -66,9 +66,11 @@
 </div>
 @endif
 
-@if ($completed->isNotEmpty())
-<div class="ef-block">
-<h3>Dealer attivi</h3>
+@if ($completed->total() || $q !== '')
+<div class="ef-block" id="attivi">
+<h3>Dealer attivi ({{ $completed->total() }})</h3>
+@include('partials.list-search', ['action' => route('manager.registries'), 'q' => $q, 'placeholder' => 'Negozio, partita IVA o agente'])
+@if ($completed->isEmpty())<div class="ef-empty">Nessun dealer attivo con questa ricerca.</div>@else
 <div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
     <thead><tr><th>Negozio</th><th>Partita IVA</th><th>Agente</th><th>Attivato il</th><th>Documenti</th><th></th></tr></thead>
     <tbody>
@@ -79,6 +81,8 @@
     @endforeach
     </tbody>
 </table></div>
+{{ $completed->fragment('attivi')->links() }}
+@endif
 </div>
 @endif
 @endsection

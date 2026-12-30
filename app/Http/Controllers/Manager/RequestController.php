@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\CredentialsMail;
 use App\Mail\InfoRequestedMail;
 use App\Models\ActivityLog;
+use App\Models\Agent;
 use App\Models\RegistrationRequest;
 use App\Models\User;
 use App\Services\AccountProvisioner;
@@ -20,11 +21,23 @@ class RequestController extends Controller
             ? $request->query('stato')
             : RegistrationRequest::PENDING;
 
+        $q = trim((string) $request->query('q', ''));
+        $region = in_array($request->query('regione'), (array) config('effepi.regions', []), true) ? $request->query('regione') : null;
+        $like = '%'.$q.'%';
+
         return view('manager.requests', [
             'status' => $status,
+            'q' => $q,
+            'region' => $region,
+            // In attesa: prima le call più vicine; approvate e rifiutate: prima le più recenti.
             'requests' => RegistrationRequest::query()->with(['manager', 'decider', 'messages'])
-                ->where('status', $status)->orderBy('meeting_at')->get(),
-            'agents' => $status === RegistrationRequest::PENDING ? \App\Models\Agent::query()->with('user')->get()->sortBy('user.name') : collect(),
+                ->where('status', $status)
+                ->when($region, fn ($w) => $w->where('region', $region))
+                ->when($q !== '', fn ($w) => $w->where(fn ($w) => $w->where('name', 'like', $like)->orWhere('business_name', 'like', $like)
+                    ->orWhere('email', 'like', $like)->orWhere('phone', 'like', $like)->orWhere('municipality', 'like', $like)))
+                ->when($status === RegistrationRequest::PENDING, fn ($w) => $w->orderBy('meeting_at'), fn ($w) => $w->orderByDesc('meeting_at'))
+                ->paginate(30)->withQueryString(),
+            'agents' => $status === RegistrationRequest::PENDING ? Agent::query()->with('user')->get()->sortBy('user.name') : collect(),
             'counts' => RegistrationRequest::query()->selectRaw('status, count(*) as n')->groupBy('status')->pluck('n', 'status'),
         ]);
     }

@@ -123,7 +123,8 @@
         @if ($dealers->isEmpty())
             <div class="ef-empty">Non hai ancora dealer assegnati. Te li assegna il back office, oppure puoi inserirne uno nuovo.</div>
         @else
-            <div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
+            @include('partials.quick-filter', ['target' => '#qf-portafoglio', 'count' => $dealers->count(), 'what' => 'dealer', 'placeholder' => 'Cerca un dealer o un comune'])
+            <div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards" id="qf-portafoglio">
                 <thead><tr><th>Dealer</th><th>SIM oggi / mese</th><th>Luce e gas oggi / mese</th><th>Fibra oggi / mese</th><th>Compensi mese</th><th>Stato</th><th></th></tr></thead>
                 <tbody>
                 @foreach ($dealers->sortByDesc(fn ($d) => $lines->get($d->id)['derived']['activations'] ?? -1) as $dealer)
@@ -168,7 +169,8 @@
     <div class="ef-block">
         <h2 class="ef-h2-small">Dealer che segui solo per Sharers e altri operatori</h2>
         <p class="ef-muted">Per Optima non sono tuoi: li segui per SIM altri operatori, {{ in_array('fidelity', (array) config('effepi.hidden_services', []), true) ? 'promo e Sharers' : 'promo, Sharers e Fidelity Card' }}.</p>
-        <div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
+        @include('partials.quick-filter', ['target' => '#qf-prodotti', 'count' => $productDealers->count(), 'what' => 'dealer', 'placeholder' => 'Cerca un dealer o un comune'])
+        <div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards" id="qf-prodotti">
             <thead><tr><th>Dealer</th><th>Comune</th><th></th></tr></thead>
             <tbody>
             @foreach ($productDealers as $d)

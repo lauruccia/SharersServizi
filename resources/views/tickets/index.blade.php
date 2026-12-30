@@ -6,8 +6,17 @@
 <h1>Segnalazioni</h1>
 <p class="ef-actions"><a class="ef-btn" href="{{ route('tickets.create') }}">Nuova segnalazione</a>
 @if (auth()->user()->role === 'dealer')<a class="ef-btn ef-btn--ghost" href="{{ route('contracts.index') }}">Invio documenti per contratti</a>@endif</p>
+@if ($tickets->total() || $state || $q !== '')
+<nav class="ef-tabs" aria-label="Stato">
+    <a class="ef-tab" href="{{ route('tickets.index', array_filter(['q' => $q])) }}" @unless ($state) aria-current="page" @endunless>Tutte</a>
+    @foreach (\App\Http\Controllers\Manager\TicketController::STATES as $key => $label)
+        <a class="ef-tab" href="{{ route('tickets.index', array_filter(['stato' => $key, 'q' => $q])) }}" @if ($state === $key) aria-current="page" @endif>{{ $label }}</a>
+    @endforeach
+</nav>
+@include('partials.list-search', ['action' => route('tickets.index'), 'q' => $q, 'keep' => ['stato' => $state], 'placeholder' => 'Oggetto, testo o negozio'])
+@endif
 @if ($tickets->isEmpty())
-    <div class="ef-empty">Non hai ancora aperto segnalazioni.</div>
+    <div class="ef-empty">{{ $state || $q !== '' ? 'Nessuna segnalazione con questi filtri.' : 'Non hai ancora aperto segnalazioni.' }}</div>
 @else
 <div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
     <thead><tr><th>Ultimo aggiornamento</th><th>Oggetto</th><th>Tipo</th><th>Dealer</th><th>Stato</th></tr></thead>
@@ -23,5 +32,6 @@
     @endforeach
     </tbody>
 </table></div>
+{{ $tickets->links() }}
 @endif
 @endsection

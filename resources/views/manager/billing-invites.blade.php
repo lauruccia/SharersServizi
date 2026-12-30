@@ -45,8 +45,9 @@
     </div>
     @error($k['field'])<div class="ef-alert ef-alert--error">{{ $message }}</div>@enderror
 
-    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--cards ef-table--wrap">
-        <thead><tr><th><input type="checkbox" aria-label="Seleziona tutti" onclick="document.querySelectorAll('.ef-pick').forEach(c => c.checked = this.checked)"></th><th>{{ ['dealer' => 'Dealer', 'agenti' => 'Agente', 'capoarea' => 'Capoarea'][$kind] }}</th><th>Regime</th><th>Imponibile</th><th>Netto</th><th>Contatti</th><th>Stato</th><th></th></tr></thead>
+    @include('partials.quick-filter', ['target' => '#qf-inviti', 'count' => count($rows), 'placeholder' => 'Cerca per nome o zona'])
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--cards ef-table--wrap" id="qf-inviti">
+        <thead><tr><th><input type="checkbox" aria-label="Seleziona tutti quelli visibili" onclick="document.querySelectorAll('.ef-pick').forEach(c => { if (! c.closest('tr').hidden) c.checked = this.checked })"></th><th>{{ ['dealer' => 'Dealer', 'agenti' => 'Agente', 'capoarea' => 'Capoarea'][$kind] }}</th><th>Regime</th><th>Imponibile</th><th>Netto</th><th>Contatti</th><th>Stato</th><th></th></tr></thead>
         <tbody>
         @foreach ($rows as $r)
             @php($d = $r['party'])

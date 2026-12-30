@@ -718,3 +718,34 @@
   sw.hidden = false;
   set(start);
 })();
+
+// Filtro veloce sulle tabelle lunghe già caricate nella pagina (partials/quick-filter).
+(function () {
+  function norm(s) { return (s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' '); }
+  document.querySelectorAll('[data-quick-filter]').forEach(function (box) {
+    var sel = box.getAttribute('data-quick-filter');
+    var table = document.querySelector(sel);
+    var input = box.querySelector('input');
+    var count = box.querySelector('[data-qf-count]');
+    var none = document.querySelector('[data-qf-none="' + sel + '"]');
+    if (!table || !input) return;
+    var rows = Array.prototype.slice.call(table.querySelectorAll('tbody tr'));
+    var total = rows.length;
+    var label = count ? count.textContent.replace(/^\d+\s*/, '') : '';
+    var texts = rows.map(function (r) { return norm(r.textContent); });
+    var timer;
+    function run() {
+      var words = norm(input.value).trim().split(' ').filter(Boolean);
+      var shown = 0;
+      rows.forEach(function (r, i) {
+        var ok = words.every(function (w) { return texts[i].indexOf(w) !== -1; });
+        r.hidden = !ok;
+        if (ok) shown++;
+      });
+      if (count) count.textContent = words.length ? shown + ' di ' + total + ' ' + label : total + ' ' + label;
+      if (none) none.classList.toggle('is-on', shown === 0);
+    }
+    input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 120); });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+  });
+})();

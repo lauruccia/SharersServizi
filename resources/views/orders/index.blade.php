@@ -14,13 +14,17 @@
     <p class="ef-muted">{{ ['agent' => 'Gli ordini dei dealer del tuo portafoglio.', 'capoarea' => 'Gli ordini dei dealer dei tuoi agenti.'][auth()->user()->role] ?? 'Gli ordini del tuo negozio.' }}</p>
 
     <nav class="ef-tabs" aria-label="Filtra gli ordini">
-        <a class="ef-tab" href="{{ route('orders.index') }}" @if (! $filter) aria-current="page" @endif>Tutti</a>
-        <a class="ef-tab" href="{{ route('orders.index', ['vista' => 'da-pagare']) }}" @if ($filter === 'da-pagare') aria-current="page" @endif>Da pagare</a>
-        <a class="ef-tab" href="{{ route('orders.index', ['vista' => 'in-viaggio']) }}" @if ($filter === 'in-viaggio') aria-current="page" @endif>In viaggio</a>
+        <a class="ef-tab" href="{{ route('orders.index', array_filter(['q' => $q])) }}" @if (! $filter) aria-current="page" @endif>Tutti</a>
+        <a class="ef-tab" href="{{ route('orders.index', array_filter(['vista' => 'da-pagare', 'q' => $q])) }}" @if ($filter === 'da-pagare') aria-current="page" @endif>Da pagare</a>
+        <a class="ef-tab" href="{{ route('orders.index', array_filter(['vista' => 'in-viaggio', 'q' => $q])) }}" @if ($filter === 'in-viaggio') aria-current="page" @endif>In viaggio</a>
     </nav>
 
+    @if ($pages->total() > 10 || $q !== '')
+        @include('partials.list-search', ['action' => route('orders.index'), 'q' => $q, 'keep' => ['vista' => $filter],
+            'placeholder' => auth()->user()->role === 'dealer' ? 'Numero d\'ordine' : 'Numero d\'ordine o negozio', 'total' => $pages->total()])
+    @endif
     @if ($groups->isEmpty())
-        <div class="ef-empty">{{ $filter ? 'Nessun ordine in questa vista.' : 'Ancora nessun ordine.' }}@if ($canOrder && ! $filter) <a class="ef-link" href="{{ route('orders.shop') }}">Fai il primo ordine →</a>@endif</div>
+        <div class="ef-empty">{{ $filter || $q !== '' ? 'Nessun ordine con questi filtri.' : 'Ancora nessun ordine.' }}@if ($canOrder && ! $filter) <a class="ef-link" href="{{ route('orders.shop') }}">Fai il primo ordine →</a>@endif</div>
     @else
         <ul class="ef-orders">
             @foreach ($groups as $ref => $group)
@@ -48,6 +52,7 @@
                 </li>
             @endforeach
         </ul>
+        {{ $pages->links() }}
     @endif
 </div>
 @endsection

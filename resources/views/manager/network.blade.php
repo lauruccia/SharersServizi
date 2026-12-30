@@ -171,7 +171,8 @@
     @if ($items->isEmpty())
         <div class="ef-empty">{{ $line ? 'Nessun agente segue dealer con questa linea.' : 'Ancora nessun agente.' }}</div>
     @else
-    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap">
+    @include('partials.quick-filter', ['target' => '#qf-rete-agenti', 'count' => $items->count(), 'what' => 'agenti', 'placeholder' => 'Cerca un agente, una zona o un capoarea'])
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap" id="qf-rete-agenti">
         <thead><tr><th>Agente</th><th>Zona</th><th>Accesso</th><th>Dealer in portafoglio</th><th>Capoarea</th><th></th></tr></thead>
         <tbody>
         @foreach ($items as $agent)
@@ -231,7 +232,8 @@
     @if ($items->isEmpty())
         <div class="ef-empty">Ancora nessun capoarea.</div>
     @else
-    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap">
+    @include('partials.quick-filter', ['target' => '#qf-rete-capoarea', 'count' => $items->count(), 'what' => 'capoarea', 'placeholder' => 'Cerca un capoarea'])
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap" id="qf-rete-capoarea">
         <thead><tr><th>Capoarea</th><th>Accesso</th><th>Agenti</th><th></th></tr></thead>
         <tbody>
         @foreach ($items as $head)
@@ -274,7 +276,8 @@
     @if ($items->isEmpty())
         <div class="ef-empty">Ancora nessuna area.</div>
     @else
-    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap">
+    @include('partials.quick-filter', ['target' => '#qf-rete-aree', 'count' => $items->count(), 'what' => 'aree', 'placeholder' => 'Cerca un\'area'])
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap" id="qf-rete-aree">
         <thead><tr><th>Area</th><th>Dealer</th><th>Ambassador</th><th></th></tr></thead>
         <tbody>
         @foreach ($items as $area)
@@ -303,7 +306,8 @@
     @if ($items->isEmpty())
         <div class="ef-empty">Ancora nessun ambassador.</div>
     @else
-    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap">
+    @include('partials.quick-filter', ['target' => '#qf-rete-ambassador', 'count' => $items->count(), 'what' => 'ambassador', 'placeholder' => 'Cerca un ambassador'])
+    <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap" id="qf-rete-ambassador">
         <thead><tr><th>Ambassador</th><th>Dealer</th><th></th></tr></thead>
         <tbody>
         @foreach ($items as $amb)

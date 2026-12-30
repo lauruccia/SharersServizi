@@ -19,6 +19,8 @@ class TicketController extends Controller
     public function index(Request $request)
     {
         $user = $request->user();
+        $state = array_key_exists((string) $request->query('stato'), Manager\TicketController::STATES) ? $request->query('stato') : null;
+        $q = trim((string) $request->query('q', ''));
         $tickets = Ticket::query()->with('dealer')
             ->where(function (Builder $q) use ($user) {
                 $q->where('user_id', $user->id);
@@ -26,9 +28,11 @@ class TicketController extends Controller
                     $q->orWhere('agent_id', $user->agent?->id);
                 }
             })
-            ->latest('last_message_at')->get();
+            ->when($state, fn ($w) => $w->where('status', $state))
+            ->when($q !== '', fn ($w) => $w->search($q))
+            ->latest('last_message_at')->paginate(20)->withQueryString();
 
-        return view('tickets.index', compact('tickets'));
+        return view('tickets.index', compact('tickets', 'state', 'q'));
     }
 
     public function create(Request $request)

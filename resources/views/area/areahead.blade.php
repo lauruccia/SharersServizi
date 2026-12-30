@@ -94,7 +94,8 @@
 @if ($agents->isEmpty())
     <div class="ef-empty">Nessun agente assegnato a te: lo assegna il back office.</div>
 @else
-<div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
+@include('partials.quick-filter', ['target' => '#qf-agenti', 'count' => $agents->count(), 'what' => 'agenti', 'placeholder' => 'Cerca un agente o una zona'])
+<div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards" id="qf-agenti">
     <thead><tr><th>Agente</th><th>Zona</th><th>Dealer</th><th>Attivazioni</th><th>SIM · luce e gas · fibra</th><th>Compensi dealer</th></tr></thead>
     <tbody>
     @foreach ($agents as $agent)
@@ -148,7 +149,8 @@
 @if ($dealers->isEmpty())
     <div class="ef-empty">Ancora nessun dealer sotto i tuoi agenti.</div>
 @else
-<div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards">
+@include('partials.quick-filter', ['target' => '#qf-dealer', 'count' => $dealers->count(), 'what' => 'dealer', 'placeholder' => 'Cerca un negozio, una zona o un agente'])
+<div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--cards" id="qf-dealer">
     <thead><tr><th>Negozio</th><th>Zona</th><th>Agente</th><th>Attivazioni mese</th><th>Stato</th><th></th></tr></thead>
     <tbody>
     @foreach ($dealers->sortByDesc(fn ($d) => $lines->get($d->id)['derived']['activations'] ?? -1) as $dealer)

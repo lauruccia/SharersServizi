@@ -13,8 +13,12 @@
     @endforeach
 </nav>
 
+@include('partials.list-search', ['action' => route('manager.requests'), 'q' => $q, 'keep' => ['stato' => $status],
+    'placeholder' => 'Nome, negozio, email, telefono o comune',
+    'selects' => [['name' => 'regione', 'label' => 'Regione', 'all' => 'Tutte', 'value' => $region, 'options' => array_combine((array) config('effepi.regions'), (array) config('effepi.regions'))]],
+    'total' => $requests->total()])
 @if ($requests->isEmpty())
-    <div class="ef-empty">Nessuna richiesta in questo elenco.</div>
+    <div class="ef-empty">{{ $q !== '' || $region ? 'Nessuna richiesta con questi filtri.' : 'Nessuna richiesta in questo elenco.' }}</div>
 @else
 <div class="ef-table-wrap ef-table-wrap--cards">
 <table class="ef-table ef-table--cards">
@@ -72,5 +76,6 @@
     </tbody>
 </table>
 </div>
+{{ $requests->links() }}
 @endif
 @endsection
