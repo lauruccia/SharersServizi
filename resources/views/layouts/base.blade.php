@@ -14,6 +14,7 @@
     <link rel="stylesheet" href="{{ asset('css/app.css') }}?v={{ filemtime(public_path('css/app.css')) }}">
     {{-- Stile "Control Room" (21/12/2026): sopra app.css, colori scuri e menu laterale delle aree. --}}
     <link rel="stylesheet" href="{{ asset('css/control-room.css') }}?v={{ filemtime(public_path('css/control-room.css')) }}">
+    @stack('styles')
 </head>
 <body class="@hasSection('theme')@yield('theme')@else cr-theme @endif">
 @include('partials.impersonation-banner')

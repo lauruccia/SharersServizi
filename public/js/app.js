@@ -57,6 +57,15 @@
     setInterval(function () { if (hover) return; cur = (cur + 1) % pins.length; show(cur); }, 1600);
   }
 
+  // Scene animate della home: ogni scheda si può fermare e far ripartire.
+  document.querySelectorAll('[data-scene-toggle]').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var paused = b.closest('.en-scene').classList.toggle('is-paused');
+      b.textContent = paused ? 'Riprendi' : 'Pausa';
+      b.setAttribute('aria-label', (paused ? 'Riprendi' : 'Metti in pausa') + ' l\'animazione');
+    });
+  });
+
   // Menu a pulsante (mobile).
   var burger = document.querySelector('.ef-burger');
   var menu = document.getElementById('ef-menu');

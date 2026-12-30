@@ -372,8 +372,6 @@ a.cr-notice:hover,a.cr-notice:focus-visible{border-color:var(--cr-accent)}
 .cr-theme--public .ef-faq{border-radius:14px}
 .cr-theme--public .ef-faq summary{color:var(--ink)}
 .cr-theme--public .ef-faq summary::after{color:var(--cr-accent)}
-.cr-theme--public #contatti{background:none}
-.cr-theme--public #contatti>.ef-wrap{background:#162936;border:1px solid var(--line);border-radius:20px;padding:44px}
 @media (max-width:860px){
   .js .cr-theme--public .ef-nav--links{background:var(--cr-bg);border-top-color:var(--line);box-shadow:0 14px 24px rgba(0,0,0,.4)}
   .js .cr-theme--public .ef-nav--links a{border-bottom-color:var(--line)}
@@ -386,7 +384,6 @@ a.cr-notice:hover,a.cr-notice:focus-visible{border-color:var(--cr-accent)}
 @media (max-width:560px){
   .cr-theme--public .ef-number{padding:6px 12px}
   .cr-theme--public .ef-number__circle{font-size:1.7rem;width:auto;height:auto}
-  .cr-theme--public #contatti>.ef-wrap{padding:26px 20px;margin:0 15px;width:auto}
 }
 
 /* Pagina Rete (21/12/2026, richiesta di Laura): righe più basse. */

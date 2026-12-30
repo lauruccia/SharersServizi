@@ -1,5 +1,10 @@
 # Design
 
+**Sito pubblico "Executive navy" (30/12/2026):** la home segue l'impostazione del concept blu 03 (foto del dealer, numeri,
+progetto, tre scene animate, servizi, mappa, due percorsi, passaggi, storia, FAQ, contatti) con i colori già approvati dal
+cliente (`--cr-*` di `control-room.css`). Stili in `public/css/sito-pubblico.css`, caricato solo da `layouts/public`.
+`home-hub`, `home-chain` e `home-steps`, descritte più sotto, sono state sostituite da `home-scenes` e dalle sezioni della home.
+
 **Decisione 26/11/2026:** la bozza del cliente era solo un esempio. Il portale riprende colori, stile e
 layout di **Optima** (optimaitalia.com), di cui Effepi è partner. Il logo Optima **non** si usa:
 c'è un logo Effepi Master originale in stile Optima (`public/img/logo-effepi.png`, `.svg`,
