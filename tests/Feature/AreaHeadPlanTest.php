@@ -109,7 +109,7 @@ class AreaHeadPlanTest extends TestCase
             $this->assertEquals([15, 5], array_column($i->extras, 'amount')); // SDD, email
         }
 
-        $agent = PayPlan::query()->where('kind', 'agent')->with('items.tiers')->sole();
+        $agent = PayPlan::query()->where('kind', 'agent')->with('items.tiers')->orderBy('valid_from')->first();
         $this->assertEquals([1000, 500, 1000], [$agent->param('fixed'), $agent->param('bonus'), $agent->param('quarterly')]);
         $t = $tiers($agent);
         $this->assertEquals([[0, 0, 0], [80, 1, 0], [100, 2, 0], [135, 3, 0]], $t['SIM']);

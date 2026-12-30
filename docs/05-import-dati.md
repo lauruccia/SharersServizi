@@ -114,6 +114,13 @@ versione di allora. Nessuna modifica al database. In Panoramica: guadagni del Ma
 Interpretazioni da confermare (vedi `10-domande-aperte.md`): "inserito/importato" letto come tasso di conversione delle pratiche;
 energy = luce + gas; churn minimo 4% riportato ma non usato.
 
+## Fisso degli agenti a fasce (30/12/2026)
+
+Da dicembre 2026 il fisso dell'agente dipende dal target mensile di luce e gas (insieme): sotto il 50% 250 €, dal 50 al 79% 500 €,
+dall'80% in su 1.000 € (come prima: il cliente non ha scritto l'importo). Senza target assegnato vale la prima fascia.
+Provvigioni, bonus e premio trimestrale non cambiano. `AgentFixedTiers` divide una volta sola il piano agenti con fisso di 1.000 €
+(fino a novembre 2026 resta com'era); le fasce si modificano nel piano (`params.fixed_tiers`, *Piani compensi → Agenti*). Nessun SQL.
+
 ## Compensi dei capoarea (22/12/2026)
 
 Fonte: "PIANO COMPENSI EFFEPI MASTER.xlsx" del cliente (Drive, 22/12/2026), che raccoglie i piani di Master, dealer, agenti e capoarea.

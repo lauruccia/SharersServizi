@@ -7,6 +7,7 @@ use App\Models\AreaHead;
 use App\Models\Dealer;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
@@ -26,6 +27,7 @@ class BillingInviteTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->travelTo(Carbon::create(2026, 11, 15, 10)); // fisso unico di 1.000 €: da dicembre 2026 è a fasce (AgentFixedTiers)
         $this->headUser = User::factory()->create(['role' => 'capoarea']);
         $head = AreaHead::query()->create(['user_id' => $this->headUser->id]);
         $other = AreaHead::query()->create(['user_id' => User::factory()->create(['role' => 'capoarea'])->id]);

@@ -194,6 +194,9 @@ Fatto e coperto da test (66 test):
     (`settings.sharers_targets`), siti dei clienti e ordini dai siti (`SharersSitesReport`), da file o a mano in *Dati Sharers*.
   SQL per cPanel (prima dei file): `database/sql/2026_12_23_storico_e_siti_sharers.sql`. Dettagli in `docs/05`.
 
+- **fisso degli agenti a fasce** (30/12): da dicembre 2026 il fisso dipende dal target di luce e gas (`params.fixed_tiers` del piano agenti,
+  `AgentPlan::fixed`); `AgentFixedTiers` divide il piano una volta al primo uso. Dettagli in `docs/05`. Nessuna modifica al database.
+
 Non ancora fatto: collegamento automatico con sharers.it (iscritti e acquisti si caricano da file),
 supplemento SIM Optima oltre le 40 nel piano compensi.
 Dove mancano i dati le aree mostrano "—".

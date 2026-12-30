@@ -42,7 +42,7 @@ class BillingInvite
     private function networkLines(array $res): array
     {
         $labels = PayPlanItem::AGENT_METRICS;
-        $lines = [['label' => 'Fisso mensile', 'detail' => null, 'cents' => $res['fixed']]];
+        $lines = [['label' => 'Fisso mensile', 'detail' => ($res['fixed_tier'] ?? null) ? (($p = $res['fixed_tier']['percent']) === null ? 'target di luce e gas non assegnato' : 'luce e gas al '.number_format($p, 0, ',', '.').'% del target') : null, 'cents' => $res['fixed']]];
         foreach ($res['commissions'] as $product => $cents) {
             $unit = $res['bands'][$product][$product] ?? 0;
             $lines[] = ['label' => 'Provvigioni '.($labels[$product] ?? $product), 'detail' => $res['done'][$product].' pz × '.number_format($unit, 2, ',', '.').' €', 'cents' => $cents];

@@ -34,17 +34,18 @@ class AgentPlan
      * Piano in forma di array per NetworkEarnings, dal piano componibile (PayPlan di tipo "agent" o "area_head").
      * Null = nessun piano: niente fisso, niente provvigioni.
      *
-     * @return array{name: string, fixed: float, bonus: float, quarterly: float, productive_min: int, items: array<int, array{key: string, label: string, basis: string, tiers: array<int, array{from: float, amount: float}>}>}
+     * @return array{name: string, fixed: float, fixed_tiers: array<int, array{from: float, amount: float}>, bonus: float, quarterly: float, productive_min: int, items: array<int, array{key: string, label: string, basis: string, tiers: array<int, array{from: float, amount: float}>}>}
      */
     public static function fromPlan(?PayPlan $plan): array
     {
         if (! $plan) {
-            return ['name' => '', 'fixed' => 0.0, 'bonus' => 0.0, 'quarterly' => 0.0, 'productive_min' => 1, 'items' => []];
+            return ['name' => '', 'fixed' => 0.0, 'fixed_tiers' => [], 'bonus' => 0.0, 'quarterly' => 0.0, 'productive_min' => 1, 'items' => []];
         }
 
         return [
             'name' => $plan->name,
             'fixed' => (float) $plan->param('fixed'),
+            'fixed_tiers' => collect((array) $plan->param('fixed_tiers'))->map(fn ($t) => ['from' => (float) $t['from'], 'amount' => (float) $t['amount']])->sortBy('from')->values()->all(),
             'bonus' => (float) $plan->param('bonus'),
             'quarterly' => (float) $plan->param('quarterly'),
             'productive_min' => max(1, (int) $plan->param('productive_min')),
@@ -53,6 +54,22 @@ class AgentPlan
                 'tiers' => $i->tiers->sortBy('min_qty')->map(fn ($t) => ['from' => (float) $t->min_qty, 'amount' => (float) $t->amount])->values()->all(),
             ])->values()->all(),
         ];
+    }
+
+    /** Voce su cui si misura il fisso a fasce: luce e gas insieme. */
+    public const FIXED_METRIC = 'luce_gas';
+
+    /**
+     * Fisso del mese in euro e la sua fascia (null se il fisso è uguale per tutti). Senza target di luce e gas vale la prima fascia,
+     * come per le provvigioni.
+     *
+     * @return array{0: float, 1: ?array{from: float, amount: float}}
+     */
+    public static function fixed(array $plan, ?float $percent): array
+    {
+        $tier = self::tier(['basis' => 'target', 'tiers' => $plan['fixed_tiers'] ?? []], $percent);
+
+        return [$tier['amount'] ?? (float) $plan['fixed'], $tier];
     }
 
     /** Scaglione di una voce: l'ultimo con "da" <= valore. Sul target senza target assegnato (o sotto il primo) si paga il primo. */

@@ -43,7 +43,7 @@
         <div class="cr-kpi">
             <small>Perdi se non raggiungi l'obiettivo</small>
             <strong class="is-risk">{{ $eur($myMonth['missed']) }}</strong>
-            <em>provvigioni alla fascia del 100% e bonus del mese</em>
+            <em>fisso e provvigioni alla fascia del 100%, bonus del mese</em>
         </div>
         <a class="cr-kpi" href="{{ route('production.index') }}">
             <small>Compensi dei tuoi dealer a {{ $month }}</small>

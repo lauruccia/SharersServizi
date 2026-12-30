@@ -62,6 +62,22 @@
             <div class="ef-field"><label for="quarterly">Premio trimestrale (100% nei 3 mesi) €</label><input class="ef-input" id="quarterly" type="number" step="0.01" min="0" name="params[quarterly]" value="{{ $p('quarterly') }}"></div>
             <div class="ef-field"><label for="pmin">Attivazioni perché un dealer sia "produttivo"</label><input class="ef-input" id="pmin" type="number" min="1" name="params[productive_min]" value="{{ $p('productive_min') }}"></div>
         </div>
+        @if ($plan->kind === 'agent')
+        @php($fixedRows = array_pad(array_values((array) $p('fixed_tiers')), count((array) $p('fixed_tiers')) + 2, []))
+        <h4>Fisso a fasce sul target di luce e gas</h4>
+        <p class="ef-muted">Facoltativo: se compili le fasce, sostituiscono il fisso mensile qui sopra. Ogni fascia vale dalla percentuale indicata fino alla fascia successiva; l'ultima vale anche oltre il 100%. Senza target assegnato si paga la prima fascia. Per togliere una fascia svuota la riga.</p>
+        <div class="ef-table-wrap"><table class="ef-table ef-table--compact">
+            <thead><tr><th>Da % del target</th><th>Fisso €</th></tr></thead>
+            <tbody>
+            @foreach ($fixedRows as $n => $row)
+                <tr>
+                    <td><input class="ef-input" type="number" step="0.1" min="0" max="1000" name="params[fixed_tiers][{{ $n }}][from]" value="{{ $row['from'] ?? '' }}" aria-label="Fascia {{ $n + 1 }}, da % del target"></td>
+                    <td><input class="ef-input" type="number" step="0.01" min="0" name="params[fixed_tiers][{{ $n }}][amount]" value="{{ $row['amount'] ?? '' }}" aria-label="Fascia {{ $n + 1 }}, fisso in euro"></td>
+                </tr>
+            @endforeach
+            </tbody>
+        </table></div>
+        @endif
         @else
         <div class="ef-cols3">
             <div class="ef-field"><label for="fmnp">Fibra con portabilità si riconosce da</label><select class="ef-input" id="fmnp" name="params[fibra_mnp]">

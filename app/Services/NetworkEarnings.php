@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 
 /**
  * Calcolo comune ai compensi di agenti (AgentEarnings) e capoarea (AreaHeadEarnings), dal loro piano compensi:
- * fisso + provvigioni a pezzo (fascia per prodotto in base al target del mese, applicata a tutti i pezzi)
+ * fisso (per gli agenti a fasce sul target di luce e gas) + provvigioni a pezzo (fascia per prodotto in base al target del mese, applicata a tutti i pezzi)
  * + bonus se tutti i target sono al 100% + premio trimestrale se il 100% è raggiunto nei 3 mesi del trimestre.
  * Gli storni dell'invito Optima → Effepi tolgono la provvigione dei pezzi stornati (InviteReversals).
  * I pezzi sono le attivazioni dei dealer che la persona vede (ReportDealer, data di stipula). Importi in centesimi.
@@ -78,7 +78,10 @@ abstract class NetworkEarnings
         $progress = $this->progress($plan, $done, $targets, $percent);
         $sum = array_sum($commissions);
 
-        $fixed = (int) round($plan['fixed'] * 100);
+        $fixedPercent = $percent[AgentPlan::FIXED_METRIC];
+        [$fixedAmount, $fixedTier] = AgentPlan::fixed($plan, $fixedPercent);
+        $fixed = (int) round($fixedAmount * 100);
+        $fixedAtTarget = (int) round(AgentPlan::fixed($plan, 100.0)[0] * 100);
         $bonus = $allMet ? (int) round($plan['bonus'] * 100) : 0;
         $quarterly = $this->quarterly($who, $month, $plan, $allMet);
         $others = $this->others($who, $month);
@@ -87,7 +90,7 @@ abstract class NetworkEarnings
         // Piani aggiuntivi: le loro provvigioni, il loro fisso e il loro bonus si sommano.
         $extra = [];
         foreach ($extraPlans as $xp) {
-            $c = array_sum($this->commissions($xp, $done, $percent)[1]) + (int) round($xp['fixed'] * 100) + ($allMet ? (int) round($xp['bonus'] * 100) : 0);
+            $c = array_sum($this->commissions($xp, $done, $percent)[1]) + (int) round(AgentPlan::fixed($xp, $fixedPercent)[0] * 100) + ($allMet ? (int) round($xp['bonus'] * 100) : 0);
             if ($c) {
                 $extra[] = ['name' => $xp['name'], 'cents' => $c];
             }
@@ -105,6 +108,7 @@ abstract class NetworkEarnings
             'bands' => $bands,
             'commissions' => $commissions,
             'fixed' => $fixed,
+            'fixed_tier' => $fixedTier ? $this->fixedTier($plan, $fixedTier, $done, $targets) : null,
             'bonus' => $bonus,
             'quarterly' => $quarterly,
             'other_operators' => $others,
@@ -116,9 +120,28 @@ abstract class NetworkEarnings
             'total' => $fixed + $sum + $bonus + $quarterly + $others + $sharers + $extraSum + $reversal,
             'all_targets_met' => $allMet,
             'has_target' => $hasTarget,
-            // "Quanto perdi se non raggiungi l'obiettivo": provvigioni alla fascia del 100% e bonus mancanti.
-            'missed' => $allMet ? 0 : ($atTarget - $sum) + (int) round($plan['bonus'] * 100),
+            // "Quanto perdi se non raggiungi l'obiettivo": provvigioni e fisso alla fascia del 100% e bonus mancanti.
+            'missed' => $allMet ? 0 : ($atTarget - $sum) + max(0, $fixedAtTarget - $fixed) + (int) round($plan['bonus'] * 100),
             'at_target' => $atTarget,
+        ];
+    }
+
+    /**
+     * Fascia del fisso raggiunta e la prossima: quanti contratti di luce e gas mancano (null senza target).
+     *
+     * @return array{from: float, percent: ?float, next: ?array{from: float, amount: float}, missing: ?int}
+     */
+    private function fixedTier(array $plan, array $tier, array $done, array $targets): array
+    {
+        $k = AgentPlan::FIXED_METRIC;
+        $target = $targets[$k] ?? 0;
+        $next = collect($plan['fixed_tiers'])->first(fn ($t) => $t['from'] > $tier['from']);
+
+        return [
+            'from' => $tier['from'],
+            'percent' => $target ? round($done[$k] / $target * 100, 1) : null,
+            'next' => $next,
+            'missing' => $next && $target ? max(0, (int) ceil($target * $next['from'] / 100 - 1e-9) - $done[$k]) : null,
         ];
     }
 

@@ -116,6 +116,9 @@ class PayPlanController extends Controller
             'params' => ['nullable', 'array'],
             'params.fibra_mnp' => ['nullable', 'in:tipo_attivazione,portabilita'],
             'params.fixed' => ['nullable', 'numeric', 'min:0', 'max:999999'],
+            'params.fixed_tiers' => ['nullable', 'array', 'max:20'],
+            'params.fixed_tiers.*.from' => ['nullable', 'numeric', 'min:0', 'max:1000', 'required_with:params.fixed_tiers.*.amount'],
+            'params.fixed_tiers.*.amount' => ['nullable', 'numeric', 'min:0', 'max:999999', 'required_with:params.fixed_tiers.*.from'],
             'params.bonus' => ['nullable', 'numeric', 'min:0', 'max:999999'],
             'params.quarterly' => ['nullable', 'numeric', 'min:0', 'max:999999'],
             'params.productive_min' => ['nullable', 'integer', 'min:1', 'max:1000'],
@@ -147,6 +150,8 @@ class PayPlanController extends Controller
             'assign.*' => ['nullable'],
         ], [
             'items.required' => 'Aggiungi almeno una voce al piano.',
+            'params.fixed_tiers.*.from.required_with' => 'Fisso a fasce: manca la percentuale di una fascia.',
+            'params.fixed_tiers.*.amount.required_with' => 'Fisso a fasce: manca l\'importo di una fascia.',
             'items.*.label.required' => 'Ogni voce deve avere un nome.',
             'items.*.tiers.required' => 'Ogni voce deve avere almeno uno scaglione.',
         ]);
@@ -222,6 +227,10 @@ class PayPlanController extends Controller
                 'quarterly' => (float) ($data['params']['quarterly'] ?? 0), 'productive_min' => (int) ($data['params']['productive_min'] ?? 1)]
             : ['fibra_mnp' => $data['params']['fibra_mnp'] ?? 'tipo_attivazione', 'count_pending' => $request->boolean('params.count_pending')];
 
+        if ($plan->kind === 'agent') {
+            $params['fixed_tiers'] = $this->fixedTiers((array) ($data['params']['fixed_tiers'] ?? []));
+        }
+
         DB::transaction(function () use ($plan, $data, $request, $network, $from, $to, $params, $items, $assign) {
             $plan->fill([
                 'name' => trim($data['name']),
@@ -247,5 +256,20 @@ class PayPlanController extends Controller
                 $plan->assignments()->create($a);
             }
         });
+    }
+
+    /** Fasce del fisso degli agenti, in ordine; la prima deve partire da 0 perché ogni risultato abbia la sua fascia. */
+    private function fixedTiers(array $rows): array
+    {
+        $tiers = collect($rows)->filter(fn ($t) => ($t['from'] ?? '') !== '')
+            ->map(fn ($t) => ['from' => (float) $t['from'], 'amount' => (float) $t['amount']])->sortBy('from')->values();
+        if ($tiers->isNotEmpty() && $tiers[0]['from'] > 0) {
+            throw ValidationException::withMessages(['params.fixed_tiers' => 'Fisso a fasce: la prima fascia deve partire da 0%.']);
+        }
+        if ($tiers->pluck('from')->duplicates()->isNotEmpty()) {
+            throw ValidationException::withMessages(['params.fixed_tiers' => 'Fisso a fasce: due fasce partono dalla stessa percentuale.']);
+        }
+
+        return $tiers->all();
     }
 }

@@ -47,7 +47,7 @@ class FibraPortabilityFix
                 // A parità di assegnazione vince il piano con l'inizio più recente: se un piano passa a dicembre, passano anche
                 // i principali che lo seguivano, altrimenti da dicembre perderebbero la precedenza.
                 if ($plan->valid_from->lt($from) && ($wrong || ($split && ! $plan->additive))) {
-                    self::keepHistory($plan, $from);
+                    $plan->splitFrom($from);
                     $split = $split || ! $plan->additive;
                 }
                 foreach ($wrong as [$tier, $mnp]) {
@@ -74,34 +74,5 @@ class FibraPortabilityFix
         }
 
         return $out;
-    }
-
-    /** Copia del piano com'era, valida fino al mese prima; l'originale parte da $from. */
-    private static function keepHistory(PayPlan $plan, Carbon $from): void
-    {
-        $last = $from->copy()->subMonth();
-        $old = $plan->replicate();
-        $old->name = mb_substr($plan->name, 0, 90).' (fino a '.$last->translatedFormat('F Y').')';
-        $old->valid_to = $last->toDateString();
-        $old->save();
-        foreach ($plan->items as $item) {
-            $copy = $item->replicate();
-            $copy->pay_plan_id = $old->id;
-            $copy->save();
-            foreach ($item->tiers as $tier) {
-                $t = $tier->replicate();
-                $t->pay_plan_item_id = $copy->id;
-                $t->save();
-            }
-        }
-        foreach ($plan->assignments as $assignment) {
-            $a = $assignment->replicate();
-            $a->pay_plan_id = $old->id;
-            $a->save();
-        }
-        $plan->update([
-            'name' => mb_substr($plan->name, 0, 90).' (da '.$from->translatedFormat('F Y').')',
-            'valid_from' => $from->toDateString(),
-        ]);
     }
 }

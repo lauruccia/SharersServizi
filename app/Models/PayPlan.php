@@ -22,6 +22,7 @@ class PayPlan extends Model
         'count_pending' => false,          // paga anche i contratti "in lavorazione"
         // agenti e capoarea
         'fixed' => 0,
+        'fixed_tiers' => [],   // solo agenti: fisso a fasce sul target di luce e gas [['from' => %, 'amount' => €], ...]; vuoto = "fixed" sempre
         'bonus' => 0,          // se nel mese raggiunge il 100% di tutti i target
         'quarterly' => 0,      // se raggiunge il 100% nei 3 mesi del trimestre
         'productive_min' => 1, // attivazioni perché un dealer conti come produttivo
@@ -83,6 +84,35 @@ class PayPlan extends Model
 
         return $this->active && $this->valid_from->lte($m->copy()->endOfMonth())
             && ($this->valid_to === null || $this->valid_to->gte($m));
+    }
+
+    /** Copia del piano com'era, valida fino al mese prima; questo parte da $from. */
+    public function splitFrom(Carbon $from): void
+    {
+        $last = $from->copy()->subMonth();
+        $old = $this->replicate();
+        $old->name = mb_substr($this->name, 0, 90).' (fino a '.$last->translatedFormat('F Y').')';
+        $old->valid_to = $last->toDateString();
+        $old->save();
+        foreach ($this->items as $item) {
+            $copy = $item->replicate();
+            $copy->pay_plan_id = $old->id;
+            $copy->save();
+            foreach ($item->tiers as $tier) {
+                $t = $tier->replicate();
+                $t->pay_plan_item_id = $copy->id;
+                $t->save();
+            }
+        }
+        foreach ($this->assignments as $assignment) {
+            $a = $assignment->replicate();
+            $a->pay_plan_id = $old->id;
+            $a->save();
+        }
+        $this->update([
+            'name' => mb_substr($this->name, 0, 90).' (da '.$from->translatedFormat('F Y').')',
+            'valid_from' => $from->toDateString(),
+        ]);
     }
 
     public function periodLabel(): string

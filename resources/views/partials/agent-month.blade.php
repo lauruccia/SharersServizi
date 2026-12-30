@@ -25,7 +25,11 @@
     @endforeach
     </tbody>
 </table></div>
-<div class="ef-order-line"><span>Fisso</span><strong>{{ $eur($res['fixed']) }}</strong></div>
+@php($ft = $res['fixed_tier'] ?? null)
+<div class="ef-order-line"><span>Fisso{{ $ft ? ' ('.($ft['percent'] === null ? 'target di luce e gas non assegnato: fascia più bassa' : 'luce e gas al '.number_format($ft['percent'], 0, ',', '.').'% del target').')' : '' }}</span><strong>{{ $eur($res['fixed']) }}</strong></div>
+@if ($ft && $ft['next'] && $ft['missing'])
+<p class="ef-muted">Con {{ $ft['missing'] === 1 ? 'un altro contratto' : 'altri '.$ft['missing'].' contratti' }} di luce o gas il fisso passa a {{ $eur((int) round($ft['next']['amount'] * 100)) }}.</p>
+@endif
 <div class="ef-order-line"><span>Bonus target del mese</span><strong>{{ $res['bonus'] ? $eur($res['bonus']) : 'non raggiunto' }}</strong></div>
 @if ($res['month']->month % 3 === 0)
 <div class="ef-order-line"><span>Premio produzione trimestrale</span><strong>{{ $res['quarterly'] ? $eur($res['quarterly']).' (pagato il mese dopo)' : 'non raggiunto' }}</strong></div>

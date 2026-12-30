@@ -31,6 +31,7 @@ class LegacyPlanImporter
         }
         FibraPortabilityFix::run(); // da dicembre 2026 la portabilità della fibra vale 20 €
         AreaHeadPlanSeed::run(); // piano dei capoarea dal file del cliente
+        AgentFixedTiers::run(); // fisso degli agenti a fasce sul target di luce e gas
     }
 
     public static function run(): void
