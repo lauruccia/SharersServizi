@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\ContractRequestMail;
 use App\Models\ActivityLog;
+use App\Models\BillComparison;
 use App\Models\ContractRequest;
 use App\Models\ContractRequestFile;
 use App\Services\ContractDrafts;
@@ -35,6 +36,7 @@ class ContractRequestController extends Controller
         $earliest = CustomerCall::earliest();
 
         return view('contracts.create', [
+            'comparison' => $this->comparison($request, old('confronto', $request->query('confronto'))),
             'dealer' => $request->user()->dealer()->firstOrFail(),
             'draft' => $key,
             'kept' => $this->drafts->files($key),
@@ -42,6 +44,14 @@ class ContractRequestController extends Controller
             'days' => CustomerCall::days($earliest),
             'slots' => CustomerCall::slots(),
         ]);
+    }
+
+    /** Confronto del comparatore bollette da cui parte la pratica: solo del dealer e non ancora diventato contratto. */
+    private function comparison(Request $request, mixed $id): ?BillComparison
+    {
+        return is_numeric($id)
+            ? BillComparison::query()->where('dealer_id', $request->user()->dealer()->firstOrFail()->id)->whereNull('contract_request_id')->find((int) $id)
+            : null;
     }
 
     public function store(Request $request)
@@ -122,6 +132,7 @@ class ContractRequestController extends Controller
                 'status' => 'ricevuta', 'authorized_at' => now(),
             ]);
             $this->drafts->attach($key, $contract, [...$needed, 'altro']);
+            $this->comparison($request, $request->input('confronto'))?->update(['contract_request_id' => $contract->id]);
 
             return $contract;
         });

@@ -103,4 +103,4 @@ dell'anagrafica con limite di dimensione, oppure link protetto ai documenti al p
 
 ## Link esterni (modificabili dai manager)
 
-Optimaster · Comparatore bollette · sharers.it · rapicom.it
+Optimaster · sharers.it · rapicom.it

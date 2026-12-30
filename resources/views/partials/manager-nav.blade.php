@@ -6,6 +6,7 @@
         'manager.registries' => \App\Models\Dealer::query()->whereNotNull('registry_submitted_at')->whereNull('registry_completed_at')->count(),
         'manager.orders' => \App\Models\Order::newForBackOfficeCount(auth()->user()), // solo quelli che non ha ancora aperto
         'manager.contracts' => \App\Models\ContractRequest::query()->where('status', 'ricevuta')->count(),
+        'manager.comparator' => \App\Services\ComparatorRates::outdated() ? 1 : 0, // manca il PUN o il PSV del mese scorso
         'manager.tickets' => \App\Models\Ticket::query()->where('status', \App\Models\Ticket::OPEN)->count(),
     ];
     $groups = [
@@ -18,6 +19,8 @@
             ['Ordini', 'manager.orders', 'manager.orders*|orders.group'],
             ['Nuovo ordine per un dealer', 'orders.shop', 'orders.shop|orders.checkout'],
             ['Promo Dedicate', 'manager.promos', 'manager.promos*'],
+            ['Comparatore bollette', 'tools.comparatore', 'tools.comparatore|comparator.*'],
+            ['Prezzi del comparatore', 'manager.comparator', 'manager.comparator'],
             ['Dati Sharers', 'manager.data', 'manager.data*', ['area' => 'sharers']],
             ['Dati Fidelity Card', 'manager.data', 'manager.data*', ['area' => 'fidelity']],
         ]],

@@ -3,7 +3,8 @@
 
 @php
     $C = \App\Models\ContractRequest::class;
-    $services = (array) old('services', []);
+    $services = (array) old('services', $comparison?->services() ?? []);
+    $business = old('kind', $comparison && $comparison->segment !== 'priv' ? 'business' : null) === 'business';
 @endphp
 
 @section('content')
@@ -15,18 +16,22 @@
 <form class="ef-card" method="post" action="{{ route('contracts.store') }}" enctype="multipart/form-data" data-once data-contract-form>
     @csrf
     <input type="hidden" name="draft" value="{{ $draft }}">
+    @if ($comparison)
+        <input type="hidden" name="confronto" value="{{ $comparison->id }}">
+        <div class="ef-alert">Dal confronto del {{ $comparison->created_at->format('d/m/Y') }}: {{ collect($comparison->result['rows'])->map(fn ($r) => $r['offer'] ?: $r['title'])->unique()->implode(', ') }}. Servizi e dati del cliente sono già riportati, controllali.</div>
+    @endif
 
     <fieldset class="ef-fieldset"><legend>1. Cliente</legend>
         <p class="ef-muted">Negozio: <strong>{{ $dealer->business_name }}</strong></p>
         <div class="ef-field"><label for="kind">Tipo di contratto</label>
             <select class="ef-input" id="kind" name="kind">
                 <option value="consumer">Consumer (privato)</option>
-                <option value="business" @selected(old('kind') === 'business')>Business (azienda o partita IVA)</option>
+                <option value="business" @selected($business)>Business (azienda o partita IVA)</option>
             </select></div>
         <div class="ef-cols2">
-            <div class="ef-field"><label for="customer_name">Nome e cognome, o ragione sociale</label><input class="ef-input" id="customer_name" name="customer_name" maxlength="190" value="{{ old('customer_name') }}" autocomplete="off" required></div>
+            <div class="ef-field"><label for="customer_name">Nome e cognome, o ragione sociale</label><input class="ef-input" id="customer_name" name="customer_name" maxlength="190" value="{{ old('customer_name', $comparison?->customer_name) }}" autocomplete="off" required></div>
             <div class="ef-field" data-when="business"><label for="sdi_code">Codice SDI (7 caratteri)</label><input class="ef-input" id="sdi_code" name="sdi_code" maxlength="7" value="{{ old('sdi_code') }}" autocomplete="off" required></div>
-            <div class="ef-field"><label for="phone">Telefono del cliente</label><input class="ef-input" id="phone" type="tel" name="phone" maxlength="40" value="{{ old('phone') }}" autocomplete="off" required></div>
+            <div class="ef-field"><label for="phone">Telefono del cliente</label><input class="ef-input" id="phone" type="tel" name="phone" maxlength="40" value="{{ old('phone', $comparison?->customer_phone) }}" autocomplete="off" required></div>
             <div class="ef-field"><label for="email">Email del cliente</label><input class="ef-input" id="email" type="email" name="email" maxlength="190" value="{{ old('email') }}" autocomplete="off" required></div>
         </div>
     </fieldset>

@@ -19,7 +19,7 @@
     $actions = [];
     // Ordine chiesto dal cliente (21/12/2026): Optimaster, comparatore, ordina.
     $actions[] = ['Vai a Optimaster', config('effepi.links.optimaster'), 'ghost', true];
-    $actions[] = ['Comparatore bollette', \App\Support\Links::comparatore(), 'ghost', true];
+    $actions[] = ['Comparatore bollette', route('tools.comparatore'), 'ghost', false];
     if ($canOrder) $actions[] = ['Ordina adesso', route('orders.shop'), null, false];
 @endphp
 @include('partials.cr-welcome', ['eyebrow' => 'Dealer · '.$dealer->business_name, 'name' => $dealer->contact_name ?: $dealer->business_name, 'actions' => $actions])

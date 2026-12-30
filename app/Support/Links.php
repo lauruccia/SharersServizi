@@ -5,14 +5,6 @@ namespace App\Support;
 /** Indirizzi che dipendono dalla configurazione. */
 class Links
 {
-    /** Comparatore bollette: l'indirizzo scritto nel .env (EFFEPI_LINK_COMPARATORE) o, se manca, quello ospitato dal portale. */
-    public static function comparatore(): string
-    {
-        $url = trim((string) config('effepi.links.comparatore'));
-
-        return in_array($url, ['', '#'], true) ? route('tools.comparatore') : $url;
-    }
-
     /** Numero per i link tel: e wa.me (solo cifre, con il prefisso 39 se manca). */
     public static function phoneDigits(?string $phone): ?string
     {

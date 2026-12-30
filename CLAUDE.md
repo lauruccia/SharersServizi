@@ -169,8 +169,8 @@ Fatto e coperto da test (66 test):
   Nessuna modifica al database.
 
 - **richieste del cliente** (22/12, cartella Drive "EFFEPI MASTER"):
-  - home del dealer con telefono dell'agente e *Vai a Optimaster – Comparatore bollette – Ordina adesso*; il comparatore è la pagina
-    del cliente (`resources/tools/comparatore-bollette.html`), se nel `.env` non c'è `EFFEPI_LINK_COMPARATORE` (`App\Support\Links`);
+  - home del dealer con telefono dell'agente e *Vai a Optimaster – Comparatore bollette – Ordina adesso*; il comparatore dal 30/12
+    è una pagina del portale (vedi sotto);
   - segnalazioni anche su Optima e Fidelity Card, con filtro per tipo;
   - ordine pagato (segnato a mano o con Stripe): email a `effepi.mail.orders` (`OrderPaidNotifier`) e avviso "Da preparare e spedire";
   - (30/12) nella Rete si chiama «Agente Sharers e altri operatori»; cambiare l'agente Optima chiede conferma e il registro attività salva prima e dopo;
@@ -206,6 +206,13 @@ Fatto e coperto da test (66 test):
 
 - **fisso degli agenti a fasce** (30/12): da dicembre 2026 il fisso dipende dal target di luce e gas (`params.fixed_tiers` del piano agenti,
   `AgentPlan::fixed`); `AgentFixedTiers` divide il piano una volta al primo uso. Dettagli in `docs/05`. Nessuna modifica al database.
+
+- **comparatore bollette nel portale** (30/12): la pagina del cliente ("Super Casa Smart") è `comparator/index` + `public/js/comparatore.js` + `public/css/comparatore.css`
+  (tutto sotto `.bc`). Le formule sono del cliente e stanno in due posti, da cambiare insieme: anteprima nel browser (`comparatore.js`) e calcolo valido
+  sul server (`BillComparator`). PUN, PSV e tariffe in `ComparatorRates` (`settings.comparator_rates`; senza salvataggi valgono i numeri del file del
+  cliente), modificabili in *Vendite → Prezzi del comparatore* (numerino nel menu quando manca il mese scorso). Confronti salvati in `bill_comparisons`
+  (`BillComparison`, `visibleTo`; il telefono del cliente solo ad autore, dealer e back office): stampa, WhatsApp con link wa.me, passaggio al contratto
+  (`contracts.create?confronto=ID`, solo il dealer). SQL per cPanel (prima dei file): `database/sql/2026_12_30_confronti_bollette.sql`.
 
 Non ancora fatto: collegamento automatico con sharers.it (iscritti e acquisti si caricano da file),
 supplemento SIM Optima oltre le 40 nel piano compensi.

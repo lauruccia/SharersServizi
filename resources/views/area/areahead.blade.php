@@ -18,7 +18,7 @@
     'eyebrow' => 'Capoarea · La tua struttura',
     'name' => auth()->user()->name,
     'note' => 'Vedi i tuoi agenti, i loro dealer e i loro ordini, e puoi ordinare per i dealer.',
-    'actions' => [['Ordina per un dealer', route('orders.shop'), null, false], ['Ordini dei tuoi agenti ('.$ordersCount.')', route('orders.index'), 'ghost', false]],
+    'actions' => [['Ordina per un dealer', route('orders.shop'), null, false], ['Ordini dei tuoi agenti ('.$ordersCount.')', route('orders.index'), 'ghost', false], ['Comparatore bollette', route('tools.comparatore'), 'ghost', false]],
 ])
 
 @include('partials.promo-strip')

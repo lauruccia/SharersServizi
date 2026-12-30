@@ -21,6 +21,7 @@
     'actions' => [
         ['＋ Nuova anagrafica dealer', route('registry.create'), null, false],
         ['Ordina per un dealer', route('orders.shop'), 'ghost', false],
+        ['Comparatore bollette', route('tools.comparatore'), 'ghost', false],
     ],
 ])
 @include('partials.promo-strip', ['route' => 'agent.area'])
@@ -105,9 +106,6 @@
             @if ($returned->isEmpty() && $incomplete->isEmpty() && $idle->isEmpty() && $unpaidOrders === 0)
                 <div class="cr-notice cr-notice--ok"><b>Tutto in ordine</b>Nessuna anagrafica da sistemare, nessun dealer fermo e nessun ordine da incassare.</div>
             @endif
-            <div class="cr-quick">
-                <a class="ef-btn ef-btn--ghost ef-btn--small" href="{{ \App\Support\Links::comparatore() }}" target="_blank" rel="noopener">Comparatore bollette</a>
-            </div>
         </section>
     </div>
 

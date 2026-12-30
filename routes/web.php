@@ -5,6 +5,7 @@ use App\Http\Controllers\AreaController;
 use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BillingInviteController;
+use App\Http\Controllers\ComparatorController;
 use App\Http\Controllers\ContestController;
 use App\Http\Controllers\ContractRequestController;
 use App\Http\Controllers\HomeController;
@@ -12,6 +13,7 @@ use App\Http\Controllers\Manager\AgentPlanController;
 use App\Http\Controllers\Manager\AreaHeadPlanController;
 use App\Http\Controllers\Manager\BillingInviteSendController;
 use App\Http\Controllers\Manager\BusinessLineController;
+use App\Http\Controllers\Manager\ComparatorRateController;
 use App\Http\Controllers\Manager\CompensationOperatorController;
 use App\Http\Controllers\Manager\ContentController;
 use App\Http\Controllers\Manager\ContractRequestController as ManagerContractController;
@@ -157,8 +159,13 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/segnalazioni', [TicketController::class, 'store'])->middleware('throttle:10,10')->name('tickets.store');
     });
 
-    // Comparatore bollette del cliente (pagina unica), quando nel .env non c'è un altro indirizzo.
-    Route::get('/comparatore-bollette', fn () => response()->file(resource_path('tools/comparatore-bollette.html'), ['Content-Type' => 'text/html; charset=UTF-8']))->name('tools.comparatore');
+    // Comparatore bollette del cliente: confronto, confronti salvati, stampa. I prezzi li aggiorna il back office.
+    Route::get('/comparatore-bollette', [ComparatorController::class, 'index'])->name('tools.comparatore');
+    Route::post('/comparatore-bollette', [ComparatorController::class, 'store'])->middleware('throttle:60,10')->name('comparator.store');
+    Route::get('/comparatore-bollette/salvati', [ComparatorController::class, 'saved'])->name('comparator.saved');
+    Route::get('/comparatore-bollette/{comparison}', [ComparatorController::class, 'show'])->whereNumber('comparison')->name('comparator.show');
+    Route::get('/comparatore-bollette/{comparison}/stampa', [ComparatorController::class, 'print'])->whereNumber('comparison')->name('comparator.print');
+    Route::post('/comparatore-bollette/{comparison}/elimina', [ComparatorController::class, 'destroy'])->whereNumber('comparison')->name('comparator.destroy');
 
     // Invio documenti per contratti: il dealer manda la pratica, il back office la lavora (sotto /manager).
     Route::get('/documenti-contratti/file/{file}', [ContractRequestController::class, 'file'])->whereNumber('file')->middleware('role:dealer,admin,superadmin')->name('contracts.file');
@@ -206,6 +213,10 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/google/callback', [GoogleController::class, 'callback'])->name('google.callback');
         Route::post('/google/scollega', [GoogleController::class, 'disconnect'])->name('google.disconnect');
         Route::post('/google/aggiorna', [GoogleController::class, 'sync'])->name('google.sync');
+
+        Route::get('/prezzi-comparatore', [ComparatorRateController::class, 'index'])->name('comparator');
+        Route::post('/prezzi-comparatore/indici', [ComparatorRateController::class, 'indexes'])->name('comparator.indexes');
+        Route::post('/prezzi-comparatore/tariffe', [ComparatorRateController::class, 'values'])->name('comparator.values');
 
         Route::get('/promo', [PromoController::class, 'index'])->name('promos');
         Route::post('/promo', [PromoController::class, 'store'])->name('promos.store');

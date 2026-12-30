@@ -60,7 +60,8 @@ Punto di partenza da rifinire quando arrivano i file reali del cliente (vedi `05
 - **faqs**: question, answer, audience, position.
 - **ticket_topics**: name; **tickets**: dealer_id, topic_id, body, status, reply, replied_by.
 - **contracts_sent**: user_id, file, note (per "Invia contratto al back office").
-- **settings**: numeri della home, link esterni (Optimaster, comparatore, sharers.it, rapicom.it).
+- **settings**: numeri della home, link esterni (Optimaster, sharers.it, rapicom.it), prezzi del comparatore (`comparator_rates`).
+- **bill_comparisons**: confronti salvati dal comparatore bollette (dati scritti, risultato con i prezzi di allora, cliente facoltativo, dealer, agente, pratica collegata).
 - **activity_log**: user_id, action, subject, data, created_at.
 
 ## Calcolo dei guadagni (deciso il 12/11/2026)

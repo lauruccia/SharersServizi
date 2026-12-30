@@ -66,7 +66,6 @@ return [
 
     'links' => [
         'optimaster' => env('EFFEPI_LINK_OPTIMASTER', '#'),
-        'comparatore' => env('EFFEPI_LINK_COMPARATORE', '#'),
         'sharers' => 'https://sharers.it',
         'sharers_admin' => 'https://sharers.it/admin', // dove i negozi gestiscono i loro store
         'rapicom' => 'https://www.rapicom.it',

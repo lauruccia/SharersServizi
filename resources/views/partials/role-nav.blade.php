@@ -12,6 +12,7 @@
             ['Panoramica', route($home), request()->routeIs($home) && request()->query('scheda') !== 'promo', 'home'],
             ['Ordini', route('orders.index'), request()->routeIs('orders.index', 'orders.group'), 'cart', $newOrders],
             ['Promo', route('promos.index'), request()->routeIs('promos.index') || request()->query('scheda') === 'promo', 'tag'],
+            ['Comparatore bollette', route('tools.comparatore'), request()->routeIs('tools.comparatore', 'comparator.*'), 'bolt'],
             ['Produzione', route('production.index'), request()->routeIs('production.*'), 'chart'],
             ['Scaglioni', route('progress.index'), request()->routeIs('progress.*'), 'target'],
             ['Gare', route('contests.index'), request()->routeIs('contests.*'), 'trophy'],
