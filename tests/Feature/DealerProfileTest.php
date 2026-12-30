@@ -271,4 +271,26 @@ class DealerProfileTest extends TestCase
         $this->actingAs($this->manager)->post("/manager/rete/dealer/{$dealer->id}/anagrafica", $data)->assertSessionHasNoErrors();
         $this->assertSame(['sharers'], array_keys($dealer->fresh()->businessLines()));
     }
+
+    public function test_export_of_the_ticked_dealers_only(): void
+    {
+        $a = $this->dealer('Alfa');
+        $this->dealer('Beta');
+        $c = $this->dealer('Gamma');
+        $url = '/manager/rete/dealer/esporta';
+
+        $this->actingAs($this->manager)->get('/manager/rete/dealer')->assertOk()->assertSee('Seleziona tutti i visibili (3)')->assertSee('aria-label="Seleziona Alfa"', false);
+        $csv = $this->post($url, ['dealer_ids' => $a->id.','.$c->id.','.$a->id.',999999', 'formato' => 'csv'])->assertOk()
+            ->assertDownload('anagrafiche-dealer-selezionati-'.now()->format('Y-m-d').'.csv')->streamedContent();
+        $this->assertCount(3, explode("\n", trim($csv))); // intestazione, Alfa e Gamma
+        $this->assertStringContainsString('Alfa', $csv);
+        $this->assertStringNotContainsString('Beta', $csv);
+        $this->assertSame(2, ActivityLog::query()->where('action', 'dealer.exported')->sole()->data['rows']);
+        $this->post($url, ['dealer_ids' => (string) $a->id])->assertOk()->assertDownload('anagrafiche-dealer-selezionati-'.now()->format('Y-m-d').'.xlsx');
+
+        $this->post($url, ['dealer_ids' => ''])->assertSessionHasErrors('dealer_ids');
+        $this->post($url, ['dealer_ids' => '1 or 1=1'])->assertSessionHasErrors('dealer_ids');
+        $this->post($url, ['dealer_ids' => '999999'])->assertSessionHasErrors('export');
+        $this->actingAs($this->anna->user)->post($url, ['dealer_ids' => (string) $a->id])->assertForbidden();
+    }
 }

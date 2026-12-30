@@ -101,6 +101,7 @@ Fatto e coperto da test (66 test):
   (`Dealer::activateLine`). Filtri di *Rete → Dealer* in `DealerFilters` (linea, agente, regione, area; «SIM» = Optima o altri operatori;
   con una linea scelta l'agente è quello di quella linea), stessi filtri per l'esportazione Excel/CSV (`DealerExport`, solo back office,
   scritta nel registro attività). SQL per cPanel (prima dei file): `database/sql/2026_12_30_anagrafica_dealer_linee.sql`.
+  In Rete si spuntano i dealer e si esportano solo quelli (`network.export-selected`; la scelta resta tra le pagine, `sessionStorage`).
   Linee aggiunte dal back office (`BusinessLine`, chiave `altra-{id}`, tabella `business_line_dealer`): elenco completo in
   `BusinessLine::options()`, filtri in `DealerFilters::lines()`; *Rete → Agenti* si filtra per linea dei dealer seguiti (`AgentLines`).
   SQL per cPanel (prima dei file): `database/sql/2026_12_30_linee_di_business.sql`.

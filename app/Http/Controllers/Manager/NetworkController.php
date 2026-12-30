@@ -100,6 +100,23 @@ class NetworkController extends Controller
         return TableDownload::response($rows, 'anagrafiche-dealer'.($filters->line ? '-'.$filters->line : '').'-'.now()->format('Y-m-d'), $format);
     }
 
+    /** Anagrafiche dei soli dealer spuntati nella pagina Rete, anche in pagine diverse dell'elenco. */
+    public function exportSelected(Request $request, DealerExport $export)
+    {
+        // Gli id arrivano in un campo solo: con molte spunte non si supera il limite di campi del server.
+        $data = $request->validate(['dealer_ids' => ['required', 'string', 'max:100000', 'regex:/^\d{1,18}(,\d{1,18})*$/'], 'formato' => ['nullable', 'in:xlsx,csv']],
+            ['dealer_ids.*' => 'Spunta almeno un dealer da esportare.']);
+        $ids = array_values(array_unique(array_map('intval', explode(',', $data['dealer_ids']))));
+        $rows = $export->rows($ids);
+        if (count($rows) === 1) {
+            return back()->withErrors(['export' => 'I dealer selezionati non ci sono più: ricarica la pagina e spuntali di nuovo.']);
+        }
+        $format = $data['formato'] ?? 'xlsx';
+        ActivityLog::record('dealer.exported', null, ['rows' => count($rows) - 1, 'format' => $format, 'dealers' => $ids]);
+
+        return TableDownload::response($rows, 'anagrafiche-dealer-selezionati-'.now()->format('Y-m-d'), $format);
+    }
+
     public function assign(Request $request, Dealer $dealer)
     {
         $data = $request->validate([

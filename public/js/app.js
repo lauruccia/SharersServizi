@@ -559,3 +559,35 @@
     });
   });
 })();
+
+// Rete › Dealer: spunte sulle righe per esportare solo i dealer scelti. La scelta resta cambiando pagina o filtri, finché la scheda del browser è aperta.
+(function () {
+  var bar = document.querySelector('[data-select-bar]');
+  if (!bar) return;
+  var key = 'ef-selezione-' + bar.getAttribute('data-select-bar');
+  var rows = Array.prototype.slice.call(document.querySelectorAll('[data-select-row]'));
+  var all = bar.querySelector('[data-select-all]');
+  var picked = new Set();
+  try { picked = new Set(JSON.parse(sessionStorage.getItem(key) || '[]')); } catch (e) { /* si riparte da zero */ }
+
+  function draw() {
+    var here = rows.filter(function (r) { r.checked = picked.has(r.value); return r.checked; }).length;
+    var n = picked.size, away = n - here;
+    all.checked = here > 0 && here === rows.length;
+    all.indeterminate = here > 0 && here < rows.length;
+    bar.querySelector('[data-select-count]').textContent = !n ? '' : (n === 1 ? '1 selezionato' : n + ' selezionati')
+      + (away ? ' (' + away + ' fuori da questa pagina)' : '');
+    bar.querySelector('[data-select-actions]').hidden = !n;
+    bar.elements.dealer_ids.value = Array.from(picked).join(',');
+    try { sessionStorage.setItem(key, JSON.stringify(Array.from(picked))); } catch (e) { /* vale solo per questa pagina */ }
+  }
+  function set(row, on) { if (on) picked.add(row.value); else picked.delete(row.value); }
+
+  rows.forEach(function (row) { row.addEventListener('change', function () { set(row, row.checked); draw(); }); });
+  all.addEventListener('change', function () { var on = all.checked; rows.forEach(function (row) { set(row, on); }); draw(); });
+  bar.querySelector('[data-select-clear]').addEventListener('click', function () { picked.clear(); draw(); all.focus(); });
+  // Tornando indietro il browser può rimettere le spunte vecchie.
+  window.addEventListener('pageshow', draw);
+  bar.hidden = false;
+  draw();
+})();

@@ -572,6 +572,14 @@ a.cr-notice:hover,a.cr-notice:focus-visible{border-color:var(--cr-accent)}
 .cr-line[aria-current] b{color:#43d9f5}
 .cr-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
 .cr-filters .ef-field{margin:0}
+.cr-select{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;min-height:44px;margin-bottom:10px;padding:0 16px}
+.cr-select[hidden],.cr-select [hidden]{display:none}
+.cr-select .ef-check{align-items:center;margin:0;cursor:pointer}
+.cr-select .ef-check input{margin:0}
+.cr-theme .cr-dealers .cr-col-pick{position:relative;padding-left:52px}
+.cr-pick{position:absolute;left:0;top:0;bottom:0;width:48px;display:grid;place-items:center;cursor:pointer}
+.cr-pick input,.cr-select .ef-check input{width:18px;height:18px;accent-color:#43d9f5}
+.cr-theme .cr-dealers tr:has([data-select-row]:checked) td{background:#173b4866}
 .cr-taglines{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .cr-manage{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
 .cr-manage h4{margin:0 0 6px}

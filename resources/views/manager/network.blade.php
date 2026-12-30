@@ -61,8 +61,18 @@
     @if ($items->isEmpty())
         <div class="ef-empty">Nessun dealer trovato.</div>
     @else
+    <form class="cr-select" method="post" action="{{ route('manager.network.export-selected') }}" data-select-bar="dealer" hidden>@csrf
+        <input type="hidden" name="dealer_ids">
+        <label class="ef-check"><input type="checkbox" data-select-all> <span>Seleziona tutti i visibili ({{ $items->count() }})</span></label>
+        <span class="ef-muted" data-select-count role="status"></span>
+        <div class="ef-actions" data-select-actions hidden>
+            <button class="ef-btn ef-btn--small" type="submit" name="formato" value="xlsx">Excel dei selezionati</button>
+            <button class="ef-btn ef-btn--small ef-btn--ghost" type="submit" name="formato" value="csv">CSV dei selezionati</button>
+            <button class="ef-btn ef-btn--small ef-btn--ghost" type="button" data-select-clear>Deseleziona tutti</button>
+        </div>
+    </form>
     <div class="ef-table-wrap ef-table-wrap--cards"><table class="ef-table ef-table--compact ef-table--wrap ef-table--cards cr-dealers">
-        <thead><tr><th>Negozio</th><th>Area · ambassador</th><th>Agente</th><th>Anagrafica</th><th class="cr-col-dot" title="Verde: può entrare · Rosso: senza accesso o sospeso">Accesso</th><th class="cr-col-dot" title="Store online Sharers: clicca per segnarlo o toglierlo">Store</th><th></th></tr></thead>
+        <thead><tr><th class="cr-col-pick">Negozio</th><th>Area · ambassador</th><th>Agente</th><th>Anagrafica</th><th class="cr-col-dot" title="Verde: può entrare · Rosso: senza accesso o sospeso">Accesso</th><th class="cr-col-dot" title="Store online Sharers: clicca per segnarlo o toglierlo">Store</th><th></th></tr></thead>
         <tbody>
         @foreach ($items as $dealer)
             <tr>
@@ -74,7 +84,7 @@
                         default => $dealer->productsAgent?->user->name ?? 'nessuno (Effepi)',
                     };
                 @endphp
-                <td class="cr-col-name"><strong>{{ $dealer->business_name }}</strong><span class="cr-sub">{{ $dealerSub }}</span>@if ($dealer->businessLines())<span class="cr-sub cr-taglines">@foreach ($dealer->businessLines() as $line)<span class="ef-badge">{{ $line }}</span>@endforeach</span>@endif</td>
+                <td class="cr-col-name cr-col-pick"><label class="cr-pick"><input type="checkbox" value="{{ $dealer->id }}" data-select-row aria-label="Seleziona {{ $dealer->business_name }}"></label><strong>{{ $dealer->business_name }}</strong><span class="cr-sub">{{ $dealerSub }}</span>@if ($dealer->businessLines())<span class="cr-sub cr-taglines">@foreach ($dealer->businessLines() as $line)<span class="ef-badge">{{ $line }}</span>@endforeach</span>@endif</td>
                 <td><div>{{ $dealer->area?->name ?: '—' }}@if ($dealer->ambassador)<span class="cr-sub">{{ $dealer->ambassador->name }}</span>@endif</div></td>
                 <td><div>
                     <button class="cr-agent-btn" type="button" data-edit="agents-dealer-{{ $dealer->id }}" data-title="Agenti di {{ $dealer->business_name }}" title="Clicca per cambiare agente">{{ $dealer->agent?->user->name ?? 'Assegna agente' }}</button>

@@ -340,6 +340,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/rete/linee/{line}', [BusinessLineController::class, 'update'])->name('business-lines.update');
         Route::post('/rete/linee/{line}/elimina', [BusinessLineController::class, 'destroy'])->name('business-lines.destroy');
         Route::get('/rete/dealer/esporta', [NetworkController::class, 'exportDealers'])->name('network.export');
+        Route::post('/rete/dealer/esporta', [NetworkController::class, 'exportSelected'])->name('network.export-selected');
         Route::post('/rete/dealer/{dealer}/agente', [NetworkController::class, 'assign'])->name('network.assign');
         Route::get('/rete/dealer/{dealer}/anagrafica', [RegistryController::class, 'create'])->name('network.registry');
         Route::post('/rete/dealer/{dealer}/anagrafica', [RegistryController::class, 'store'])->name('network.registry.store');

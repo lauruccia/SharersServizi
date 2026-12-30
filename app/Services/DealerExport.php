@@ -12,9 +12,10 @@ class DealerExport
 {
     private const STATES = ['completa' => 'Completa', 'in_verifica' => 'Da verificare', 'da_completare' => 'Da completare'];
 
-    public function rows(DealerFilters $filters): array
+    /** @param DealerFilters|list<int> $which i dealer che rispettano i filtri, oppure quelli spuntati nella pagina Rete */
+    public function rows(DealerFilters|array $which): array
     {
-        $dealers = $filters->apply(Dealer::query())
+        $dealers = (is_array($which) ? Dealer::query()->whereKey($which) : $which->apply(Dealer::query()))
             ->with(['user', 'agent.user', 'agent.areaHead.user', 'productsAgent.user', 'area', 'ambassador', 'customLines'])->get()
             ->sortBy(fn (Dealer $d) => [
                 $d->agent ? 0 : 1, mb_strtolower((string) $d->agent?->user?->name), $d->region ? 0 : 1,
