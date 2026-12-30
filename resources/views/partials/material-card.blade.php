@@ -4,9 +4,9 @@
     $openUrl = $r->isFile() && $r->opensInBrowser() ? route('materials.download', [$r, 'apri' => 1]) : null;
 @endphp
 <article class="ef-mat">
-    <a class="ef-mat__preview ef-mat__preview--{{ $r->formatTone() }}" href="{{ $openUrl ?? route('materials.download', $r) }}" @if ($openUrl || ! $r->isFile()) target="_blank" rel="noopener" @endif aria-label="Apri {{ $r->title }}">
+    <a class="ef-mat__preview ef-mat__preview--{{ $r->formatTone() }} @if ($r->isPdf() && $preview) has-pdf-preview @endif" @if ($r->needsPdfPreview() && $r->file_size <= 5242880) data-pdf-preview="{{ $r->pdfSourceUrl() }}" @endif href="{{ $openUrl ?? route('materials.download', $r) }}" @if ($openUrl || ! $r->isFile()) target="_blank" rel="noopener" @endif aria-label="Apri {{ $r->title }}">
         @if ($preview)
-            <img src="{{ $preview }}" alt="" loading="lazy" onerror="this.remove()">
+            <img src="{{ $preview }}" alt="" loading="lazy" @if ($r->isPdf()) class="is-pdf" @endif onerror="this.remove()">
             @if ($r->youtubeId() || $r->formatLabel() === 'Video')<span class="ef-mat__play" aria-hidden="true">▶</span>@endif
         @else
             <span class="ef-mat__format">{{ $r->formatLabel() }}</span>

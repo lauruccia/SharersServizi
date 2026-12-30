@@ -778,3 +778,6 @@ a.ef-card--risk:hover,a.ef-card--risk:focus-visible{border-color:var(--red)}
   .ef-mat-row__thumb{width:72px}
   .ef-mat-row__actions{grid-column:1/-1;justify-content:flex-start;max-width:none}
 }
+/* Anteprima della prima pagina dei PDF (30/12/2026): la pagina in alto, su fondo chiaro. */
+.ef-mat__preview.has-pdf-preview,.ef-mat-row__thumb.has-pdf-preview{background:#f2f3f7}
+.ef-mat__preview img.ef-mat__pdfimg,.ef-mat-row__thumb img.ef-mat__pdfimg,.ef-mat__preview img.is-pdf,.ef-mat-row__thumb img.is-pdf{object-fit:cover;object-position:top center}

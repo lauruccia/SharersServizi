@@ -1,0 +1,2 @@
+PDF.js 3.11.174 (Mozilla, licenza Apache 2.0), da pdfjs-dist su npm.
+Serve solo a disegnare la prima pagina dei PDF come anteprima nella pagina Materiali.

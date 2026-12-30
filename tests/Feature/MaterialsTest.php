@@ -135,4 +135,39 @@ class MaterialsTest extends TestCase
         $this->actingAs($this->dealerUser)->post("/manager/materiali/{$m->id}", ['title' => 'x', 'kind' => 'moduli', 'audience' => 'all'])->assertForbidden();
         $this->actingAs($this->dealerUser)->post("/manager/materiali/{$m->id}/visibile")->assertForbidden();
     }
+
+    public function test_pdf_preview_is_saved_by_the_back_office_and_shown_to_users(): void
+    {
+        $this->actingAs($this->manager)->post('/manager/materiali', [
+            'kind' => 'listini', 'title' => 'Listino gennaio', 'files' => [UploadedFile::fake()->create('listino.pdf', 200, 'application/pdf')],
+        ])->assertSessionHasNoErrors();
+        $pdf = Resource::query()->firstOrFail();
+
+        // Senza anteprima salvata la pagina chiede al browser di disegnarla.
+        $this->actingAs($this->manager)->get('/manager/materiali')->assertSee('data-pdf-preview', false)->assertSee('data-pdf-save', false);
+        $this->actingAs($this->dealerUser)->get('/materiali')->assertSee('data-pdf-preview', false)->assertDontSee('data-pdf-save', false);
+
+        $this->actingAs($this->dealerUser)->post("/manager/materiali/{$pdf->id}/anteprima", ['preview' => UploadedFile::fake()->image('a.jpg')])->assertForbidden();
+        $this->actingAs($this->manager)->post("/manager/materiali/{$pdf->id}/anteprima", ['preview' => UploadedFile::fake()->image('a.jpg', 640, 900)])
+            ->assertOk()->assertJsonStructure(['url']);
+        $pdf->refresh();
+        Storage::disk('uploads')->assertExists($pdf->preview_path);
+
+        $this->actingAs($this->dealerUser)->get('/materiali')->assertSee($pdf->previewUrl(), false)->assertDontSee('data-pdf-preview', false);
+
+        // Un nuovo file cancella la vecchia anteprima; eliminando il materiale sparisce tutto.
+        $oldPreview = $pdf->preview_path;
+        $this->actingAs($this->manager)->post("/manager/materiali/{$pdf->id}", [
+            'title' => 'Listino febbraio', 'kind' => 'listini', 'audience' => 'all', 'active' => '1',
+            'file' => UploadedFile::fake()->create('listino-2.pdf', 200, 'application/pdf'),
+        ])->assertSessionHasNoErrors();
+        Storage::disk('uploads')->assertMissing($oldPreview);
+        $this->assertNull($pdf->fresh()->preview_path);
+    }
+
+    public function test_preview_is_only_for_pdf_files(): void
+    {
+        $link = $this->material(['title' => 'Un link']);
+        $this->actingAs($this->manager)->post("/manager/materiali/{$link->id}/anteprima", ['preview' => UploadedFile::fake()->image('a.jpg')])->assertStatus(422);
+    }
 }

@@ -82,11 +82,10 @@ class ContentController extends Controller
         $changes = $this->common($request, $data) + ['title' => $data['title'], 'active' => $request->boolean('active')];
         if ($request->hasFile('file')) {
             // Nuovo file al posto del vecchio (stesso materiale, stessi download).
-            $old = $resource->file_path;
-            $changes += $this->fileData($request->file('file')) + ['url' => null];
-            if ($old) {
-                Storage::disk('uploads')->delete($old);
-            }
+            // L'anteprima del vecchio PDF non vale più: la rifà il browser alla prossima apertura della pagina.
+            $old = array_filter([$resource->file_path, $resource->preview_path]);
+            $changes += $this->fileData($request->file('file')) + ['url' => null, 'preview_path' => null];
+            Storage::disk('uploads')->delete($old);
         } elseif (! $resource->file_path) {
             if (empty($data['url'])) {
                 return back()->withErrors(['url' => 'Inserisci il link oppure carica un file.']);
@@ -128,11 +127,27 @@ class ContentController extends Controller
         return back();
     }
 
+    /**
+     * Anteprima della prima pagina di un PDF: la disegna il browser del back office (PDF.js) e la manda qui,
+     * così sul server non servono programmi come Imagick o Ghostscript.
+     */
+    public function storePreview(Request $request, Resource $resource)
+    {
+        abort_unless($resource->isPdf(), 422);
+        $request->validate(['preview' => ['required', 'file', 'mimes:jpg,jpeg,png,webp', 'max:1024']]);
+
+        $old = $resource->preview_path;
+        $resource->update(['preview_path' => $request->file('preview')->store('materiali/anteprime', 'uploads')]);
+        if ($old) {
+            Storage::disk('uploads')->delete($old);
+        }
+
+        return response()->json(['url' => $resource->previewUrl()]);
+    }
+
     public function destroyResource(Resource $resource)
     {
-        if ($resource->file_path) {
-            Storage::disk('uploads')->delete($resource->file_path);
-        }
+        Storage::disk('uploads')->delete(array_filter([$resource->file_path, $resource->preview_path]));
         $resource->delete();
 
         return back()->with('status', 'Materiale rimosso.');

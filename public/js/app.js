@@ -594,3 +594,81 @@
   bar.hidden = false;
   draw();
 })();
+
+// Materiali: anteprima della prima pagina dei PDF, disegnata dal browser con PDF.js (public/js/pdfjs).
+// Nel back office l'immagine viene anche salvata sul server (data-pdf-save), così dealer e agenti la ricevono già pronta.
+(function () {
+  var boxes = document.querySelectorAll('[data-pdf-preview]');
+  if (!boxes.length || !window.HTMLCanvasElement) return;
+  var base = (document.querySelector('script[src*="js/app.js"]') || {}).src || '';
+  base = base.replace(/js\/app\.js.*$/, 'js/pdfjs/');
+  var loading = null;
+  var worker = null;
+  var loadLib = function () {
+    if (loading) return loading;
+    loading = new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = base + 'pdf.min.js';
+      s.onload = function () {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = base + 'pdf.worker.min.js';
+        resolve(window.pdfjsLib);
+      };
+      s.onerror = reject;
+      document.head.appendChild(s);
+    });
+    return loading;
+  };
+  // Una anteprima alla volta: sul telefono non si scaricano tanti PDF insieme.
+  var queue = Promise.resolve();
+  var render = function (box) {
+    return loadLib().then(function (lib) {
+      worker = worker || new lib.PDFWorker();
+      return lib.getDocument({ url: box.getAttribute('data-pdf-preview'), worker: worker, disableAutoFetch: true, disableStream: true, standardFontDataUrl: base + 'standard_fonts/' }).promise;
+    }).then(function (pdf) {
+      return pdf.getPage(1).then(function (page) {
+        var first = page.getViewport({ scale: 1 });
+        var viewport = page.getViewport({ scale: Math.min(2, 640 / first.width) });
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.round(viewport.width);
+        canvas.height = Math.round(viewport.height);
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        return page.render({ canvasContext: ctx, viewport: viewport }).promise.then(function () {
+          pdf.cleanup();
+          return canvas;
+        });
+      });
+    }).then(function (canvas) {
+      var img = document.createElement('img');
+      img.alt = '';
+      img.className = 'ef-mat__pdfimg';
+      img.src = canvas.toDataURL('image/jpeg', 0.82);
+      var label = box.querySelector('.ef-mat__format, :scope > span:not(.ef-mat__new)');
+      if (label) label.remove();
+      box.insertBefore(img, box.firstChild);
+      box.classList.add('has-pdf-preview');
+      var save = box.getAttribute('data-pdf-save');
+      if (save && canvas.toBlob) {
+        canvas.toBlob(function (blob) {
+          if (!blob) return;
+          var fd = new FormData();
+          fd.append('_token', box.getAttribute('data-csrf') || '');
+          fd.append('preview', blob, 'anteprima.jpg');
+          fetch(save, { method: 'POST', body: fd, credentials: 'same-origin', headers: { 'Accept': 'application/json' } }).catch(function () {});
+        }, 'image/jpeg', 0.82);
+      }
+    }).catch(function () { /* PDF illeggibile o protetto: resta il riquadro "PDF". */ });
+  };
+  var start = function (box) { queue = queue.then(function () { return render(box); }); };
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      entries.forEach(function (e) {
+        if (e.isIntersecting) { io.unobserve(e.target); start(e.target); }
+      });
+    }, { rootMargin: '300px' });
+    boxes.forEach(function (b) { io.observe(b); });
+  } else {
+    boxes.forEach(start);
+  }
+})();

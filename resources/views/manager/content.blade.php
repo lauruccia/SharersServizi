@@ -72,8 +72,8 @@
             <ul class="ef-mat-rows">
                 @foreach ($items as $r)
                     <li class="ef-mat-row @unless ($r->active) is-off @endunless">
-                        <a class="ef-mat-row__thumb ef-mat__preview--{{ $r->formatTone() }}" href="{{ $r->href() }}" target="_blank" rel="noopener" aria-label="Apri {{ $r->title }}">
-                            @if ($r->previewUrl())<img src="{{ $r->previewUrl() }}" alt="" loading="lazy" onerror="this.remove()">@else<span>{{ $r->formatLabel() }}</span>@endif
+                        <a class="ef-mat-row__thumb ef-mat__preview--{{ $r->formatTone() }} @if ($r->isPdf() && $r->preview_path) has-pdf-preview @endif" @if ($r->needsPdfPreview()) data-pdf-preview="{{ $r->pdfSourceUrl() }}" data-pdf-save="{{ route('manager.content.resource.preview', $r) }}" data-csrf="{{ csrf_token() }}" @endif href="{{ $r->href() }}" target="_blank" rel="noopener" aria-label="Apri {{ $r->title }}">
+                            @if ($r->previewUrl())<img src="{{ $r->previewUrl() }}" alt="" loading="lazy" @if ($r->isPdf()) class="is-pdf" @endif onerror="this.remove()">@else<span>{{ $r->formatLabel() }}</span>@endif
                         </a>
                         <div class="ef-mat-row__main">
                             <strong>{{ $r->title }}</strong>

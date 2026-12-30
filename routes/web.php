@@ -227,6 +227,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/materiali', [ContentController::class, 'storeResource'])->name('content.resource.store');
         Route::post('/materiali/{resource}', [ContentController::class, 'updateResource'])->whereNumber('resource')->name('content.resource.update');
         Route::post('/materiali/{resource}/visibile', [ContentController::class, 'toggleResource'])->whereNumber('resource')->name('content.resource.toggle');
+        Route::post('/materiali/{resource}/anteprima', [ContentController::class, 'storePreview'])->whereNumber('resource')->middleware('throttle:120,1')->name('content.resource.preview');
         Route::post('/materiali/{resource}/sposta', [ContentController::class, 'moveResource'])->whereNumber('resource')->name('content.resource.move');
         Route::post('/materiali/{resource}/elimina', [ContentController::class, 'destroyResource'])->name('content.resource.destroy');
         Route::post('/faq', [ContentController::class, 'storeFaq'])->name('content.faq.store');

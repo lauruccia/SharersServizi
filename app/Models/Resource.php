@@ -132,11 +132,34 @@ class Resource extends Model
         return preg_match('~(?:youtube\.com/(?:watch\?(?:.*&)?v=|embed/|shorts/|live/)|youtu\.be/)([A-Za-z0-9_-]{11})~', $this->url, $m) ? $m[1] : null;
     }
 
-    /** Immagine di anteprima, se c'è: la grafica stessa o la copertina del video YouTube. */
+    public function isPdf(): bool
+    {
+        return $this->isFile() && $this->extension() === 'pdf';
+    }
+
+    /** PDF che non ha ancora l'immagine della prima pagina: la disegna il browser (vedi js/app.js). */
+    public function needsPdfPreview(): bool
+    {
+        return $this->isPdf() && ! $this->preview_path;
+    }
+
+    /**
+     * Indirizzo del PDF sullo stesso dominio della pagina (serve al browser per leggerlo e disegnare l'anteprima,
+     * senza contare un download).
+     */
+    public function pdfSourceUrl(): ?string
+    {
+        return $this->isPdf() ? asset('uploads/'.$this->file_path) : null;
+    }
+
+    /** Immagine di anteprima, se c'è: la grafica stessa, la prima pagina del PDF o la copertina del video YouTube. */
     public function previewUrl(): ?string
     {
         if ($this->isImage()) {
             return $this->href();
+        }
+        if ($this->preview_path) {
+            return Storage::disk('uploads')->url($this->preview_path);
         }
         $yt = $this->youtubeId();
 
