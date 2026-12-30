@@ -143,7 +143,7 @@
         alive++;
         var sec = Math.floor(ms / 1000);
         var clock = card.querySelector('[data-clock]');
-        if (clock) clock.textContent = pad(Math.floor(sec / 3600)) + ':' + pad(Math.floor((sec % 3600) / 60)) + ':' + pad(sec % 60);
+        if (clock) clock.textContent = (sec >= 172800 ? Math.floor(sec / 86400) + 'g ' + pad(Math.floor((sec % 86400) / 3600)) : pad(Math.floor(sec / 3600))) + ':' + pad(Math.floor((sec % 3600) / 60)) + ':' + pad(sec % 60);
       });
       var empty = document.querySelector('[data-promo-empty]');
       if (empty) empty.hidden = alive > 0;
@@ -729,7 +729,7 @@
     var count = box.querySelector('[data-qf-count]');
     var none = document.querySelector('[data-qf-none="' + sel + '"]');
     if (!table || !input) return;
-    var rows = Array.prototype.slice.call(table.querySelectorAll('tbody tr'));
+    var rows = Array.prototype.slice.call(table.querySelectorAll(box.getAttribute('data-qf-rows') || 'tbody tr'));
     var total = rows.length;
     var label = count ? count.textContent.replace(/^\d+\s*/, '') : '';
     var texts = rows.map(function (r) { return norm(r.textContent); });
@@ -748,4 +748,53 @@
     input.addEventListener('input', function () { clearTimeout(timer); timer = setTimeout(run, 120); });
     input.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
   });
+})();
+
+// Destinatari delle promo (back office): criteri a comparsa, ricerca negli elenchi e conteggio di chi vedrà la promo.
+(function () {
+  var box = document.querySelector('[data-audience]');
+  if (!box) return;
+  var form = box.closest('form');
+  var some = box.querySelector('[data-aud-some]');
+  var out = box.querySelector('[data-aud-reach]');
+  var norm = function (s) { return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
+  var timer, turn = 0;
+  function reach() {
+    var mine = ++turn;
+    var data = new FormData();
+    new FormData(form).forEach(function (v, k) { if (k === '_token' || k.indexOf('audience[') === 0) data.append(k, v); });
+    fetch(box.dataset.url, { method: 'POST', body: data, headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (r) {
+        if (mine !== turn) return;
+        var j = r.j;
+        out.classList.toggle('is-warn', !r.ok || !(j.dealer + j.agent + j.capoarea));
+        if (!r.ok) { out.textContent = j.message || 'Scelta non valida.'; return; }
+        var chosen = form.querySelector('[data-aud-scope]:checked').value === 'some';
+        out.textContent = !(j.dealer + j.agent + j.capoarea) ? 'Con queste scelte non la vede nessuno.'
+          : 'La vedono: ' + j.text + (chosen && j.names.length ? '. Dealer: ' + j.names.join(', ') + (j.eligible > j.names.length ? ' e altri ' + (j.eligible - j.names.length) : '') : '') + '.';
+      })
+      .catch(function () { if (mine === turn) out.textContent = 'Conteggio non disponibile: la promo si salva lo stesso.'; });
+  }
+  box.addEventListener('change', function (e) {
+    if (e.target.matches('[data-aud-scope]')) some.hidden = e.target.value !== 'some';
+    var group = e.target.closest('[data-aud-group]');
+    if (group) {
+      var n = group.querySelectorAll('input[type=checkbox]:checked').length;
+      var count = group.querySelector('[data-aud-count]');
+      count.textContent = n;
+      count.hidden = !n;
+    }
+    clearTimeout(timer);
+    timer = setTimeout(reach, 250);
+  });
+  box.querySelectorAll('[data-aud-search]').forEach(function (input) {
+    var rows = Array.prototype.slice.call(input.parentNode.querySelectorAll('.ef-aud__list label'));
+    input.addEventListener('input', function () {
+      var words = norm(input.value).split(/\s+/).filter(Boolean);
+      rows.forEach(function (r) { var t = norm(r.textContent); r.hidden = !words.every(function (w) { return t.indexOf(w) !== -1; }); });
+    });
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); });
+  });
+  reach();
 })();

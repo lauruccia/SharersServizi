@@ -8,11 +8,11 @@ use App\Models\Dealer;
 use App\Models\Order;
 use App\Models\OrderPaymentProof;
 use App\Models\OtherOperator;
-use App\Models\Promo;
 use App\Models\User;
 use App\Services\OrderCart;
 use App\Services\OrderInvoiceExport;
 use App\Services\OrderRepricer;
+use App\Services\PromoBoard;
 use App\Services\StripeCheckout;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -74,6 +74,9 @@ class OrderController extends Controller
         $wanted = (int) $request->query('dealer', $cart['dealer_id'] ?? 0);
         $dealer = $dealers->firstWhere('id', $wanted) ?? $dealers->first();
 
+        $board = PromoBoard::for($user);
+        $promos = $board->orderable($dealer);
+
         return view('orders.shop', [
             'dealers' => $dealers,
             'dealer' => $dealer,
@@ -82,7 +85,9 @@ class OrderController extends Controller
             'withGeneric' => $user->isBackOffice(),
             'pricing' => config('effepi.pricing'),
             'operators' => OtherOperator::forBrowser(),
-            'promos' => Promo::query()->active()->orderBy('ends_at')->get(),
+            'promos' => $promos,
+            // Promo che l'agente vede ma che valgono per altri suoi dealer: glielo diciamo, così cambia dealer.
+            'otherPromos' => $user->role === User::ROLE_DEALER ? 0 : $board->visible()->whereNotIn('id', $promos->modelKeys())->count(),
             'cardPrices' => app(StripeCheckout::class)->enabled() ? config('effepi.pricing.card') : null,
         ]);
     }

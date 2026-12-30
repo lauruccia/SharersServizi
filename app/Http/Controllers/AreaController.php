@@ -6,12 +6,12 @@ use App\Models\Agent;
 use App\Models\Contest;
 use App\Models\Dealer;
 use App\Models\Order;
-use App\Models\Promo;
 use App\Models\ShowcaseProduct;
 use App\Services\AgentEarnings;
 use App\Services\AreaHeadEarnings;
 use App\Services\AreaSummary;
 use App\Services\ProductionReport;
+use App\Services\PromoBoard;
 use App\Services\TierProgress;
 use Illuminate\Http\Request;
 
@@ -73,6 +73,7 @@ class AreaController extends Controller
 
         return view('area.areahead', $data + [
             'areaHead' => $areaHead,
+            'activePromos' => PromoBoard::for($user)->visible()->count(),
             'myYtd' => $myYtd['total'],
             'myMonth' => end($myYtd['months']),
             'missingTargets' => AreaHeadEarnings::targetOf($areaHead, now())['missing'],
@@ -110,15 +111,13 @@ class AreaController extends Controller
         $tabs = self::visibleTabs();
         $tab = array_key_exists($request->query('scheda'), $tabs) ? $request->query('scheda') : 'optima';
 
+        $board = PromoBoard::for($request->user());
+
         return [
             'tab' => $tab,
             'tabs' => $tabs,
-            'activePromos' => Promo::query()->active()->count(),
+            'activePromos' => $board->visible()->count(),
             'runningContests' => Contest::query()->where('active', true)->whereDate('ends_on', '>=', now()->toDateString())->orderBy('ends_on')->get(),
-            'promos' => $tab === 'promo' ? Promo::query()->active()->orderBy('ends_at')->get() : collect(),
-            'showcase' => $tab === 'promo' && ! in_array('sharers', (array) config('effepi.hidden_services', []), true)
-                ? ShowcaseProduct::query()->whereNotNull('name')->whereNotNull('url')->orderBy('position')->get()
-                : collect(),
-        ];
+        ] + ($tab === 'promo' ? $board->page($request) + ['showcase' => ShowcaseProduct::visible()] : []);
     }
 }

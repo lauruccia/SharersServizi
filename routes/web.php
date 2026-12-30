@@ -33,6 +33,7 @@ use App\Http\Controllers\Manager\ProductionImportController;
 use App\Http\Controllers\Manager\ProductionRowController;
 use App\Http\Controllers\Manager\PortfolioAnalysisController;
 use App\Http\Controllers\Manager\PromoController;
+use App\Http\Controllers\PromoPageController;
 use App\Http\Controllers\Manager\RegistryController as ManagerRegistryController;
 use App\Http\Controllers\Manager\RequestController;
 use App\Http\Controllers\Manager\ReversalController;
@@ -140,6 +141,9 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::get('/materiali/{resource}/scarica', [MaterialController::class, 'download'])->whereNumber('resource')->name('materials.download');
     });
 
+    // Promo Dedicate: ognuno vede quelle per tutti e quelle riservate a lui.
+    Route::get('/promo', PromoPageController::class)->middleware('role:dealer,agent,capoarea')->name('promos.index');
+
     // Assistente e FAQ.
     Route::get('/assistente', AssistantController::class)->middleware('role:dealer,agent')->name('assistant');
 
@@ -205,6 +209,13 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
 
         Route::get('/promo', [PromoController::class, 'index'])->name('promos');
         Route::post('/promo', [PromoController::class, 'store'])->name('promos.store');
+        Route::get('/promo/nuova', [PromoController::class, 'create'])->name('promos.create');
+        Route::post('/promo/azioni', [PromoController::class, 'bulk'])->name('promos.bulk');
+        Route::get('/promo/destinatari', [PromoController::class, 'audience'])->name('promos.audience');
+        Route::post('/promo/destinatari', [PromoController::class, 'saveAudience'])->name('promos.audience.save');
+        Route::post('/promo/destinatari/anteprima', [PromoController::class, 'reach'])->name('promos.reach');
+        Route::get('/promo/{promo}/modifica', [PromoController::class, 'edit'])->whereNumber('promo')->name('promos.edit');
+        Route::post('/promo/{promo}', [PromoController::class, 'update'])->whereNumber('promo')->name('promos.update');
         Route::post('/promo/{promo}/chiudi', [PromoController::class, 'close'])->name('promos.close');
         Route::post('/catalogo-sharers', [PromoController::class, 'saveShowcase'])->name('showcase.save');
 

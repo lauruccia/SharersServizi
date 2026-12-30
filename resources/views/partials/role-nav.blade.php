@@ -9,8 +9,9 @@
         // Ordini fatti da altri per questo dealer e non ancora aperti: numerino rosso accanto a "Ordini".
         $newOrders = \App\Models\Order::newForDealerCount($u);
         $links = [
-            ['Panoramica', route($home), request()->routeIs($home), 'home'],
+            ['Panoramica', route($home), request()->routeIs($home) && request()->query('scheda') !== 'promo', 'home'],
             ['Ordini', route('orders.index'), request()->routeIs('orders.index', 'orders.group'), 'cart', $newOrders],
+            ['Promo', route('promos.index'), request()->routeIs('promos.index') || request()->query('scheda') === 'promo', 'tag'],
             ['Produzione', route('production.index'), request()->routeIs('production.*'), 'chart'],
             ['Scaglioni', route('progress.index'), request()->routeIs('progress.*'), 'target'],
             ['Gare', route('contests.index'), request()->routeIs('contests.*'), 'trophy'],

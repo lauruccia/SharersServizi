@@ -2,7 +2,7 @@
 
 namespace App\Services;
 
-use App\Models\Promo;
+use App\Models\Dealer;
 use InvalidArgumentException;
 
 /**
@@ -76,10 +76,11 @@ class OrderBuilder
         if (max($wanted) > $max) {
             throw new InvalidArgumentException("Per ogni offerta si possono ordinare al massimo {$max} pezzi.");
         }
-        // Solo offerte ancora in corso in questo momento.
-        $promos = Promo::query()->active()->whereIn('id', array_keys($wanted))->get()->keyBy('id');
+        // Solo offerte ancora in corso e riservate a chi ordina e a quel dealer (o a tutti): vale anche con un modulo manomesso.
+        $user = auth()->user();
+        $promos = $user ? PromoBoard::for($user)->orderable(Dealer::query()->find((int) ($input['dealer_id'] ?? 0)))->whereIn('id', array_keys($wanted))->keyBy('id') : collect();
         if ($promos->count() !== count($wanted)) {
-            throw new InvalidArgumentException('Una delle offerte scelte è scaduta: ricarica la pagina e riprova.');
+            throw new InvalidArgumentException('Una delle offerte scelte è scaduta o non vale per questo dealer: ricarica la pagina e riprova.');
         }
         $items = [];
         foreach ($wanted as $id => $quantity) {

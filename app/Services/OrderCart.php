@@ -2,8 +2,8 @@
 
 namespace App\Services;
 
+use App\Models\Dealer;
 use App\Models\OtherOperator;
-use App\Models\Promo;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -112,7 +112,7 @@ class OrderCart
             $parts['altri_operatori'] = $this->builder->build('altri_operatori', ['packages' => $cart['packages']], $method);
         }
         if ($cart['promos'] ?? []) {
-            $parts['promo'] = $this->builder->build('promo', ['promos' => $cart['promos']]);
+            $parts['promo'] = $this->builder->build('promo', ['promos' => $cart['promos'], 'dealer_id' => $cart['dealer_id'] ?? null]);
         }
         if ($cart['rows'] ?? []) {
             if (! ($cart['goods_type'] ?? null)) {
@@ -167,7 +167,7 @@ class OrderCart
     {
         $input = ['plafond' => null, 'sim_quantity' => null, 'packages' => [], 'promos' => [], 'rows' => [], 'goods_type' => null];
         $skipped = [];
-        $activePromos = Promo::query()->active()->pluck('id')->all();
+        $activePromos = PromoBoard::for(auth()->user())->orderable(Dealer::query()->find($dealerId))->modelKeys();
         $activeOperators = OtherOperator::query()->active()->pluck('id')->all();
 
         foreach ($orders as $order) {
@@ -189,7 +189,7 @@ class OrderCart
                     case 'promo':
                         in_array((int) $item->promo_id, $activePromos, true)
                             ? $input['promos'][(int) $item->promo_id] = (int) $item->quantity
-                            : $skipped[] = $item->description.' (offerta scaduta)';
+                            : $skipped[] = $item->description.' (offerta non più disponibile)';
                         break;
                     default:
                         if ($withGeneric && count($input['rows']) < 5) {

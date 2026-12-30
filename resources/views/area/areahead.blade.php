@@ -21,6 +21,8 @@
     'actions' => [['Ordina per un dealer', route('orders.shop'), null, false], ['Ordini dei tuoi agenti ('.$ordersCount.')', route('orders.index'), 'ghost', false]],
 ])
 
+@include('partials.promo-strip')
+
 <div class="cr-kpis cr-kpis--5">
     <a class="cr-kpi cr-kpi--accent" href="#miei-compensi">
         <small>I tuoi compensi a {{ $month }}</small>

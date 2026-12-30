@@ -106,6 +106,12 @@ Fatto e coperto da test (66 test):
   `BusinessLine::options()`, filtri in `DealerFilters::lines()`; *Rete → Agenti* si filtra per linea dei dealer seguiti (`AgentLines`).
   SQL per cPanel (prima dei file): `database/sql/2026_12_30_linee_di_business.sql`.
 
+- **promo riservate** (30/12): `promos.audience` (JSON, null = tutti; regole in `App\Support\PromoAudience`): chi la vede (dealer, agenti,
+  capoarea), store Sharers sì/no, linee di business, regioni/aree/capoarea/agenti/dealer. I criteri diversi valgono insieme, dentro lo
+  stesso gruppo ne basta uno. Pagine, conteggi, carrello e riordino passano da `PromoBoard`: mai leggere `Promo::active()` per mostrare
+  o ordinare. Back office: tabella con filtri, azioni su più promo, modifica, ripubblicazione; `/promo` per dealer, agenti e capoarea.
+  SQL per cPanel (prima dei file): `database/sql/2026_12_30_promo_destinatari.sql`.
+
 - **piani compensi componibili** (16/12): un solo modello per dealer Optima, dealer altri operatori e agenti
   (`PayPlan` → `PayPlanItem` voci con servizi, clienti, codici offerta, portabilità, unità, gruppo di conteggio, scaglione
   retroattivo o progressivo, maggiorazioni a pezzo → `PayPlanTier` da/a, € a pezzo, + MNP, premio una tantum;

@@ -105,12 +105,13 @@
 
         <section class="ef-shop__sec" id="promo" aria-labelledby="promo-t" data-server-now="{{ now()->toIso8601String() }}">
             <h2 id="promo-t">Promo Dedicate</h2>
+            @include('partials.quick-filter', ['target' => '#promo', 'rows' => '.ef-prod--promo', 'count' => $promos->count(), 'min' => 7, 'what' => 'promo', 'placeholder' => 'Cerca tra le promo'])
             @forelse ($promos as $promo)
                 <div class="ef-prod ef-prod--promo" data-ends-at="{{ $promo->ends_at->toIso8601String() }}">
                     <div class="ef-prod__photo">@if ($promo->photoUrl())<img src="{{ $promo->photoUrl() }}" alt="" loading="lazy">@endif</div>
                     <div class="ef-prod__body">
                         <div class="ef-prod__head">
-                            <h3>{{ $promo->name }}</h3>
+                            <h3>{{ $promo->name }} @if ($promo->audience)<span class="ef-badge ef-badge--warn">Riservata</span>@endif</h3>
                             <span class="ef-prod__price">{{ $euro($promo->price) }}</span>
                         </div>
                         <p class="ef-muted">{{ $promo->label() }} · IVA compresa · scade tra <b data-clock>--:--:--</b></p>
@@ -120,6 +121,7 @@
             @empty
                 <div class="ef-empty">In questo momento non ci sono promo attive.</div>
             @endforelse
+            @if ($otherPromos)<p class="ef-muted">{{ $otherPromos === 1 ? 'Un\'altra promo vale' : 'Altre '.$otherPromos.' promo valgono' }} per altri tuoi dealer: cambia dealer in alto per vederle, oppure guarda la <a class="ef-link" href="{{ route('promos.index') }}">pagina Promo</a>.</p>@endif
             <div class="ef-empty" data-promo-empty hidden>Le promo di oggi sono scadute.</div>
             <p class="ef-muted ef-small">Spese di trasporto delle promo escluse: te le comunica il back office alla conferma.</p>
         </section>

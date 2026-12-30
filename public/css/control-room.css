@@ -630,3 +630,11 @@ a.cr-notice:hover,a.cr-notice:focus-visible{border-color:var(--cr-accent)}
 .cr-theme .ef-mat-op[aria-current="page"]{background:var(--cr-accent);border-color:var(--cr-accent);color:var(--cr-btntext)}
 .cr-theme .ef-mat-view button[aria-pressed="true"]{background:var(--cr-accent);color:var(--cr-btntext)}
 .cr-theme .ef-mat-op[aria-current="page"] .ef-mat-count{background:rgba(0,0,0,.18);color:inherit}
+/* Promo Dedicate (30/12/2026) */
+.cr-theme .ef-promo-filters .ef-input{height:42px;min-height:0;padding:6px 12px;font-size:.9rem}
+.cr-theme .ef-promo-thumb{background:#0f1c25}
+.cr-theme .ef-aud__chip:has(input:checked){border-color:var(--cr-accent);background:rgba(67,217,245,.12)}
+.cr-theme .ef-aud__reach{border-color:var(--cr-accent);background:rgba(67,217,245,.08)}
+.cr-theme .ef-aud__reach.is-warn{border-color:#d8a32a;background:rgba(216,163,42,.12)}
+.cr-theme .ef-aud input{accent-color:#43d9f5}
+.ef-promostrip+.cr-kpis{margin-top:16px}
