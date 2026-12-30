@@ -143,7 +143,7 @@ class ImpersonationTest extends TestCase
 
         // Stesso agente per tutto: nessuna riga in più. I comandi restano nelle finestre.
         $this->actingAs($this->admin)->get(route('manager.network', 'dealer'))->assertOk()
-            ->assertSee($agentName.'</button>', false)->assertDontSee('class="cr-sub">Altri prodotti', false)
+            ->assertSee($agentName.'</button>', false)->assertSee('class="cr-sub">Optima, Sharers e altri operatori', false)
             ->assertSee('Gestisci</button>', false)
             ->assertSee(route('manager.network.assign', $dealer), false)
             ->assertSee(route('manager.network.password', $this->dealerUser), false)
@@ -151,7 +151,7 @@ class ImpersonationTest extends TestCase
 
         $this->post(route('manager.network.assign', $dealer), ['agent_id' => '', 'products_agent' => 'none']);
         $this->get(route('manager.network', 'dealer'))->assertOk()
-            ->assertSee('Assegna agente</button>', false)->assertSee('class="cr-sub">Altri prodotti: nessuno (Effepi)', false);
+            ->assertSee('Assegna agente</button>', false)->assertSee('class="cr-sub">Sharers e altri operatori: nessuno (Effepi)', false);
     }
 
     public function test_booking_page_opens_when_operating_as_a_user_who_never_logged_in(): void

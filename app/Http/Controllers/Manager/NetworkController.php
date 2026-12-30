@@ -80,10 +80,11 @@ class NetworkController extends Controller
         if (array_key_exists('products_agent', $data)) {
             $changes += Dealer::productsAgentColumns($data['products_agent']);
         }
+        $before = $dealer->only(Dealer::AGENT_COLUMNS);
         $dealer->update($changes);
-        ActivityLog::record('dealer.assigned', $dealer, $changes);
+        ActivityLog::record('dealer.assigned', $dealer, $changes + $dealer->agentChanges($before));
 
-        return back()->with('status', 'Assegnazione di '.$dealer->business_name.' aggiornata.');
+        return back()->with('status', 'Agenti di '.$dealer->business_name.' aggiornati. '.$dealer->agentsSummary().'.');
     }
 
     /** Segna se il dealer ha lo store online Sharers: solo chi lo ha vede "Gestisci il tuo store". */

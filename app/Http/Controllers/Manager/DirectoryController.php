@@ -33,10 +33,12 @@ class DirectoryController extends Controller
 
     public function updateDealer(Request $request, Dealer $dealer)
     {
+        $before = $dealer->only(Dealer::AGENT_COLUMNS);
         $dealer->update($this->dealerData($request, $dealer));
-        ActivityLog::record('dealer.updated', $dealer);
+        $changes = $dealer->agentChanges($before);
+        ActivityLog::record('dealer.updated', $dealer, $changes);
 
-        return back()->with('status', 'Dealer "'.$dealer->business_name.'" aggiornato.');
+        return back()->with('status', 'Dealer "'.$dealer->business_name.'" aggiornato.'.($changes ? ' '.$dealer->agentsSummary().'.' : ''));
     }
 
     public function destroyDealer(Dealer $dealer)

@@ -42,14 +42,15 @@
                 <td><div>{{ $dealer->area?->name ?: '—' }}@if ($dealer->ambassador)<span class="cr-sub">{{ $dealer->ambassador->name }}</span>@endif</div></td>
                 <td><div>
                     <button class="cr-agent-btn" type="button" data-edit="agents-dealer-{{ $dealer->id }}" data-title="Agenti di {{ $dealer->business_name }}" title="Clicca per cambiare agente">{{ $dealer->agent?->user->name ?? 'Assegna agente' }}</button>
-                    @if ($productsAgent)<span class="cr-sub">Altri prodotti: {{ $productsAgent }}</span>@endif
+                    @if ($productsAgent)<span class="cr-sub">solo Optima</span><span class="cr-sub">Sharers e altri operatori: {{ $productsAgent }}</span>@elseif ($dealer->agent)<span class="cr-sub">Optima, Sharers e altri operatori</span>@endif
                     <template id="agents-dealer-{{ $dealer->id }}">
                     <form method="post" action="{{ route('manager.network.assign', $dealer) }}">@csrf
-                        <div class="ef-field"><label>Agente Optima</label><select class="ef-input" name="agent_id" aria-label="Agente Optima di {{ $dealer->business_name }}">
+                        <div class="ef-field"><label>Agente Optima</label><select class="ef-input" name="agent_id" data-optima-agent="{{ $dealer->business_name }}" aria-label="Agente Optima di {{ $dealer->business_name }}">
                             <option value="">Nessuno</option>
                             @foreach ($agents as $agent)<option value="{{ $agent->id }}" @selected($dealer->agent_id === $agent->id)>{{ $agent->user->name }}</option>@endforeach
                         </select></div>
-                        <div class="ef-field"><label>Agente per gli altri prodotti</label>@include('manager.partials.products-agent-select', ['dealer' => $dealer, 'class' => ''])</div>
+                        <div class="ef-field"><label>Agente Sharers e altri operatori</label>@include('manager.partials.products-agent-select', ['dealer' => $dealer, 'class' => ''])</div>
+                        <p class="ef-muted">Per affidare a un altro agente solo Sharers e altri operatori, lascia invariato l'agente Optima e cambia il secondo menu.</p>
                         <button class="ef-btn ef-btn--small" type="submit">Salva</button>
                     </form>
                     </template>

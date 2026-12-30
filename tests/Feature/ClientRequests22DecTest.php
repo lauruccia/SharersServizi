@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Mail\ContractRequestMail;
 use App\Mail\OrderPaidMail;
+use App\Models\ActivityLog;
 use App\Models\Agent;
 use App\Models\ContractRequest;
 use App\Models\DataImport;
@@ -154,6 +155,30 @@ class ClientRequests22DecTest extends TestCase
         $this->dealer->update(['products_agent_mode' => 'other', 'products_agent_id' => $this->productsAgent->id]);
         $this->actingAs($this->admin)->post(route('manager.network.assign', $this->dealer), ['agent_id' => ''])->assertRedirect();
         $this->assertSame($this->productsAgent->id, $this->dealer->fresh()->productsAgentId());
+    }
+
+    public function test_affidare_sharers_a_un_altro_agente_lascia_optima_al_suo(): void
+    {
+        $this->actingAs($this->admin);
+        $optima = $this->optimaAgent->user->name;
+        $products = $this->productsAgent->user->name;
+        $summary = 'Optima: '.$optima.' · Sharers e altri operatori: '.$products;
+
+        // Dalla finestra degli agenti e dalla scheda del dealer: cambia solo il secondo agente.
+        $this->post(route('manager.network.assign', $this->dealer), ['agent_id' => $this->optimaAgent->id, 'products_agent' => (string) $this->productsAgent->id])
+            ->assertSessionHas('status', fn ($s) => str_contains($s, $summary));
+        $this->assertSame([$this->optimaAgent->id, $this->productsAgent->id], [$this->dealer->fresh()->agent_id, $this->dealer->fresh()->productsAgentId()]);
+
+        $this->dealer->fresh()->update(['products_agent_mode' => 'same', 'products_agent_id' => null]);
+        $this->post(route('manager.directory.dealer.update', $this->dealer), ['business_name' => $this->dealer->business_name, 'agent_id' => $this->optimaAgent->id, 'products_agent' => (string) $this->productsAgent->id])
+            ->assertSessionHas('status', fn ($s) => str_contains($s, $summary));
+        $this->assertSame([$this->optimaAgent->id, $this->productsAgent->id], [$this->dealer->fresh()->agent_id, $this->dealer->fresh()->productsAgentId()]);
+
+        // Il registro conserva l'agente di prima e quello di dopo.
+        $log = ActivityLog::query()->where('action', 'dealer.updated')->latest('id')->first();
+        $this->assertSame([null, $this->productsAgent->id], [$log->data['before']['products_agent_id'], $log->data['after']['products_agent_id']]);
+
+        $this->get(route('manager.network', 'dealer'))->assertOk()->assertSee('Sharers e altri operatori: '.$products)->assertSee('data-optima-agent="'.$this->dealer->business_name.'"', false);
     }
 
     // --- Segnalazioni ------------------------------------------------------

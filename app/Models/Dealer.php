@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Dealer extends Model
 {
+    public const AGENT_COLUMNS = ['agent_id', 'products_agent_mode', 'products_agent_id'];
+
     protected $guarded = [];
 
     protected function casts(): array
@@ -96,6 +98,23 @@ class Dealer extends Model
             $choice === 'none' => ['products_agent_mode' => 'none', 'products_agent_id' => null],
             default => ['products_agent_mode' => 'other', 'products_agent_id' => (int) $choice],
         };
+    }
+
+    /** Chi segue il dealer, linea per linea, in parole: per i messaggi dopo il salvataggio. */
+    public function agentsSummary(): string
+    {
+        $this->load(['agent.user', 'productsAgent.user']);
+        $name = fn (?Agent $agent) => $agent?->user?->name ?? 'nessuno';
+
+        return 'Optima: '.$name($this->agent).' · Sharers e altri operatori: '.$name($this->agentForProducts());
+    }
+
+    /** Agenti prima e dopo l'ultimo salvataggio, per il registro attività; vuoto se non sono cambiati. */
+    public function agentChanges(array $before): array
+    {
+        $after = $this->only(self::AGENT_COLUMNS);
+
+        return $before == $after ? [] : ['before' => $before, 'after' => $after];
     }
 
     /** Dealer seguiti da un agente per almeno una linea: Optima, altri prodotti o entrambe. */

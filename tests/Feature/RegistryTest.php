@@ -6,6 +6,9 @@ use App\Mail\CredentialsMail;
 use App\Mail\RegistrySubmittedMail;
 use App\Models\Agent;
 use App\Models\Dealer;
+use App\Models\Order;
+use App\Models\OtherOperator;
+use App\Models\ProductionRow;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -265,5 +268,47 @@ class RegistryTest extends TestCase
         ]);
 
         $this->actingAs($u)->get('/dealer')->assertOk()->assertSee('Il back office ha chiesto una correzione')->assertSee('Anna Bianchi')->assertDontSee('Manca la foto esterna.');
+    }
+
+    /** Percorso completo segnalato dal cliente il 30/12/2026: Optima resta a chi ha inserito il dealer, Sharers passa a un altro agente. */
+    public function test_optima_resta_all_agente_quando_sharers_passa_a_un_altro(): void
+    {
+        $stefania = $this->agentUser->agent;
+        $robertoUser = User::factory()->create(['role' => 'agent', 'name' => 'Roberto Agente']);
+        $roberto = Agent::query()->create(['user_id' => $robertoUser->id]);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($this->agentUser)->post('/agente/anagrafica', $this->payload())->assertSessionHasNoErrors();
+        $dealer = Dealer::query()->sole();
+        $this->actingAs($admin)->post("/manager/anagrafiche/{$dealer->id}/attiva")->assertSessionHasNoErrors();
+        ProductionRow::query()->create(['dealer_id' => $dealer->id, 'contract_id' => 'C1', 'external_dealer_id' => 'X', 'service_raw' => 'X', 'service_type' => 'sim', 'outcome' => 'active',
+            'is_consumer' => true, 'sims_sold' => 4, 'sims_portability' => 0, 'signed_at' => now()->toDateString(), 'signed_month' => now()->startOfMonth()->toDateString()]);
+
+        $this->post(route('manager.directory.dealer.update', $dealer), ['business_name' => $dealer->business_name, 'email' => $dealer->email,
+            'agent_id' => $stefania->id, 'products_agent' => (string) $roberto->id])->assertSessionHasNoErrors();
+        // Il back office poi corregge l'anagrafica: gli agenti non cambiano.
+        $this->post(route('manager.network.registry.store', $dealer), $this->payload(['operating_address' => 'Via Nuova 1'], false))->assertSessionHasNoErrors();
+
+        $dealer = Dealer::query()->sole();
+        $this->assertSame('Via Nuova 1', $dealer->operating_address);
+        $this->assertSame([$stefania->id, $roberto->id], [$dealer->agent_id, $dealer->productsAgentId()]);
+
+        // Contratti Optima: solo a Stefania.
+        $this->assertSame([$dealer->id], Dealer::query()->visibleTo($this->agentUser)->pluck('id')->all());
+        $this->assertSame([], Dealer::query()->visibleTo($robertoUser)->pluck('id')->all());
+        $this->actingAs($this->agentUser)->get(route('production.dealer', $dealer))->assertOk();
+        $this->actingAs($robertoUser->fresh())->get(route('production.dealer', $dealer))->assertNotFound();
+        $this->get('/agente')->assertOk()->assertSee('CAF Verdi Srl')->assertSee('solo per Sharers e altri operatori');
+
+        // Un carrello con entrambe le linee: l'ordine Optima a Stefania, le SIM degli altri operatori a Roberto.
+        $dealer->user->update(['must_change_password' => false]);
+        $iliad = OtherOperator::query()->where('name', 'Iliad')->value('id');
+        $this->actingAs($dealer->user->fresh())->post('/ordini/carrello', ['dealer_id' => $dealer->id, 'sim_quantity' => 20, 'packages' => [$iliad => 50]])->assertSessionHasNoErrors();
+        $this->get('/ordini/cassa')->assertOk();
+        $this->post('/ordini/cassa', ['token' => session('order_cart.token'), 'delivery_address' => 'Via Roma 1', 'delivery_zip' => '89100', 'delivery_city' => 'Reggio Calabria',
+            'delivery_province' => 'RC', 'delivery_phone' => '0965 123456', 'payment_method' => 'bonifico'])->assertSessionHasNoErrors();
+        $this->assertSame(['optima' => $stefania->id, 'altri_operatori' => $roberto->id], Order::query()->orderBy('id')->pluck('agent_id', 'type')->all());
+        $this->assertSame(['optima'], Order::query()->visibleTo($this->agentUser)->pluck('type')->all());
+        $this->assertSame(['altri_operatori'], Order::query()->visibleTo($robertoUser)->pluck('type')->all());
     }
 }

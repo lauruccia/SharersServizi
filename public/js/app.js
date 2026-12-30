@@ -510,6 +510,20 @@
   });
 })();
 
+// Rete: cambiare l'agente Optima di un dealer sposta contratti e compensi Optima, quindi si chiede conferma.
+(function () {
+  document.addEventListener('submit', function (e) {
+    var select = e.target.querySelector('select[data-optima-agent]');
+    if (!select || e.defaultPrevented || (e.submitter && e.submitter.hasAttribute('formaction'))) return;
+    var before = Array.prototype.find.call(select.options, function (o) { return o.defaultSelected; });
+    var after = select.options[select.selectedIndex];
+    if (!before || !before.value || before === after) return;
+    var to = after.value ? 'da ' + before.text + ' a ' + after.text : 'e togliere ' + before.text;
+    if (!window.confirm('Vuoi cambiare l\'agente OPTIMA di ' + select.getAttribute('data-optima-agent') + ' ' + to + '?\n\n'
+      + 'Se devi cambiare solo Sharers o gli altri operatori, premi Annulla: lascia invariato l\'agente Optima e usa il menu "Agente Sharers e altri operatori".')) e.preventDefault();
+  });
+})();
+
 // Materiali: "Condividi" usa la condivisione del telefono (WhatsApp, email...); sul computer copia il link.
 (function () {
   var buttons = document.querySelectorAll('[data-share]');

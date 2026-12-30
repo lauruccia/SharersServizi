@@ -156,6 +156,7 @@ Fatto e coperto da test (66 test):
     del cliente (`resources/tools/comparatore-bollette.html`), se nel `.env` non c'è `EFFEPI_LINK_COMPARATORE` (`App\Support\Links`);
   - segnalazioni anche su Optima e Fidelity Card, con filtro per tipo;
   - ordine pagato (segnato a mano o con Stripe): email a `effepi.mail.orders` (`OrderPaidNotifier`) e avviso "Da preparare e spedire";
+  - (30/12) nella Rete si chiama «Agente Sharers e altri operatori»; cambiare l'agente Optima chiede conferma e il registro attività salva prima e dopo;
   - agente degli altri prodotti: `dealers.products_agent_mode` (same/none/other) + `products_agent_id`; `Dealer::agentForOrder($type)` decide
     l'agente dell'ordine. Produzione, target e compensi Optima restano su `agent_id`;
   - *Invio documenti per contratti*: `ContractRequest` (IBAN cifrato, file in archivio privato, li vedono solo il dealer e il back office,

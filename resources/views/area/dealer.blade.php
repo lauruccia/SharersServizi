@@ -116,7 +116,7 @@
                     @include('partials.agent-contact', ['agent' => $dealer->agent, 'role' => $dealer->sameAgentForAll() ? null : 'per Optima'])
                 @endif
                 @if ($otherAgent && ! $dealer->sameAgentForAll())
-                    @include('partials.agent-contact', ['agent' => $otherAgent, 'role' => 'per gli altri prodotti'])
+                    @include('partials.agent-contact', ['agent' => $otherAgent, 'role' => 'per Sharers e altri operatori'])
                 @endif
                 @if (! $dealer->agent && ! $otherAgent)
                     Il back office ti assegnerà presto un agente di riferimento.
