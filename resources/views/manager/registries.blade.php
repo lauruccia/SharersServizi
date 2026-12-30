@@ -6,6 +6,8 @@
 <h1>Anagrafiche dealer</h1>
 <p>Le anagrafiche inviate dagli agenti. Verifica dati e documenti, poi attiva il dealer: da quel momento può ordinare.</p>
 
+@include('manager.partials.dealer-export')
+
 <div class="ef-block">
 <h3>Da verificare ({{ $pending->count() }})</h3>
 @forelse ($pending as $dealer)
@@ -20,6 +22,11 @@
             <div><div class="ef-label">Partita IVA</div>{{ $dealer->vat_number }}<div class="ef-label" style="margin-top:10px">Codice SDI</div>{{ $dealer->sdi_code }}<div class="ef-label" style="margin-top:10px">IBAN</div>{{ $dealer->iban }}</div>
             <div><div class="ef-label">Sede legale</div>{{ $dealer->legal_address }}<div class="ef-label" style="margin-top:10px">Sede operativa</div>{{ $dealer->operating_address }}<div class="ef-label" style="margin-top:10px">PEC</div>{{ $dealer->pec }}</div>
             <div><div class="ef-label">Email</div>{{ $dealer->email }}<div class="ef-label" style="margin-top:10px">Cellulare legale rappresentante</div>{{ $dealer->legal_rep_mobile }}<div class="ef-label" style="margin-top:10px">Produttività mensile prevista</div>SIM {{ $dealer->expected_sim }} · Energy {{ $dealer->expected_energy }} · Fibra {{ $dealer->expected_fiber }}</div>
+        </div>
+        <div class="ef-cols3" style="margin-top:16px">
+            <div><div class="ef-label">Titolare</div>{{ $dealer->owner_name ?? '—' }}@if ($dealer->owner_birth_date), nato/a il {{ $dealer->owner_birth_date->format('d/m/Y') }}@endif<div class="ef-label" style="margin-top:10px">Dipendenti</div>{{ $dealer->employees_count ?? '—' }}</div>
+            <div><div class="ef-label">Linee di business</div>{{ implode(' · ', $dealer->businessLines()) ?: '—' }}<div class="ef-label" style="margin-top:10px">Territorio</div>{{ collect([$dealer->municipality, $dealer->region])->filter()->implode(', ') ?: '—' }}</div>
+            <div><div class="ef-label">Competitor</div>{{ implode(', ', $dealer->competitors ?? []) ?: '—' }}<div class="ef-label" style="margin-top:10px">Attivazioni mensili con i competitor</div>@foreach (\App\Support\DealerProfile::COMPETITOR_VOLUMES as $name => $label){{ $label }} {{ $dealer->{$name} ?? '—' }}@if (! $loop->last) · @endif @endforeach</div>
         </div>
         <p style="margin-top:14px"><span class="ef-label">Aliquota di fatturazione</span>Il dealer dichiara {{ \App\Models\Dealer::BILLING_REGIMES[$dealer->billing_regime] ?? '—' }}.</p>
         <div class="ef-actions">

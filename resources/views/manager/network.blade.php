@@ -19,9 +19,29 @@
             <button class="ef-btn" type="submit">Inserisci dealer</button>
         </form>
     </details>
-    <form method="get" class="ef-block"><div class="ef-actions"><input class="ef-input" name="q" value="{{ $q }}" placeholder="Cerca per nome o codice" aria-label="Cerca dealer" style="width:auto;min-width:260px"><button class="ef-btn ef-btn--ghost" type="submit">Cerca</button>@if ($q !== '')<a class="ef-link" href="{{ route('manager.network', 'dealer') }}">Azzera</a>@endif</div></form>
+    <nav class="cr-lines ef-block" aria-label="Linea di business">
+        @foreach (['' => 'Tutti'] + \App\Support\DealerFilters::LINES as $key => $label)<a class="cr-line" href="{{ route('manager.network', ['tab' => 'dealer'] + $filters->query(['linea' => $key])) }}" @if ((string) $filters->line === (string) $key) aria-current="true" @endif>{{ $label }} <b>{{ $lineCounts[$key] }}</b></a>@endforeach
+    </nav>
+    <form method="get" action="{{ route('manager.network', 'dealer') }}">
+        @if ($filters->line)<input type="hidden" name="linea" value="{{ $filters->line }}">@endif
+        <div class="cr-filters">
+            <div class="ef-field"><label for="f-q">Nome o codice</label><input class="ef-input" id="f-q" name="q" value="{{ $filters->q }}" placeholder="Cerca per nome o codice"></div>
+            @include('manager.partials.dealer-filter-selects', ['options' => $filterOptions, 'filters' => $filters])
+            <div class="ef-actions">
+                <button class="ef-btn" type="submit">Filtra</button>
+                @if ($filters->active())<a class="ef-link" href="{{ route('manager.network', 'dealer') }}">Azzera</a>@endif
+            </div>
+        </div>
+    </form>
 
-    <h3 class="ef-block">Dealer ({{ $items->total() }})</h3>
+    <div class="ef-band ef-block" style="margin-bottom:14px">
+        <h3 style="margin:0">Dealer ({{ $items->total() }})</h3>
+        @if ($items->total())
+        <div class="ef-actions"><span class="ef-muted">Esporta {{ $filters->active() ? 'i dealer filtrati' : 'tutte le anagrafiche' }}:</span>
+            <a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('manager.network.export', $filters->query()) }}">Excel</a>
+            <a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('manager.network.export', $filters->query(['formato' => 'csv'])) }}">CSV</a></div>
+        @endif
+    </div>
     @if ($items->isEmpty())
         <div class="ef-empty">Nessun dealer trovato.</div>
     @else
@@ -38,7 +58,7 @@
                         default => $dealer->productsAgent?->user->name ?? 'nessuno (Effepi)',
                     };
                 @endphp
-                <td class="cr-col-name"><strong>{{ $dealer->business_name }}</strong><span class="cr-sub">{{ $dealerSub }}</span></td>
+                <td class="cr-col-name"><strong>{{ $dealer->business_name }}</strong><span class="cr-sub">{{ $dealerSub }}</span>@if ($dealer->businessLines())<span class="cr-sub cr-taglines">@foreach ($dealer->businessLines() as $line)<span class="ef-badge">{{ $line }}</span>@endforeach</span>@endif</td>
                 <td><div>{{ $dealer->area?->name ?: '—' }}@if ($dealer->ambassador)<span class="cr-sub">{{ $dealer->ambassador->name }}</span>@endif</div></td>
                 <td><div>
                     <button class="cr-agent-btn" type="button" data-edit="agents-dealer-{{ $dealer->id }}" data-title="Agenti di {{ $dealer->business_name }}" title="Clicca per cambiare agente">{{ $dealer->agent?->user->name ?? 'Assegna agente' }}</button>

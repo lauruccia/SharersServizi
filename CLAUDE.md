@@ -95,6 +95,13 @@ Fatto e coperto da test (66 test):
   Sharers visibile dal 22/12/2026 con i link a sharers.it e sharers.it/admin
   (gestione store dei negozi), `effepi.links`; `dealers.has_sharers_store` (spunta in Rete) decide chi vede «Gestisci il tuo store».
 
+- **anagrafica dealer ampliata e linee di business** (30/12): titolare, data di nascita, dipendenti, competitor con attivazioni mensili
+  (luce, SIM, fibra), regione e comune nell'anagrafica dell'agente e nella finestra «Gestisci» (`DealerProfile`: regole uniche);
+  linee `line_optima`, `line_sharers`, `line_operators` sul dealer, a mano o attivate da sole da contratti, ordini e Sharers
+  (`Dealer::activateLine`). Filtri di *Rete → Dealer* in `DealerFilters` (linea, agente, regione, area; «SIM» = Optima o altri operatori;
+  con una linea scelta l'agente è quello di quella linea), stessi filtri per l'esportazione Excel/CSV (`DealerExport`, solo back office,
+  scritta nel registro attività). SQL per cPanel (prima dei file): `database/sql/2026_12_30_anagrafica_dealer_linee.sql`.
+
 - **piani compensi componibili** (16/12): un solo modello per dealer Optima, dealer altri operatori e agenti
   (`PayPlan` → `PayPlanItem` voci con servizi, clienti, codici offerta, portabilità, unità, gruppo di conteggio, scaglione
   retroattivo o progressivo, maggiorazioni a pezzo → `PayPlanTier` da/a, € a pezzo, + MNP, premio una tantum;

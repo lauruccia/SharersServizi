@@ -48,6 +48,7 @@ class ProductionRowController extends Controller
             'locked' => true,
         ]);
         $row->save();
+        Dealer::activateLine('optima', [$dealer->id]);
         ActivityLog::record('production.row_created', $row, ['contract' => $row->contract_id, 'dealer' => $dealer->business_name]);
 
         return $this->back($row, 'Contratto inserito a mano ('.$row->contract_id.').');

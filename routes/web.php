@@ -330,6 +330,7 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/accedi-come/{user}', [ImpersonationController::class, 'start'])->whereNumber('user')->name('impersonate.start');
         Route::post('/rete/agenti/{agent}/capoarea', [NetworkController::class, 'assignAreaHead'])->name('network.area-head');
         Route::post('/rete/staff', [NetworkController::class, 'storeStaff'])->name('network.staff');
+        Route::get('/rete/dealer/esporta', [NetworkController::class, 'exportDealers'])->name('network.export');
         Route::post('/rete/dealer/{dealer}/agente', [NetworkController::class, 'assign'])->name('network.assign');
         Route::get('/rete/dealer/{dealer}/anagrafica', [RegistryController::class, 'create'])->name('network.registry');
         Route::post('/rete/dealer/{dealer}/anagrafica', [RegistryController::class, 'store'])->name('network.registry.store');

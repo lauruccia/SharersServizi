@@ -100,6 +100,7 @@ class OperatorCompensationTest extends TestCase
             ->assertSessionHas('status', fn ($s) => str_contains($s, 'Importati 5') && str_contains($s, '1 non abbinati'));
 
         $this->assertSame(4, OperatorContract::query()->where('dealer_id', $dealer->id)->count());
+        $this->assertTrue($dealer->fresh()->line_operators);
         $this->assertSame(['dealer' => 'Punto vendita', 'signed_at' => 'Data firma', 'contract_id' => 'Codice', 'product' => 'Fornitura', 'quantity' => null, 'amount' => null, 'product_fixed' => null],
             $op->fresh()->mapping);
 

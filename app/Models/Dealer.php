@@ -11,7 +11,13 @@ class Dealer extends Model
 {
     public const AGENT_COLUMNS = ['agent_id', 'products_agent_mode', 'products_agent_id'];
 
+    /** Linee di business attivabili (colonne line_*). */
+    public const BUSINESS_LINES = ['optima' => 'Optima', 'sharers' => 'Sharers', 'operators' => 'Altri operatori'];
+
     protected $guarded = [];
+
+    // Un dealer appena creato, non ancora riletto dal database, ha già i valori di partenza.
+    protected $attributes = ['line_optima' => false, 'line_sharers' => false, 'line_operators' => false];
 
     protected function casts(): array
     {
@@ -22,11 +28,26 @@ class Dealer extends Model
             'privacy_confirmed_at' => 'datetime',
             'has_sharers_store' => 'boolean',
             'sharers_since' => 'date:Y-m-d',
+            'owner_birth_date' => 'date:Y-m-d',
+            'employees_count' => 'integer',
+            'competitors' => 'array',
+            'line_optima' => 'boolean',
+            'line_sharers' => 'boolean',
+            'line_operators' => 'boolean',
         ];
     }
 
     protected static function booted(): void
     {
+        // Chi diventa rivenditore o apre lo store ha la linea Sharers; tolto dai rivenditori, la tiene solo se ha lo store.
+        static::saving(function (Dealer $dealer) {
+            if (($dealer->isDirty('has_sharers_store') && $dealer->has_sharers_store) || ($dealer->isDirty('sharers_since') && $dealer->sharers_since)) {
+                $dealer->line_sharers = true;
+            } elseif ($dealer->exists && $dealer->isDirty('sharers_since')) {
+                $dealer->line_sharers = (bool) $dealer->has_sharers_store;
+            }
+        });
+
         // Acquisti Sharers registrati quando il dealer non aveva ancora un agente: passano a quello assegnato ora.
         static::updated(function (Dealer $dealer) {
             if ($dealer->wasChanged(['agent_id', 'products_agent_id', 'products_agent_mode']) && $dealer->productsAgentId()) {
@@ -115,6 +136,50 @@ class Dealer extends Model
         $after = $this->only(self::AGENT_COLUMNS);
 
         return $before == $after ? [] : ['before' => $before, 'after' => $after];
+    }
+
+    /** @return array<string, string> linee attivate: chiave => etichetta */
+    public function businessLines(): array
+    {
+        return array_filter(self::BUSINESS_LINES, fn ($label, $line) => (bool) $this->{'line_'.$line}, ARRAY_FILTER_USE_BOTH);
+    }
+
+    /** Contratti o ordini arrivati su una linea: la linea risulta attivata anche se nessuno l'ha spuntata. */
+    public static function activateLine(string $line, iterable $ids): void
+    {
+        foreach (collect($ids)->filter()->unique()->chunk(500) as $chunk) {
+            static::query()->whereKey($chunk->values()->all())->where('line_'.$line, false)->update(['line_'.$line => true]);
+        }
+    }
+
+    /** Dealer attivi su una linea; "sim" = le SIM in generale, cioè Optima o altri operatori. */
+    public function scopeOnLine(Builder $query, string $line): Builder
+    {
+        return $line === 'sim'
+            ? $query->where(fn (Builder $q) => $q->where('line_optima', true)->orWhere('line_operators', true))
+            : $query->where('line_'.$line, true);
+    }
+
+    /** Dealer seguiti da un agente (null = da nessuno) sulla linea scelta: Optima ha il suo agente, le altre linee quello degli altri prodotti. */
+    public function scopeFollowedOnLine(Builder $query, ?int $agentId, ?string $line): Builder
+    {
+        $optima = fn (Builder $q) => $q->where('agent_id', $agentId);
+        $products = fn (Builder $q) => $q
+            ->where(fn (Builder $w) => $w->where('products_agent_mode', 'same')->where('agent_id', $agentId))
+            ->orWhere(fn (Builder $w) => $w->where('products_agent_mode', 'other')->where('products_agent_id', $agentId))
+            ->when($agentId === null, fn (Builder $w) => $w->orWhere('products_agent_mode', 'none'));
+
+        return match (true) {
+            $line === 'optima' => $query->where($optima),
+            // SIM in generale: conta l'agente della linea con cui il dealer fa le SIM.
+            $line === 'sim' => $query->where(fn (Builder $q) => $q
+                ->where(fn (Builder $w) => $w->where('line_optima', true)->where($optima))
+                ->orWhere(fn (Builder $w) => $w->where('line_operators', true)->where($products))),
+            $line !== null => $query->where($products),
+            // Senza linea: chi è seguito dall'agente per almeno un prodotto; "nessuno" = chi non ha l'agente Optima.
+            $agentId === null => $query->where($optima),
+            default => $query->where(fn (Builder $q) => $q->where($optima)->orWhere($products)),
+        };
     }
 
     /** Dealer seguiti da un agente per almeno una linea: Optima, altri prodotti o entrambe. */

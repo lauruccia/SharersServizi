@@ -9,6 +9,7 @@ use App\Models\Dealer;
 use App\Models\DealerDocument;
 use App\Models\User;
 use App\Services\AccountProvisioner;
+use App\Support\DealerFilters;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -21,6 +22,7 @@ class RegistryController extends Controller
         $with = ['agent.user', 'user', 'documents'];
 
         return view('manager.registries', [
+            'filterOptions' => DealerFilters::options(),
             'pending' => Dealer::query()->with($with)->whereNotNull('registry_submitted_at')->whereNull('registry_completed_at')->orderBy('registry_submitted_at')->get(),
             'returned' => Dealer::query()->with(['agent.user'])->whereNotNull('registry_returned_at')->whereNull('registry_submitted_at')->whereNull('registry_completed_at')->latest('registry_returned_at')->get(),
             'completed' => Dealer::query()->with($with)->whereNotNull('registry_completed_at')->latest('registry_completed_at')->limit(50)->get(),

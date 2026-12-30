@@ -146,6 +146,7 @@ class DataFileImporter
             // Chi compra è già rivenditore: se non era segnato, lo è dal primo acquisto.
             Dealer::query()->whereKey($id)->whereNull('sharers_since')->update(['sharers_since' => $group->min('purchased_at')]);
         }
+        Dealer::activateLine('sharers', array_column($rows, 'dealer_id'));
 
         return ['rows' => count($rows), 'skipped' => $skipped, 'unmatched' => collect($rows)->whereNull('dealer_id')->pluck('dealer_name')->unique()->count()];
     }

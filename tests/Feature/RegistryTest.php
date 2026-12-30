@@ -45,6 +45,8 @@ class RegistryTest extends TestCase
             'legal_rep_mobile' => '3331112222',
             'expected_sim' => 40, 'expected_energy' => 10, 'expected_fiber' => 5,
             'billing_regime' => 'forfettario',
+            'region' => 'Calabria', 'municipality' => 'Villa San Giovanni',
+            'owner_name' => 'Carla Verdi', 'owner_birth_date' => '1980-05-17', 'employees_count' => 2, 'business_lines' => ['optima'],
             'privacy' => '1',
         ], $documents ? ['documents' => [
             'visura' => UploadedFile::fake()->create('visura.pdf', 200, 'application/pdf'),

@@ -87,3 +87,8 @@ se bastano regole inserite da un modulo nell'area manager o se ogni mese cambia 
 - **data_imports**: file caricati per Sharers e Fidelity Card; eliminandone uno si eliminano le sue righe.
 - **sharers_purchases**: acquisti dei dealer, imponibile in centesimi senza trasporto, con l'agente al momento della registrazione.
 - **fidelity_cards** e **fidelity_movements**: carte vendute, punti emessi e riscattati.
+
+## Campi del 30/12/2026
+
+- **dealers**: owner_name, owner_birth_date, employees_count, competitors (elenco di nomi in JSON), competitor_energy / competitor_sim /
+  competitor_fiber (attivazioni mensili con altri), line_optima / line_sharers / line_operators (linee di business attivate).

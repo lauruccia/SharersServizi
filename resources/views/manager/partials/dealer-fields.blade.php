@@ -10,3 +10,4 @@
     <div class="ef-field"><label>Email</label><input class="ef-input" type="email" name="email" value="{{ $dealer?->email }}"></div>
     <div class="ef-field"><label>Telefono</label><input class="ef-input" name="phone" value="{{ $dealer?->phone }}"></div>
 </div>
+@include('partials.dealer-profile-fields', ['v' => fn (string $name) => $dealer?->{$name}, 'lines' => array_keys($dealer?->businessLines() ?? []), 'required' => false, 'uid' => $dealer?->id ?? 'new'])

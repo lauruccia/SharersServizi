@@ -563,6 +563,16 @@ a.cr-notice:hover,a.cr-notice:focus-visible{border-color:var(--cr-accent)}
 .cr-theme .cr-dealers .cr-anag{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
 .cr-agent-btn{border:0;padding:0;background:none;color:var(--ink);font:inherit;text-align:inherit;cursor:pointer;text-decoration:underline;text-decoration-color:#43d9f566;text-underline-offset:4px}
 .cr-agent-btn:hover,.cr-agent-btn:focus-visible{color:#43d9f5}
+/* Linee di business e filtri dei dealer (30/12/2026) */
+.cr-lines{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.cr-line{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 16px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-size:.88rem;text-decoration:none}
+.cr-line b{color:var(--muted);font-weight:600}
+.cr-line:hover,.cr-line:focus-visible{border-color:#43d9f5}
+.cr-line[aria-current]{border-color:#43d9f5;background:#173b48;color:#fff}
+.cr-line[aria-current] b{color:#43d9f5}
+.cr-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end}
+.cr-filters .ef-field{margin:0}
+.cr-taglines{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .cr-manage{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
 .cr-manage h4{margin:0 0 6px}
 @media (min-width:641px){.cr-theme .cr-dealers td:last-child{width:1%;text-align:right}}

@@ -97,6 +97,7 @@ class OperatorContractImporter
             foreach (array_chunk($rows, 500) as $chunk) {
                 OperatorContract::query()->insert($chunk);
             }
+            Dealer::activateLine('operators', array_column($rows, 'dealer_id'));
             $import->update(['rows_count' => count($rows), 'unmatched_count' => collect($rows)->whereNull('dealer_id')->count()]);
             // Le colonne scelte si ricordano per nome, così il prossimo file dello stesso operatore è già impostato.
             $operator->update(['mapping' => collect($map)->map(fn ($v, $k) => $k === 'product_fixed' ? $v : ($v === null ? null : ($header[$v] ?? null)))->all()]);

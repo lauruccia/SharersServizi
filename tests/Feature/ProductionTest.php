@@ -141,6 +141,7 @@ class ProductionTest extends TestCase
 
         $this->assertSame(1, Dealer::query()->count());
         $this->assertSame('500', $dealer->fresh()->external_code);
+        $this->assertTrue($dealer->fresh()->line_optima); // chi ha contratti nel report risulta attivo sulla linea Optima
     }
 
     // --- Calcolo -----------------------------------------------------------

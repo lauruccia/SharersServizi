@@ -35,6 +35,17 @@ class Order extends Model
         ];
     }
 
+    protected static function booted(): void
+    {
+        // Chi ordina SIM di una linea la sta usando: la linea di business del dealer si attiva da sola.
+        static::created(function (Order $order) {
+            $line = ['optima' => 'optima', 'altri_operatori' => 'operators'][$order->type] ?? null;
+            if ($line && $order->dealer_id) {
+                Dealer::activateLine($line, [$order->dealer_id]);
+            }
+        });
+    }
+
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);

@@ -13,7 +13,10 @@ use App\Models\AreaHead;
 use App\Models\Dealer;
 use App\Models\User;
 use App\Services\AccountProvisioner;
+use App\Services\DealerExport;
+use App\Support\DealerFilters;
 use App\Support\Region;
+use App\Support\TableDownload;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\Rule;
@@ -39,8 +42,10 @@ class NetworkController extends Controller
 
         switch ($tab) {
             case 'dealer':
-                $data['items'] = Dealer::query()->with(['user', 'agent.user', 'productsAgent.user', 'area', 'ambassador'])
-                    ->when($q !== '', fn ($query) => $query->where(fn ($w) => $w->where('business_name', 'like', "%$q%")->orWhere('external_code', 'like', "%$q%")))
+                $data['filters'] = $filters = DealerFilters::from($request);
+                $data['filterOptions'] = DealerFilters::options();
+                $data['lineCounts'] = $filters->lineCounts();
+                $data['items'] = $filters->apply(Dealer::query())->with(['user', 'agent.user', 'productsAgent.user', 'area', 'ambassador'])
                     ->orderBy('business_name')->paginate(50)->withQueryString();
                 $data['agents'] = Agent::query()->with('user')->get()->sortBy('user.name');
                 $data['areas'] = Area::query()->orderBy('name')->get();
@@ -68,6 +73,21 @@ class NetworkController extends Controller
         }
 
         return view('manager.network', $data);
+    }
+
+    /** Anagrafiche dei dealer in Excel o CSV, con gli stessi filtri della pagina Rete. */
+    public function exportDealers(Request $request, DealerExport $export)
+    {
+        $filters = DealerFilters::from($request);
+        $rows = $export->rows($filters);
+        if (count($rows) === 1) {
+            return back()->withErrors(['export' => 'Nessun dealer con questi filtri: non c\'è niente da esportare.']);
+        }
+        $format = $request->query('formato') === 'csv' ? 'csv' : 'xlsx';
+        // Il file contiene dati personali: resta scritto chi lo ha scaricato e con quali filtri.
+        ActivityLog::record('dealer.exported', null, ['rows' => count($rows) - 1, 'format' => $format] + $filters->query());
+
+        return TableDownload::response($rows, 'anagrafiche-dealer'.($filters->line ? '-'.$filters->line : '').'-'.now()->format('Y-m-d'), $format);
     }
 
     public function assign(Request $request, Dealer $dealer)

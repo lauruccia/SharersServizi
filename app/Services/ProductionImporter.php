@@ -122,6 +122,8 @@ class ProductionImporter
                 $max = $max ? max($max, $signed->toDateString()) : $signed->toDateString();
             }
 
+            Dealer::activateLine('optima', array_map(fn (Dealer $d) => $d->id, $dealerCache));
+
             $import->update([
                 'rows_created' => $stats['created'], 'rows_updated' => $stats['updated'], 'rows_skipped' => $stats['skipped'],
                 'dealers_created' => $stats['dealers'], 'period_from' => $min, 'period_to' => $max,

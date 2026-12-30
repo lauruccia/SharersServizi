@@ -12,6 +12,7 @@ use App\Models\AreaHead;
 use App\Models\Dealer;
 use App\Models\User;
 use App\Services\AccountProvisioner;
+use App\Support\DealerProfile;
 use App\Support\Region;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -65,7 +66,9 @@ class DirectoryController extends Controller
             'municipality' => ['nullable', 'string', 'max:120'],
             'email' => ['nullable', 'email', 'max:190'],
             'phone' => ['nullable', 'string', 'max:40'],
-        ]);
+            ...DealerProfile::rules(false),
+        ], DealerProfile::messages());
+        $data = DealerProfile::without($data) + DealerProfile::columns($data);
 
         if (array_key_exists('region', $data)) {
             $data['region'] = Region::clean($data['region']);

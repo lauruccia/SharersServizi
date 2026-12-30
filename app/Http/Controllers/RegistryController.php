@@ -7,6 +7,8 @@ use App\Models\ActivityLog;
 use App\Models\Dealer;
 use App\Models\DealerDocument;
 use App\Services\RegistryDrafts;
+use App\Support\DealerProfile;
+use App\Support\Region;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -55,6 +57,10 @@ class RegistryController extends Controller
             'expected_energy' => ['required', 'integer', 'min:0', 'max:100000'],
             'expected_fiber' => ['required', 'integer', 'min:0', 'max:100000'],
             'billing_regime' => ['required', Rule::in(array_keys(Dealer::BILLING_REGIMES))],
+            // Territorio, titolare e linee di business: obbligatori per i dealer nuovi, da completare con calma per quelli già attivi.
+            'region' => [$wasActive ? 'nullable' : 'required', 'string', 'max:60'],
+            'municipality' => [$wasActive ? 'nullable' : 'required', 'string', 'max:120'],
+            ...DealerProfile::rules(! $wasActive),
             'privacy' => $wasActive ? ['nullable'] : ['accepted'],
         ];
         // I file validi si mettono da parte subito: se un altro campo è sbagliato non vanno ricaricati.
@@ -69,7 +75,9 @@ class RegistryController extends Controller
         }
         $data = $request->validate($rules, [
             'iban.regex' => 'L\'IBAN deve essere italiano, di 27 caratteri, senza spazi.',
-        ], collect(DealerDocument::TYPES)->mapWithKeys(fn ($label, $type) => ['documents.'.$type => mb_strtolower($label)])->all());
+            'region.required' => 'Scegli la regione del negozio.',
+            'municipality.required' => 'Scrivi il comune del negozio.',
+        ] + DealerProfile::messages(), collect(DealerDocument::TYPES)->mapWithKeys(fn ($label, $type) => ['documents.'.$type => mb_strtolower($label)])->all());
 
         $dealer = DB::transaction(function () use ($request, $dealer, $agent, $data, $wasActive, $drafts, $draft) {
             $dealer ??= new Dealer(['agent_id' => $agent?->id]);
@@ -87,7 +95,13 @@ class RegistryController extends Controller
                 'expected_energy' => $data['expected_energy'],
                 'expected_fiber' => $data['expected_fiber'],
                 'billing_regime' => $data['billing_regime'],
-            ];
+            ] + DealerProfile::columns($data);
+            if (array_key_exists('region', $data)) {
+                $fields['region'] = Region::clean($data['region']);
+            }
+            if (array_key_exists('municipality', $data)) {
+                $fields['municipality'] = $data['municipality'];
+            }
             if (! $wasActive) {
                 $fields += [
                     'privacy_confirmed_at' => now(),

@@ -153,6 +153,8 @@ class ClientFixes22DecTest extends TestCase
             'business_name' => 'CAF Verdi Srl', 'vat_number' => '01234567890', 'sdi_code' => 'ABC1234', 'iban' => 'IT60X0542811101000000123456',
             'pec' => 'v@pec.example.com', 'legal_address' => 'Via Milano 3', 'operating_address' => 'Corso Garibaldi 10', 'email' => 'verdi@example.com',
             'legal_rep_mobile' => '3331112222', 'expected_sim' => 40, 'expected_energy' => 10, 'expected_fiber' => 5, 'billing_regime' => 'forfettario', 'privacy' => '1',
+            'region' => 'Calabria', 'municipality' => 'Villa San Giovanni', 'owner_name' => 'Carla Verdi', 'owner_birth_date' => '1980-05-17',
+            'employees_count' => 2, 'business_lines' => ['optima'],
         ], $extra);
     }
 

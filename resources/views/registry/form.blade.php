@@ -40,11 +40,15 @@
         <div class="ef-field ef-span-6"><label for="pec">PEC</label><input class="ef-input" id="pec" type="email" name="pec" value="{{ $v('pec') }}" required></div>
         <div class="ef-field ef-span-6"><label for="legal_address">Sede legale</label><input class="ef-input" id="legal_address" type="text" name="legal_address" value="{{ $v('legal_address') }}" required></div>
         <div class="ef-field ef-span-6"><label for="operating_address">Sede operativa</label><input class="ef-input" id="operating_address" type="text" name="operating_address" value="{{ $v('operating_address') }}" required></div>
+        <div class="ef-field ef-span-6"><label for="region">Regione del negozio</label>@include('manager.partials.region-select', ['id' => 'region', 'value' => $v('region'), 'required' => ! $dealer->registry_completed_at])</div>
+        <div class="ef-field ef-span-6"><label for="municipality">Comune del negozio</label><input class="ef-input" id="municipality" type="text" name="municipality" maxlength="120" value="{{ $v('municipality') }}" @required(! $dealer->registry_completed_at)></div>
         
             <div class="ef-field ef-span-6"><label for="email">Email</label><input class="ef-input" id="email" type="email" name="email" value="{{ $v('email') }}" required><div class="ef-muted">A questo indirizzo il dealer riceve le credenziali.</div></div>
             <div class="ef-field ef-span-6"><label for="legal_rep_mobile">Cellulare del legale rappresentante</label><input class="ef-input" id="legal_rep_mobile" type="tel" name="legal_rep_mobile" value="{{ $v('legal_rep_mobile') }}" required></div>
         </div>
     </fieldset>
+
+    @include('partials.dealer-profile-fields', ['v' => $v, 'lines' => (array) old('business_lines', old('business_lines_present') ? [] : array_keys($dealer->businessLines())), 'required' => ! $dealer->registry_completed_at, 'uid' => 'reg'])
 
     <div class="ef-cols2 ef-cols2--top">
     <div>
