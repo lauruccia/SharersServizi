@@ -578,6 +578,9 @@
     bar.querySelector('[data-select-count]').textContent = !n ? '' : (n === 1 ? '1 selezionato' : n + ' selezionati')
       + (away ? ' (' + away + ' fuori da questa pagina)' : '');
     bar.querySelector('[data-select-actions]').hidden = !n;
+    // Con qualche spunta restano solo i pulsanti dei selezionati, così non ci si confonde.
+    var exportAll = document.querySelector('[data-select-export]');
+    if (exportAll) exportAll.hidden = n > 0;
     bar.elements.dealer_ids.value = Array.from(picked).join(',');
     try { sessionStorage.setItem(key, JSON.stringify(Array.from(picked))); } catch (e) { /* vale solo per questa pagina */ }
   }

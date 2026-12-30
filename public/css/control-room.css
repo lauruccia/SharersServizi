@@ -580,6 +580,33 @@ a.cr-notice:hover,a.cr-notice:focus-visible{border-color:var(--cr-accent)}
 .cr-pick{position:absolute;left:0;top:0;bottom:0;width:48px;display:grid;place-items:center;cursor:pointer}
 .cr-pick input,.cr-select .ef-check input{width:18px;height:18px;accent-color:#43d9f5}
 .cr-theme .cr-dealers tr:has([data-select-row]:checked) td{background:#173b4866}
+/* Testata compatta della Rete (30/12/2026, richiesta di Laura): la tabella deve vedersi subito. */
+.cr-nethead,.cr-netbar,.cr-listbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px}
+.cr-theme .ef-area .cr-nethead{margin-bottom:14px}
+.cr-theme .cr-nethead h1{margin:0;font-size:1.6rem}
+.cr-theme .ef-area .cr-nethead .ef-tabs{margin:0}
+.cr-netbar{margin-bottom:12px}
+.cr-netbar .cr-lines{margin:0}
+.cr-netbar .cr-line{min-height:34px;padding:3px 13px;font-size:.84rem}
+.cr-filters--compact{grid-template-columns:2fr repeat(3,minmax(140px,1.2fr)) auto;gap:8px}
+.cr-theme .cr-filters--compact .ef-input{height:40px;min-height:0;padding:6px 12px;font-size:.9rem}
+.cr-listbar{min-height:40px;margin:12px 0 8px}
+.cr-theme .cr-listbar h3{margin:0;font-size:1.05rem}
+.cr-listbar .cr-select{flex:1;min-height:0;margin:0;padding:0}
+.cr-listbar [hidden]{display:none}
+@media (max-width:1000px){.cr-filters--compact{grid-template-columns:1fr 1fr}}
+@media (max-width:640px){
+  .cr-theme .ef-area .cr-nethead .ef-tabs{width:100%}
+  .cr-netbar .cr-line{min-height:40px}
+  .cr-theme .cr-filters--compact .ef-input{height:44px}
+  .cr-listbar .cr-select{flex-basis:100%}
+  .cr-netbar .cr-lines{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;width:100%}
+  .cr-netbar .cr-line{flex:0 0 auto;white-space:nowrap}
+  .cr-netbar>.ef-actions,.cr-listbar .ef-actions{flex-direction:row;flex-wrap:wrap;align-items:center;width:100%;gap:8px}
+  .cr-theme .ef-area .cr-netbar .ef-btn,.cr-theme .ef-area .cr-listbar .ef-btn{flex:1 1 auto;width:auto;margin:0}
+  .cr-theme .ef-area .cr-filters--compact>.ef-actions .ef-btn{width:100%}
+  .cr-filters--compact>:first-child{grid-column:1/-1}
+}
 .cr-taglines{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 .cr-manage{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
 .cr-manage h4{margin:0 0 6px}
