@@ -93,6 +93,9 @@
 
         <section class="cr-panel" aria-labelledby="prossimo-passo">
             <h2 id="prossimo-passo">Il prossimo passo</h2>
+            @if ($newOrders = \App\Models\Order::newForDealerCount(auth()->user()))
+                <a class="cr-notice cr-notice--warn" href="{{ route('orders.index') }}"><b>{{ $newOrders === 1 ? 'Un ordine nuovo per te' : $newOrders.' ordini nuovi per te' }}</b>{{ $newOrders === 1 ? 'È stato inserito' : 'Sono stati inseriti' }} dal tuo agente o dal back office: controlla e paga.<br><span class="cr-go">Vedi gli ordini →</span></a>
+            @endif
             @if ($newInvite)
                 <a class="cr-notice cr-notice--ok" href="{{ route('billing-invites.show', $newInvite) }}"><b>Nuovo invito a fatturare: {{ $newInvite->month->translatedFormat('F Y') }}</b>Imponibile {{ $eur($newInvite->taxable_cents) }}, netto {{ $eur($newInvite->net_cents) }}.<br><span class="cr-go">Apri l'invito ed emetti la fattura →</span></a>
             @endif

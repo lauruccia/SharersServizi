@@ -24,7 +24,7 @@ Agente: {{ $orders->pluck('agent_name')->filter()->unique()->implode(', ') ?: '�
 @if ($part->vat_note)<p style="color:#6b7280;font-size:13px;margin:4px 0 0">{{ $part->vat_note }}</p>@endif
 @endforeach
 @if ($orders->count() > 1)
-<p style="font-size:16px;margin-top:18px"><strong>Totale da pagare: {{ number_format($grandTotal, 2, ',', '.') }} €</strong>@if ($unknownShipping) (trasporto delle promo escluso)@endif</p>
+<p style="font-size:16px;margin-top:18px"><strong>Totale da pagare: {{ number_format($grandTotal, 2, ',', '.') }} €</strong>@if ($unknownShipping) (trasporto da comunicare escluso)@endif</p>
 @endif
 <p>Modalità di pagamento: <strong>{{ $order->paymentLabel() }}</strong>. La merce verrà evasa solo alla ricezione del pagamento.
 @if ($order->payment_method === 'bonifico' && config('effepi.bank.iban'))<br>Bonifico a {{ config('effepi.bank.holder') }}, IBAN {{ config('effepi.bank.iban') }}, causale {{ $ref }}.@endif</p>

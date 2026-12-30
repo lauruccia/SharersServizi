@@ -32,6 +32,10 @@
         </form>
     @endif
 
+    @if ($cardPrices)
+        <div class="ef-alert">I prezzi qui sotto sono con <strong>bonifico</strong>. Con <strong>carta</strong>: plafond con sconto {{ $cardPrices['plafond_discount_low'] }}% fino a {{ $p['plafond']['threshold'] }} € e {{ $cardPrices['plafond_discount_high'] }}% oltre, SIM altri operatori {{ $euro($cardPrices['sim_altri_extra']) }} in più a SIM, SIM Optima allo stesso prezzo. Scegli come pagare alla cassa.</div>
+    @endif
+
     <nav class="ef-shop__cats" aria-label="Categorie di prodotti">
         <a href="#optima">Optima</a>
         <a href="#sim">Altri operatori</a>

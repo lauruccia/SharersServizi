@@ -6,9 +6,11 @@
 @else
     @php
         $home = $u->homeRoute();
+        // Ordini fatti da altri per questo dealer e non ancora aperti: numerino rosso accanto a "Ordini".
+        $newOrders = \App\Models\Order::newForDealerCount($u);
         $links = [
             ['Panoramica', route($home), request()->routeIs($home), 'home'],
-            ['Ordini', route('orders.index'), request()->routeIs('orders.index', 'orders.group'), 'cart'],
+            ['Ordini', route('orders.index'), request()->routeIs('orders.index', 'orders.group'), 'cart', $newOrders],
             ['Produzione', route('production.index'), request()->routeIs('production.*'), 'chart'],
             ['Scaglioni', route('progress.index'), request()->routeIs('progress.*'), 'target'],
             ['Gare', route('contests.index'), request()->routeIs('contests.*'), 'trophy'],
@@ -25,7 +27,11 @@
         }
         $links[] = ['Prenota una call', route('appointments.index'), request()->routeIs('appointments.*'), 'call'];
     @endphp
-    @foreach ($links as [$label, $url, $on, $icon])
-        <a href="{{ $url }}" @if ($on) aria-current="page" @endif>@include('partials.nav-icon', ['i' => $icon])<span>{{ $label }}</span></a>
+    @foreach ($links as $link)
+        @php
+            [$label, $url, $on, $icon] = $link;
+            $count = $link[4] ?? 0;
+        @endphp
+        <a href="{{ $url }}" @if ($on) aria-current="page" @endif>@include('partials.nav-icon', ['i' => $icon])<span>{{ $label }}</span>@if ($count)<span class="ef-count ef-count--new" aria-label="{{ $count === 1 ? '1 ordine nuovo' : $count.' ordini nuovi' }}">{{ $count }}</span>@endif</a>
     @endforeach
 @endif

@@ -159,6 +159,9 @@ return [
             'shipping' => 8.00,
             'shipping_code' => 'NS74',
         ],
+        // Prezzi di chi paga con carta (cliente, 30/12/2026): sconto del plafond più basso, aumento a pezzo sulle SIM altri
+        // operatori; SIM Optima invariate. Oltre la soglia due punti in meno (deciso da Laura il 30/12).
+        'card' => ['plafond_discount_low' => 2, 'plafond_discount_high' => 4, 'sim_altri_extra' => 0.20],
     ],
 
     // Recupero accesso senza terminale: attivo solo se nel .env c'è RECOVERY_KEY (almeno 20 caratteri). Da togliere a lavoro finito.

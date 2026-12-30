@@ -16,21 +16,21 @@ class OrderBuilder
     /**
      * @return array{items: list<array>, shipping: ?float, total: float, vat_note: string, goods_type: ?string}
      */
-    public function build(string $type, array $input): array
+    public function build(string $type, array $input, string $method = 'bonifico'): array
     {
         return match ($type) {
-            'optima' => $this->optima($input),
-            'altri_operatori' => $this->otherOperators($input),
+            'optima' => $this->optima($input, $method),
+            'altri_operatori' => $this->otherOperators($input, $method),
             'promo' => $this->promo($input),
             'generico' => $this->generic($input),
         };
     }
 
-    private function optima(array $input): array
+    private function optima(array $input, string $method): array
     {
         $plafond = ! empty($input['plafond']) ? (float) $input['plafond'] : null;
         $sims = ! empty($input['sim_quantity']) ? (int) $input['sim_quantity'] : null;
-        $calc = $this->pricing->optimaOrder($plafond, $sims);
+        $calc = $this->pricing->optimaOrder($plafond, $sims, $method);
 
         $items = [];
         if ($p = $calc['plafond']) {
@@ -40,7 +40,7 @@ class OrderBuilder
                 'quantity' => 1,
                 'unit_price' => $p['cost'],
                 'amount' => $p['cost'],
-                'note' => 'Sconto '.$p['discount_percent'].'% ('.$this->money($p['discount']).')',
+                'note' => self::plafondNote($p),
             ];
         }
         if ($s = $calc['sims']) {
@@ -50,15 +50,15 @@ class OrderBuilder
         return ['items' => $items, 'shipping' => $calc['shipping'], 'total' => $calc['total'], 'vat_note' => config('effepi.vat_note_art74'), 'goods_type' => null];
     }
 
-    private function otherOperators(array $input): array
+    private function otherOperators(array $input, string $method): array
     {
         $packages = array_map('intval', (array) ($input['packages'] ?? []));
-        $calc = $this->pricing->otherOperatorsOrder($packages);
+        $calc = $this->pricing->otherOperatorsOrder($packages, $method);
         // Costo Effepi e margine agente restano sulla riga: i conteggi non cambiano se poi cambia il listino.
         $items = array_map(fn (array $l) => [
             'kind' => 'other_operator',
             'description' => 'SIM '.$l['operator'].' (pacchetto da '.$l['quantity'].' pezzi)',
-            'quantity' => $l['quantity'], 'unit_price' => $l['unit_price'], 'amount' => $l['cost'],
+            'quantity' => $l['quantity'], 'unit_price' => $l['unit_price'], 'amount' => $l['cost'], 'card_extra' => $l['card_extra'],
             'other_operator_id' => $l['operator_id'], 'cost' => $l['effepi_cost'], 'agent_margin' => $l['agent_margin'],
         ], $calc['lines']);
 
@@ -121,6 +121,12 @@ class OrderBuilder
         }
 
         return ['items' => $items, 'shipping' => null, 'total' => round(array_sum(array_column($items, 'amount')), 2), 'vat_note' => 'Prezzi IVA compresa.', 'goods_type' => $input['goods_type'] ?? null];
+    }
+
+    /** Nota sulla riga del plafond: "Sconto 4% (12,00 €)". */
+    public static function plafondNote(array $p): string
+    {
+        return 'Sconto '.$p['discount_percent'].'% ('.number_format($p['discount'], 2, ',', '.').' €)';
     }
 
     private function money(float $value): string

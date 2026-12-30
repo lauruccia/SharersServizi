@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\OrderPlacedMail;
 use App\Models\ActivityLog;
 use App\Models\Order;
+use App\Models\OrderPaymentProof;
 use App\Services\OrderPaidNotifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Mail;
@@ -18,7 +19,7 @@ class OrderController extends Controller
     {
         // Filtro per tipo (?tipo=altri_operatori): ci arriva anche la Panoramica dai suoi riquadri.
         $type = array_key_exists((string) $request->query('tipo'), Order::TYPES) ? $request->query('tipo') : null;
-        $payment = in_array($request->query('pagamento'), ['in_attesa', 'pagato'], true) ? $request->query('pagamento') : null;
+        $payment = in_array($request->query('pagamento'), ['in_attesa', 'contabile', 'pagato'], true) ? $request->query('pagamento') : null;
         $status = array_key_exists((string) $request->query('stato'), config('effepi.order_statuses')) ? $request->query('stato') : null;
         $search = trim((string) $request->query('q'));
         $from = $this->date($request->query('dal'));
@@ -26,7 +27,8 @@ class OrderController extends Controller
 
         $orders = Order::query()->with(['dealer', 'user'])
             ->when($type, fn ($q) => $q->where('type', $type))
-            ->when($payment, fn ($q) => $q->where('payment_status', $payment))
+            ->when($payment === 'contabile', fn ($q) => $q->withProofToCheck())
+            ->when($payment && $payment !== 'contabile', fn ($q) => $q->where('payment_status', $payment))
             ->when($status, fn ($q) => $q->where('status', $status))
             ->when($from, fn ($q) => $q->whereDate('order_date', '>=', $from))
             ->when($to, fn ($q) => $q->whereDate('order_date', '<=', $to))
@@ -38,6 +40,8 @@ class OrderController extends Controller
             'orders' => $orders,
             'type' => $type,
             'toShip' => Order::query()->toShip()->count(),
+            'proofsToCheck' => Order::query()->withProofToCheck()->get(['id', 'number', 'cart_ref'])->map->groupRef()->unique()->count(),
+            'proofRefs' => OrderPaymentProof::query()->whereIn('order_ref', $orders->getCollection()->map->groupRef()->unique())->pluck('order_ref')->unique()->flip(),
             'filters' => ['q' => $search, 'pagamento' => $payment, 'stato' => $status, 'dal' => $from, 'al' => $to],
         ]);
     }

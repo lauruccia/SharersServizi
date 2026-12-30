@@ -102,14 +102,14 @@ class OrderCart
      *
      * @throws InvalidArgumentException con un messaggio da mostrare a chi ordina
      */
-    public function parts(array $cart): array
+    public function parts(array $cart, string $method = 'bonifico'): array
     {
         $parts = [];
         if (($cart['plafond'] ?? null) || ($cart['sim_quantity'] ?? null)) {
-            $parts['optima'] = $this->builder->build('optima', ['plafond' => $cart['plafond'], 'sim_quantity' => $cart['sim_quantity']]);
+            $parts['optima'] = $this->builder->build('optima', ['plafond' => $cart['plafond'], 'sim_quantity' => $cart['sim_quantity']], $method);
         }
         if ($cart['packages'] ?? []) {
-            $parts['altri_operatori'] = $this->builder->build('altri_operatori', ['packages' => $cart['packages']]);
+            $parts['altri_operatori'] = $this->builder->build('altri_operatori', ['packages' => $cart['packages']], $method);
         }
         if ($cart['promos'] ?? []) {
             $parts['promo'] = $this->builder->build('promo', ['promos' => $cart['promos']]);

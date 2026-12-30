@@ -6,10 +6,13 @@ use App\Mail\OrderPlacedMail;
 use App\Models\ActivityLog;
 use App\Models\Dealer;
 use App\Models\Order;
+use App\Models\OrderPaymentProof;
 use App\Models\OtherOperator;
 use App\Models\Promo;
 use App\Models\User;
 use App\Services\OrderCart;
+use App\Services\OrderInvoiceExport;
+use App\Services\OrderRepricer;
 use App\Services\StripeCheckout;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
@@ -36,7 +39,7 @@ class OrderController extends Controller
     {
         $user = $request->user();
         $filter = in_array($request->query('vista'), ['da-pagare', 'in-viaggio'], true) ? $request->query('vista') : null;
-        $orders = Order::query()->with(['items'])
+        $orders = Order::query()->with(['items', 'user'])
             ->visibleTo($user)
             ->when($filter === 'da-pagare', fn ($q) => $q->where('payment_status', '!=', 'pagato')->notCancelled())
             ->when($filter === 'in-viaggio', fn ($q) => $q->where('status', 'spedito'))
@@ -45,7 +48,8 @@ class OrderController extends Controller
         // Un carrello inviato insieme è un ordine solo per chi lo guarda.
         $groups = $orders->groupBy(fn (Order $o) => $o->groupRef())->map(fn (Collection $g) => $g->sortBy('id')->values())->take(150);
 
-        return view('orders.index', ['groups' => $groups, 'filter' => $filter, 'canOrder' => $this->canOrder($user)]);
+        return view('orders.index', ['groups' => $groups, 'filter' => $filter, 'canOrder' => $this->canOrder($user),
+            'newRefs' => $user->role === User::ROLE_DEALER ? Order::query()->newForDealer($user)->get(['id', 'number', 'cart_ref'])->map->groupRef()->unique() : collect()]);
     }
 
     /** "Cosa vuoi ordinare?": tutti i prodotti in una pagina, con il carrello già compilato. */
@@ -73,6 +77,7 @@ class OrderController extends Controller
             'pricing' => config('effepi.pricing'),
             'operators' => OtherOperator::forBrowser(),
             'promos' => Promo::query()->active()->orderBy('ends_at')->get(),
+            'cardPrices' => app(StripeCheckout::class)->enabled() ? config('effepi.pricing.card') : null,
         ]);
     }
 
@@ -138,15 +143,21 @@ class OrderController extends Controller
             return redirect()->to(route('orders.shop').'#carrello')->withErrors(['order' => $e->getMessage()]);
         }
         $summary = $this->cart->summary($parts);
+        $methods = $this->paymentMethods($stripe, $summary['unknown_shipping']);
+        // Con carta alcuni prezzi cambiano: un riepilogo per ogni modo di pagare, si vede quello scelto.
+        $quotes = [];
+        foreach (array_keys($methods) as $method) {
+            $quoted = $this->cart->parts($cart, $method);
+            $quotes[$method] = ['parts' => $quoted, 'summary' => $this->cart->summary($quoted)];
+        }
 
         return view('orders.checkout', [
             'dealer' => $dealer,
-            'parts' => $parts,
-            'summary' => $summary,
+            'quotes' => $quotes,
             'token' => $cart['token'],
             'delivery' => $this->deliveryDefaults($dealer),
             'copyEmail' => $this->customerEmail($dealer),
-            'methods' => $this->paymentMethods($stripe, $summary['unknown_shipping']),
+            'methods' => $methods,
             'cardBlocked' => $stripe->enabled() && $summary['unknown_shipping'],
         ]);
     }
@@ -188,6 +199,8 @@ class OrderController extends Controller
             'delivery_province.regex' => 'La provincia è la sigla di 2 lettere (es. RC).',
             'delivery_phone.regex' => 'Il telefono contiene solo numeri, spazi e +.',
         ]);
+
+        $parts = $this->cart->parts($cart, $data['payment_method']);
 
         $lock = Cache::lock('order-checkout:'.$token, 30);
         if (! $lock->get()) {
@@ -277,6 +290,13 @@ class OrderController extends Controller
             }
         }
 
+        // Il dealer ha aperto un ordine fatto da altri per lui: via l'avviso (non se è il back office con «Accedi come»).
+        if ($request->user()->role === User::ROLE_DEALER && ! $request->session()->has('impersonator_id')) {
+            Order::query()->whereKey($orders->whereNull('dealer_seen_at')->modelKeys())->update(['dealer_seen_at' => now()]);
+        }
+
+        $repricer = app(OrderRepricer::class);
+        $open = $orders->reject->isCancelled()->reject->isPaid();
         $total = round($orders->reject->isCancelled()->sum(fn (Order $o) => (float) $o->total), 2);
 
         return view('orders.group', [
@@ -288,6 +308,9 @@ class OrderController extends Controller
             'unpaid' => $orders->contains(fn (Order $o) => ! $o->isPaid() && ! $o->isCancelled()),
             'unknownShipping' => $orders->contains(fn (Order $o) => $o->shipping_cost === null && ! $o->isCancelled()),
             'canPayByCard' => $stripe->enabled(),
+            'cardTotal' => $repricer->total($open, 'carta'),
+            'transferTotal' => $repricer->total($open, 'bonifico'),
+            'proofs' => OrderPaymentProof::query()->where('order_ref', $ref)->with('uploader')->orderBy('id')->get()->filter->visibleTo($request->user()),
             'canReorder' => $this->canOrder($request->user()),
         ]);
     }
@@ -304,6 +327,31 @@ class OrderController extends Controller
 
             return back()->withErrors(['order' => 'Il pagamento con carta non è disponibile in questo momento: riprova più tardi o paga con bonifico.']);
         }
+    }
+
+    /** Aveva scelto la carta ma preferisce il bonifico: l'ordine passa ai prezzi con bonifico. */
+    public function payByTransfer(Request $request, string $ref, StripeCheckout $stripe, OrderRepricer $repricer)
+    {
+        $orders = $this->groupOrders($request->user(), $ref)->reject->isCancelled()->reject->isPaid()->where('payment_method', 'carta');
+        abort_if($orders->isEmpty(), 404);
+        if ($stripe->enabled()) {
+            $stripe->expire($orders);
+        }
+        DB::transaction(fn () => $orders->each(fn (Order $o) => $repricer->apply($o, 'bonifico')));
+        ActivityLog::record('order.switched_to_transfer', $orders->first());
+
+        return redirect()->route('orders.group', $ref)->with('status', 'Ora l\'ordine si paga con bonifico: qui sotto trovi importo, IBAN e causale.');
+    }
+
+    /** Ordine da stampare o salvare in PDF: dati fiscali del dealer, righe con imponibile e IVA, consegna e pagamento. */
+    public function print(Request $request, string $ref, OrderInvoiceExport $fiscal)
+    {
+        $orders = $this->groupOrders($request->user(), $ref);
+
+        return view('orders.print', [
+            'ref' => $ref, 'orders' => $orders, 'first' => $orders->first(), 'dealer' => $orders->first()->dealer, 'fiscal' => $fiscal,
+            'otherParts' => Order::query()->inGroup($ref)->count() - $orders->count(),
+        ]);
     }
 
     /** "Riordina": il carrello si riempie con le stesse righe, ai prezzi di oggi. */

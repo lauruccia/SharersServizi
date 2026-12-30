@@ -112,8 +112,13 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/ordini/cassa', [OrderController::class, 'place'])->middleware('throttle:20,10')->name('orders.place');
         Route::post('/ordini/gruppo/{ref}/riordina', [OrderController::class, 'reorder'])->name('orders.reorder');
         Route::post('/ordini/gruppo/{ref}/paga', [OrderController::class, 'pay'])->middleware('throttle:10,10')->name('orders.pay');
+        Route::post('/ordini/gruppo/{ref}/bonifico', [OrderController::class, 'payByTransfer'])->middleware('throttle:10,10')->name('orders.transfer');
     });
     Route::get('/ordini/gruppo/{ref}', [OrderController::class, 'group'])->name('orders.group');
+    Route::get('/ordini/gruppo/{ref}/stampa', [OrderController::class, 'print'])->name('orders.print');
+    Route::post('/ordini/gruppo/{ref}/contabile', [\App\Http\Controllers\OrderPaymentProofController::class, 'store'])->middleware('throttle:20,10')->name('orders.proofs.store');
+    Route::get('/ordini/contabili/{proof}', [\App\Http\Controllers\OrderPaymentProofController::class, 'show'])->whereNumber('proof')->name('orders.proofs.show');
+    Route::post('/ordini/contabili/{proof}/elimina', [\App\Http\Controllers\OrderPaymentProofController::class, 'destroy'])->whereNumber('proof')->name('orders.proofs.destroy');
     Route::get('/ordini/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
 
     // Nuova anagrafica dealer: solo l'agente.

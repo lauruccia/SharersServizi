@@ -26,6 +26,7 @@
             @foreach ($groups as $ref => $group)
                 @php
                     $first = $group->first();
+                    $isNew = $newRefs->contains($ref);
                     $live = $group->reject->isCancelled();
                     $paid = $live->isNotEmpty() && $live->every->isPaid();
                     $status = $live->isEmpty() ? 'Annullato' : ($live->every(fn ($o) => $o->status === 'consegnato') ? 'Consegnato' : ($live->contains(fn ($o) => in_array($o->status, ['spedito', 'consegnato'], true)) ? 'Spedito' : 'Ricevuto'));
@@ -34,8 +35,8 @@
                 <li>
                     <a class="ef-orders__item" href="{{ route('orders.group', $ref) }}">
                         <span class="ef-orders__main">
-                            <strong>{{ $ref }}</strong>
-                            <span class="ef-muted">{{ $first->order_date->format('d/m/Y') }}@if (auth()->user()->role !== 'dealer') · {{ $first->business_name }}@endif</span>
+                            <strong>{{ $ref }}@if ($isNew) <span class="ef-count ef-count--new">nuovo</span>@endif</strong>
+                            <span class="ef-muted">{{ $first->order_date->format('d/m/Y') }}@if (auth()->user()->role !== 'dealer') · {{ $first->business_name }}@endif @if ($isNew) · inserito da {{ $first->user?->name ?? 'Effepi' }}@endif</span>
                             <span class="ef-small">{{ $group->map->typeLabel()->unique()->implode(' + ') }} · {{ $pieces }} {{ $pieces === 1 ? 'pezzo' : 'pezzi' }}</span>
                         </span>
                         <span class="ef-orders__side">

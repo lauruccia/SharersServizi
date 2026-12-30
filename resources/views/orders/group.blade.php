@@ -26,7 +26,10 @@
         </div>
     @endif
 
-    <h1>Ordine {{ $ref }}</h1>
+    <div class="ef-co-sumhead">
+        <h1>Ordine {{ $ref }}</h1>
+        <a class="ef-btn ef-btn--ghost" href="{{ route('orders.print', $ref) }}" target="_blank" rel="noopener">Stampa l'ordine</a>
+    </div>
     <p class="ef-muted">
         Del {{ $first->order_date->format('d/m/Y') }} · {{ $first->business_name }}
         @if ($first->user && $first->user->id !== $first->dealer?->user_id) · inserito da {{ $first->user->name }}@endif
@@ -48,7 +51,7 @@
         <div class="ef-checkout__main">
             @if ($unpaid)
                 <section class="ef-card ef-co-box ef-paybox">
-                    <h2>Da pagare: {{ $euro($total) }}@if ($unknownShipping) <span class="ef-muted ef-small">+ trasporto promo</span>@endif</h2>
+                    <h2>Da pagare: {{ $euro($total) }}@if ($unknownShipping) <span class="ef-muted ef-small">+ trasporto da comunicare</span>@endif</h2>
                     @if (request('pagamento') === 'annullato')<p class="ef-alert ef-alert--warn">Il pagamento con carta non è stato completato.</p>@endif
                     @if ($first->payment_method === 'bonifico' || ! $canPayByCard)
                         @if (config('effepi.bank.iban'))
@@ -65,12 +68,33 @@
                     @endif
                     @if ($canPayByCard && ! $unknownShipping && $canReorder)
                         <form method="post" action="{{ route('orders.pay', $ref) }}" data-once>@csrf
-                            <button class="ef-btn" type="submit">{{ $first->payment_method === 'carta' ? 'Paga con carta' : 'Preferisci la carta? Paga ora' }}</button>
+                            <button class="ef-btn" type="submit">{{ $first->payment_method === 'carta' ? 'Paga con carta' : 'Preferisci la carta? Paga ora' }}{{ abs($cardTotal - $transferTotal) >= 0.01 ? ' '.$euro($cardTotal) : '' }}</button>
                         </form>
+                        @if ($first->payment_method === 'carta')
+                            <form method="post" action="{{ route('orders.transfer', $ref) }}" style="margin-top:8px" data-once>@csrf
+                                <button class="ef-btn ef-btn--ghost ef-btn--small" type="submit">Preferisci il bonifico? Paghi {{ $euro($transferTotal) }}</button>
+                            </form>
+                        @endif
                     @endif
                 </section>
+                @if ($first->payment_method === 'bonifico' || ! $canPayByCard)
+                    <section class="ef-card ef-co-box" id="contabile">
+                        <h2>{{ $back ? 'Contabile del bonifico' : 'Hai fatto il bonifico?' }}</h2>
+                        <p class="ef-muted">{{ $back ? 'Il file caricato dal dealer o dal suo agente. Dopo il controllo clicca «Segna pagato».' : 'Carica qui la contabile, in PDF o come foto: il back office la vede subito e prepara la spedizione appena riceve il pagamento.' }}</p>
+                        @include('orders.partials.proofs')
+                        @error('proof')<p class="ef-error">{{ $message }}</p>@enderror
+                        @if ($proofs->count() < \App\Models\OrderPaymentProof::MAX_FILES)
+                            <form method="post" action="{{ route('orders.proofs.store', $ref) }}" enctype="multipart/form-data" data-once>@csrf
+                                <div class="ef-field"><label for="proof">File della contabile (al massimo {{ intdiv((int) config('effepi.upload_max_kb'), 1024) }} MB)</label>
+                                    <input class="ef-input" id="proof" type="file" name="proof" accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp" required></div>
+                                <button class="ef-btn" type="submit">Carica la contabile</button>
+                            </form>
+                        @endif
+                    </section>
+                @endif
             @elseif ($paid)
                 <div class="ef-alert" role="status">Pagato il {{ $live->max('paid_at')?->format('d/m/Y') }}.</div>
+                @if ($proofs->isNotEmpty())<section class="ef-card ef-co-box"><h2>Contabile del bonifico</h2>@include('orders.partials.proofs')</section>@endif
             @endif
 
             @foreach ($orders as $order)

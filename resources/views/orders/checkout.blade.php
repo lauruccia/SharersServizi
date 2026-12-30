@@ -4,6 +4,7 @@
 @php
     $euro = fn ($v) => number_format((float) $v, 2, ',', '.').' €';
     $labels = \App\Models\Order::TYPES;
+    $selected = array_key_exists(old('payment_method', ''), $methods) ? old('payment_method') : array_key_first($methods);
     $v = fn (string $key) => old($key, $delivery[$key] ?? '');
 @endphp
 
@@ -63,14 +64,14 @@
                 <div class="ef-pay">
                     @foreach ($methods as $method => $label)
                         <label class="ef-pay__opt">
-                            <input type="radio" name="payment_method" value="{{ $method }}" @checked(old('payment_method', array_key_first($methods)) === $method) required>
-                            <span><strong>{{ $label }}</strong>
+                            <input type="radio" name="payment_method" value="{{ $method }}" @checked($selected === $method) required>
+                            <span><strong>{{ $label }} · {{ $euro($quotes[$method]['summary']['total']) }}</strong>
                                 <small>{{ $method === 'carta' ? 'Paghi subito sulla pagina sicura di Stripe: l\'ordine risulta pagato appena finisci.' : 'Dopo la conferma vedi IBAN e causale da copiare. La merce parte quando arriva il bonifico.' }}</small></span>
                         </label>
                     @endforeach
                 </div>
                 @if ($cardBlocked)
-                    <p class="ef-muted ef-small">Con le promo il trasporto lo calcola il back office: per questo ordine si paga con bonifico.</p>
+                    <p class="ef-muted ef-small">In questo carrello c'è merce con il trasporto da calcolare: per questo ordine si paga con bonifico.</p>
                 @endif
             </section>
 
@@ -83,15 +84,20 @@
         <aside class="ef-checkout__side">
             <section class="ef-card ef-co-box">
                 <div class="ef-co-sumhead"><h2>Il tuo ordine</h2><a class="ef-link" href="{{ route('orders.shop') }}">Modifica</a></div>
+                @foreach ($quotes as $method => ['parts' => $parts, 'summary' => $summary])
+                <div data-pay-view="{{ $method }}" @if ($method !== $selected) hidden @endif>
+                @if (count($quotes) > 1)<p class="ef-muted ef-small">Prezzi con {{ mb_strtolower($methods[$method]) }}</p>@endif
                 @foreach ($parts as $type => $part)
                     <h3 class="ef-co-part">{{ $labels[$type] }}</h3>
                     @include('orders.partials.lines', ['items' => $part['items'], 'shipping' => $part['shipping'], 'total' => $part['total']])
                     <p class="ef-muted ef-small">{{ $part['vat_note'] }}</p>
                 @endforeach
-                <div class="ef-co-total"><span>Totale{{ $summary['unknown_shipping'] ? ' (trasporto promo escluso)' : '' }}</span><strong>{{ $euro($summary['total']) }}</strong></div>
+                <div class="ef-co-total"><span>Totale{{ $summary['unknown_shipping'] ? ' (trasporto da comunicare escluso)' : '' }}</span><strong>{{ $euro($summary['total']) }}</strong></div>
                 @if (count($parts) > 1)
                     <p class="ef-muted ef-small">Arriva come un ordine solo, diviso in {{ count($parts) }} parti per la fatturazione (IVA e trasporto diversi per tipo).</p>
                 @endif
+                </div>
+                @endforeach
                 <button class="ef-btn ef-btn--block ef-co-desk" type="submit" form="cassa">Conferma e invia l'ordine</button>
                 <p class="ef-muted ef-small">I prezzi li ricalcola il portale all'invio. La merce viene evasa alla ricezione del pagamento.</p>
             </section>
@@ -102,7 +108,7 @@
     </div>
 
     <div class="ef-cartbar ef-cartbar--checkout">
-        <div class="ef-cartbar__sum"><span>Totale</span><strong>{{ $euro($summary['total']) }}</strong></div>
+        <div class="ef-cartbar__sum"><span>Totale</span>@foreach ($quotes as $method => $quote)<strong data-pay-view="{{ $method }}" @if ($method !== $selected) hidden @endif>{{ $euro($quote['summary']['total']) }}</strong>@endforeach</div>
         <button class="ef-btn" type="submit" form="cassa">Conferma ordine</button>
     </div>
 </div>

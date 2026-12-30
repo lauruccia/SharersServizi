@@ -14,6 +14,9 @@
 @if ($toShip)
     <a class="cr-notice cr-notice--ok" href="{{ route('manager.orders', ['pagamento' => 'pagato', 'stato' => 'ricevuto']) }}"><b>Da preparare e spedire: {{ $toShip }}</b>{{ $toShip === 1 ? 'Un ordine pagato aspetta' : $toShip.' ordini pagati aspettano' }} la spedizione.<span class="cr-go" style="float:right;margin:0">Vedi →</span></a>
 @endif
+@if ($proofsToCheck)
+    <a class="cr-notice cr-notice--warn" href="{{ route('manager.orders', ['pagamento' => 'contabile']) }}"><b>Bonifici da controllare: {{ $proofsToCheck }}</b>{{ $proofsToCheck === 1 ? 'Per un ordine da incassare è stata caricata' : 'Per '.$proofsToCheck.' ordini da incassare è stata caricata' }} la contabile.<span class="cr-go" style="float:right;margin:0">Vedi →</span></a>
+@endif
 <nav class="ef-tabs" aria-label="Tipo di ordine">
     <a class="ef-tab" href="{{ route('manager.orders', array_filter($filters)) }}" @if (! $type) aria-current="page" @endif>Tutti</a>
     @foreach (['optima' => 'Optima', 'altri_operatori' => 'SIM altri operatori', 'promo' => 'Promo Dedicate', 'generico' => 'Generici'] as $key => $label)
@@ -27,6 +30,7 @@
     <div class="ef-field"><label for="f-p">Pagamento</label>
         <select class="ef-input" id="f-p" name="pagamento"><option value="">Tutti</option>
             <option value="in_attesa" @selected($filters['pagamento'] === 'in_attesa')>Da incassare</option>
+            <option value="contabile" @selected($filters['pagamento'] === 'contabile')>Contabile caricata</option>
             <option value="pagato" @selected($filters['pagamento'] === 'pagato')>Pagati</option></select></div>
     <div class="ef-field"><label for="f-s">Spedizione</label>
         <select class="ef-input" id="f-s" name="stato"><option value="">Tutti</option>
@@ -46,7 +50,7 @@
     @foreach ($orders as $order)
         <tr>
             <td>{{ $order->order_date->format('d/m/Y') }}</td>
-            <td><a class="ef-link" href="{{ route('orders.show', $order) }}">{{ $order->number }}</a>@if ($order->cart_ref && $order->cart_ref !== $order->number)<br><span class="ef-muted ef-small">carrello {{ $order->cart_ref }}</span>@endif
+            <td><a class="ef-link" href="{{ route('orders.show', $order) }}">{{ $order->number }}</a>@if ($order->groupRef()) · <a class="ef-link ef-small" href="{{ route('orders.print', $order->groupRef()) }}" target="_blank" rel="noopener">Stampa</a>@endif @if ($order->cart_ref && $order->cart_ref !== $order->number)<br><span class="ef-muted ef-small">carrello {{ $order->cart_ref }}</span>@endif
                 @if (! $order->emailed_at)<br><span class="ef-badge ef-badge--warn">email non inviata</span>@endif</td>
             <td>{{ $order->business_name }}</td>
             <td>{{ $order->user?->name ?? '—' }}</td>
@@ -60,6 +64,7 @@
                 @else
                     <form method="post" action="{{ route('manager.orders.paid', $order) }}" data-confirm="Segnare pagato l'ordine {{ $order->groupRef() }}{{ $order->cart_ref && $order->cart_ref !== $order->number ? ' (tutte le parti del carrello)' : '' }}?">@csrf<button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Segna pagato</button></form>
                 @endif
+                @if (isset($proofRefs[$order->groupRef()]))<a class="ef-link ef-small" href="{{ route('orders.group', $order->groupRef()) }}">contabile caricata</a>@endif
             </td>
             <td><span class="ef-badge {{ $order->isCancelled() ? 'ef-badge--warn' : (($order->status ?? 'ricevuto') === 'ricevuto' ? '' : 'ef-badge--ok') }}">{{ $order->statusLabel() }}</span>
                 @if ($order->tracking_number)<br><span class="ef-muted ef-small">{{ $order->tracking_number }}</span>@endif</td>

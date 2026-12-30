@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
 
 class Order extends Model
 {
@@ -27,6 +28,7 @@ class Order extends Model
             'paid_at' => 'datetime',
             'invoice_exported_at' => 'datetime',
             'emailed_at' => 'datetime',
+            'dealer_seen_at' => 'datetime',
             'shipped_at' => 'datetime',
             'delivered_at' => 'datetime',
             'cancelled_at' => 'datetime',
@@ -81,6 +83,28 @@ class Order extends Model
     public function scopeInGroup(Builder $query, string $ref): Builder
     {
         return $query->where(fn ($q) => $q->where('cart_ref', $ref)->orWhere(fn ($q) => $q->whereNull('cart_ref')->where('number', $ref)));
+    }
+
+    /** Ordini che qualcun altro (agente, capoarea, back office) ha fatto per questo dealer e che lui non ha ancora aperto. */
+    public function scopeNewForDealer(Builder $query, User $user): Builder
+    {
+        return $query->where('dealer_id', $user->dealer?->id ?? 0)->whereNull('dealer_seen_at')->notCancelled()
+            ->where(fn ($q) => $q->whereNull('user_id')->orWhere('user_id', '!=', $user->id));
+    }
+
+    /** Quanti ordini nuovi ha il dealer: un carrello conta uno. */
+    public static function newForDealerCount(User $user): int
+    {
+        return $user->role === User::ROLE_DEALER
+            ? static::query()->newForDealer($user)->get(['id', 'number', 'cart_ref'])->map->groupRef()->unique()->count()
+            : 0;
+    }
+
+    /** Da pagare, con la contabile del bonifico già caricata: il back office la deve controllare. */
+    public function scopeWithProofToCheck(Builder $query): Builder
+    {
+        return $query->notCancelled()->where('payment_status', '!=', 'pagato')
+            ->whereIn(DB::raw('coalesce(orders.cart_ref, orders.number)'), OrderPaymentProof::query()->select('order_ref'));
     }
 
     /** Gli ordini annullati non contano in fatturazione, margini e "da pagare". */

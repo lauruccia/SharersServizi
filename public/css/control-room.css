@@ -584,3 +584,7 @@ a.cr-notice:hover,a.cr-notice:focus-visible{border-color:var(--cr-accent)}
   .cr-theme .cr-dealers .cr-anag{justify-content:flex-end}
   .cr-theme .cr-dealers .ef-td-actions .ef-btn{flex:1;padding:10px}
 }
+
+/* Numerino rosso: ordini nuovi fatti da altri per il dealer (30/12/2026) */
+.cr-theme .ef-count.ef-count--new,.ef-bottomnav__badge.ef-count--new{background:#d92638;color:#fff}
+[data-pay-view][hidden]{display:none}

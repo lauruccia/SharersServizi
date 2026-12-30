@@ -132,3 +132,19 @@ Richiesta di Laura: gli ordini devono funzionare come un vero negozio online, so
   in Ordini finché lo stato resta "ricevuto".
 - **Agente dell'ordine** (22/12/2026): Optima all'agente Optima del dealer, tutto il resto all'agente degli altri prodotti, se diverso.
   Ogni agente vede solo le sue parti del carrello.
+
+## Avviso al dealer, stampa, contabile, prezzi con carta (30/12/2026)
+
+- **Avviso al dealer**: un ordine fatto da agente, capoarea o back office compare al dealer con un numerino rosso accanto a "Ordini"
+  (menu e barra in basso), un riquadro nella home e l'etichetta "nuovo" nell'elenco. Sparisce quando il dealer apre l'ordine
+  (`orders.dealer_seen_at`), non con «Accedi come». Un carrello conta uno.
+- **Stampa** `/ordini/gruppo/{ref}/stampa`: dati fiscali del dealer, righe con imponibile e IVA (`OrderInvoiceExport`), consegna,
+  pagamento. Per chiunque veda l'ordine; link anche nell'elenco dell'area manager. Non è un documento fiscale.
+- **Contabile del bonifico**: PDF o foto dalla pagina dell'ordine finché è da pagare (`order_payment_proofs`, archivio privato, al massimo
+  5 file). Il back office la trova in "Bonifici da controllare" e poi segna pagato a mano.
+- **Prezzi con carta** (`effepi.pricing.card`): plafond 2% fino a 300 € e 4% oltre (bonifico 4% e 6%), SIM altri operatori +0,20 € a
+  pezzo, SIM Optima invariate, margine agente invariato. Un ordine con bonifico pagato poi con carta cambia prezzo solo quando Stripe
+  conferma il pagamento; da carta si può tornare al bonifico (`OrderRepricer`). Un ordine già esportato per la fatturazione tiene il prezzo.
+  Importi confermati da Laura il 30/12/2026, prezzi diversi con carta compresi (art. 3 c. 4 D.Lgs. 11/2010 verificato da lei).
+- **Carte fedeltà fisiche**: non fatte, in sospeso fino a nuovo ordine di Laura (30/12).
+- SQL per cPanel, prima dei file: `database/sql/2026_12_30_ordini_carta_bonifico_avviso.sql`.

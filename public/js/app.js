@@ -195,12 +195,23 @@
       var shipping = P.single_shipping ? Math.max.apply(null, [0].concat(ship)) : ship.reduce(function (a, b) { return a + b; }, 0);
       out('count', count ? (count === 1 ? '1 prodotto' : count + ' prodotti') : 'Carrello vuoto');
       out('total', euro(total + shipping));
-      out('shipnote', !count ? 'Scegli i prodotti qui sopra' : (shipping ? 'trasporto ' + euro(shipping) + ' compreso' : '') + (unknown ? (shipping ? ' · ' : '') + 'trasporto promo a parte' : ''));
+      out('shipnote', !count ? 'Scegli i prodotti qui sopra' : (shipping ? 'trasporto ' + euro(shipping) + ' compreso' : '') + (unknown ? (shipping ? ' · ' : '') + 'altro trasporto a parte' : ''));
       if (go) go.disabled = !count;
     };
     shop.addEventListener('input', function (e) { if (e.target.matches('[data-calc]')) recalc(); });
     shop.addEventListener('change', function (e) { if (e.target.matches('[data-calc]')) recalc(); });
     recalc();
+  }
+
+  // Cassa: riepilogo e totale del modo di pagare scelto (con carta alcuni prezzi cambiano).
+  var payViews = document.querySelectorAll('[data-pay-view]');
+  if (payViews.length) {
+    var showPay = function () {
+      var on = document.querySelector('[name="payment_method"]:checked');
+      if (on) payViews.forEach(function (el) { el.hidden = el.dataset.payView !== on.value; });
+    };
+    document.addEventListener('change', function (e) { if (e.target.name === 'payment_method') showPay(); });
+    showPay();
   }
 
   // Campo quantità con − e +: passo e limiti dal campo stesso.

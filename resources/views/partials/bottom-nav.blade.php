@@ -19,7 +19,9 @@
     $cartData = $canOrder ? session(\App\Services\OrderCart::SESSION_KEY) : null;
     $cartCount = is_array($cartData) ? app(\App\Services\OrderCart::class)->count($cartData) : 0;
     $items = [['Home', route($home), request()->routeIs($home), 'home']];
-    $items[] = $canOrder
+    // Un ordine nuovo fatto dall'agente viene prima: la voce diventa "Ordini" col numerino rosso finché il dealer non lo apre.
+    $newOrders = \App\Models\Order::newForDealerCount($u);
+    $items[] = $canOrder && ! $newOrders
         ? ['Ordina', route('orders.shop'), request()->routeIs('orders.*'), 'order']
         : ['Ordini', route('orders.index'), request()->routeIs('orders.*'), 'list'];
     $items[] = ['Produzione', route('production.index'), request()->routeIs('production.*'), 'chart'];
@@ -32,6 +34,7 @@
         <a href="{{ $url }}" @if ($on) aria-current="page" @endif>
             <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{!! $icons[$icon] !!}</svg>
             <span>{{ $label }}</span>
+            @if ($icon === 'list' && $newOrders)<b class="ef-bottomnav__badge ef-count--new" aria-label="{{ $newOrders === 1 ? '1 ordine nuovo' : $newOrders.' ordini nuovi' }}">{{ $newOrders }}</b>@endif
             @if ($icon === 'order' && $cartCount)<b class="ef-bottomnav__badge" aria-label="{{ $cartCount }} nel carrello">{{ $cartCount }}</b>@endif
         </a>
     @endforeach

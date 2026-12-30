@@ -11,17 +11,32 @@ use InvalidArgumentException;
  */
 class OrderPricing
 {
-    /** Plafond ricariche Optima: sconto 4% fino a 300 €, 6% oltre. */
-    public function plafond(float $amount): array
+    /** Plafond ricariche Optima: sconto 4% fino a 300 €, 6% oltre (con carta lo sconto è più basso: effepi.pricing.card). */
+    public function plafond(float $amount, string $method = 'bonifico'): array
     {
         $cfg = config('effepi.pricing.plafond');
         if ($amount < $cfg['min'] || $amount > $cfg['max'] || ! in_array((int) $amount, $cfg['amounts'], true) || (float) (int) $amount !== $amount) {
             throw new InvalidArgumentException("Il plafond deve essere uno dei tagli previsti, tra {$cfg['min']} e {$cfg['max']} euro.");
         }
-        $percent = $amount <= $cfg['threshold'] ? $cfg['discount_low'] : $cfg['discount_high'];
+
+        return $this->plafondDiscount($amount, $method);
+    }
+
+    /** Sconto e costo di un taglio di plafond secondo il modo di pagare (senza controllare che il taglio sia ancora in vendita). */
+    public function plafondDiscount(float $amount, string $method = 'bonifico'): array
+    {
+        $cfg = config('effepi.pricing.plafond');
+        $key = $amount <= $cfg['threshold'] ? 'discount_low' : 'discount_high';
+        $percent = $method === 'carta' ? config('effepi.pricing.card.plafond_'.$key, $cfg[$key]) : $cfg[$key];
         $discount = round($amount * $percent / 100, 2);
 
         return ['amount' => $amount, 'discount_percent' => $percent, 'discount' => $discount, 'cost' => round($amount - $discount, 2)];
+    }
+
+    /** Aumento a pezzo delle SIM altri operatori per chi paga con carta. */
+    public function cardExtra(): float
+    {
+        return (float) config('effepi.pricing.card.sim_altri_extra', 0);
     }
 
     /** SIM Optima: multipli di 20; 3,50 € fino a 40, oltre le 40 2,50 € su tutte. */
@@ -39,9 +54,9 @@ class OrderPricing
     /**
      * Ordine Optima completo: plafond e/o SIM. Trasporto solo se ci sono SIM.
      */
-    public function optimaOrder(?float $plafond, ?int $sims): array
+    public function optimaOrder(?float $plafond, ?int $sims, string $method = 'bonifico'): array
     {
-        $p = $plafond ? $this->plafond($plafond) : null;
+        $p = $plafond ? $this->plafond($plafond, $method) : null;
         $s = $sims ? $this->simOptima($sims) : null;
         if (! $p && ! $s) {
             throw new InvalidArgumentException('Scegli un plafond o una quantità di SIM.');
@@ -63,8 +78,9 @@ class OrderPricing
      *
      * @param  array<int|string, int>  $packages  id operatore => pezzi
      */
-    public function otherOperatorsOrder(array $packages): array
+    public function otherOperatorsOrder(array $packages, string $method = 'bonifico'): array
     {
+        $extra = $method === 'carta' ? $this->cardExtra() : 0.0;
         $operators = OtherOperator::query()->active()->ordered()->with('tiers')->get()->keyBy('id');
         $lines = [];
         foreach ($packages as $id => $pieces) {
@@ -83,9 +99,10 @@ class OrderPricing
             if (! $tier) {
                 throw new InvalidArgumentException("Per {$operator->name} manca il listino: avvisa il back office.");
             }
+            $unit = round((float) $tier->price + $extra, 2);
             $lines[] = [
                 'operator_id' => $operator->id, 'operator' => $operator->name, 'quantity' => $pieces,
-                'unit_price' => (float) $tier->price, 'cost' => round($pieces * $tier->price, 2),
+                'unit_price' => $unit, 'cost' => round($pieces * $unit, 2), 'card_extra' => $extra ?: null,
                 'effepi_cost' => round($pieces * $tier->cost, 2), 'agent_margin' => round($pieces * $tier->agent_margin, 2),
             ];
         }

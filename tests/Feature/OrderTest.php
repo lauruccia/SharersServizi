@@ -6,12 +6,15 @@ use App\Mail\OrderPlacedMail;
 use App\Models\Agent;
 use App\Models\Dealer;
 use App\Models\Order;
+use App\Models\OrderPaymentProof;
 use App\Models\OtherOperator;
 use App\Models\Promo;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class OrderTest extends TestCase
@@ -354,17 +357,17 @@ class OrderTest extends TestCase
         config(['effepi.stripe.secret' => 'sk_test_x', 'effepi.stripe.webhook_secret' => 'whsec_x', 'effepi.payment_methods' => ['bonifico', 'carta']]);
         Http::fake([
             'api.stripe.com/v1/checkout/sessions' => Http::response(['id' => 'cs_1', 'url' => 'https://checkout.stripe.com/c/pay/cs_1']),
-            'api.stripe.com/v1/checkout/sessions/cs_1' => Http::response(['id' => 'cs_1', 'payment_status' => 'paid', 'amount_total' => 9600, 'metadata' => ['cart_ref' => 'ORD-'.now()->year.'-00001']]),
+            'api.stripe.com/v1/checkout/sessions/cs_1' => Http::response(['id' => 'cs_1', 'payment_status' => 'paid', 'amount_total' => 9800, 'metadata' => ['cart_ref' => 'ORD-'.now()->year.'-00001']]),
         ]);
 
         $this->order($this->dealerUser, ['plafond' => 100], ['payment_method' => 'carta'])->assertRedirect('https://checkout.stripe.com/c/pay/cs_1');
         $order = Order::query()->sole();
         $this->assertSame('cs_1', $order->stripe_session_id);
         $this->assertFalse($order->isPaid());
-        Http::assertSent(fn ($r) => str_contains($r->url(), 'checkout/sessions') && $r['line_items'][0]['price_data']['unit_amount'] === 9600);
+        Http::assertSent(fn ($r) => str_contains($r->url(), 'checkout/sessions') && $r['line_items'][0]['price_data']['unit_amount'] === 9800);
 
         // Indirizzo di ritorno contraffatto con un'altra sessione: non paga niente.
-        Http::fake(['api.stripe.com/v1/checkout/sessions/cs_falso' => Http::response(['id' => 'cs_falso', 'payment_status' => 'paid', 'amount_total' => 9600, 'metadata' => ['cart_ref' => $order->number]])]);
+        Http::fake(['api.stripe.com/v1/checkout/sessions/cs_falso' => Http::response(['id' => 'cs_falso', 'payment_status' => 'paid', 'amount_total' => 9800, 'metadata' => ['cart_ref' => $order->number]])]);
         $this->actingAs($this->dealerUser)->get(route('orders.group', $order->number).'?session_id=cs_falso')->assertOk();
         $this->assertFalse($order->fresh()->isPaid());
 
@@ -389,5 +392,129 @@ class OrderTest extends TestCase
         $sig = hash_hmac('sha256', $t.'.'.$payload, 'whsec_x');
         $this->call('POST', '/stripe/webhook', [], [], [], ['HTTP_STRIPE_SIGNATURE' => "t={$t},v1={$sig}", 'CONTENT_TYPE' => 'application/json'], $payload)->assertOk();
         $this->assertTrue($order->fresh()->isPaid());
+    }
+
+    private function enableCard(): void
+    {
+        config(['effepi.stripe.secret' => 'sk_test_x', 'effepi.stripe.webhook_secret' => 'whsec_x', 'effepi.payment_methods' => ['bonifico', 'carta']]);
+    }
+
+    public function test_card_prices_are_different_only_for_plafond_and_other_operators(): void
+    {
+        $this->enableCard();
+        Http::fake(['api.stripe.com/*' => Http::response(['id' => 'cs_1', 'url' => 'https://checkout.stripe.com/c/pay/cs_1'])]);
+        $iliad = OtherOperator::query()->where('name', 'Iliad')->value('id');
+
+        $this->order($this->dealerUser, ['plafond' => 300, 'sim_quantity' => 20, 'packages' => [$iliad => 50]], ['payment_method' => 'carta'])->assertRedirect('https://checkout.stripe.com/c/pay/cs_1');
+
+        [$optima, $other] = Order::query()->with('items')->orderBy('id')->get()->all();
+        $this->assertSame('294.00', $optima->items[0]->amount); // 300 € - 2%
+        $this->assertSame('70.00', $optima->items[1]->amount); // SIM Optima invariate
+        $this->assertSame('12.70', $other->items[0]->unit_price); // 12,50 + 0,20
+        $this->assertSame('643.00', $other->total); // 50 × 12,70 + 8
+        $this->assertSame('0.20', $other->items[0]->card_extra);
+        $this->assertSame('100.00', $other->items[0]->agent_margin); // il margine dell'agente non cambia
+
+        // Preferisce il bonifico: tornano i prezzi con bonifico.
+        $this->actingAs($this->dealerUser)->post(route('orders.transfer', $optima->number))->assertRedirect();
+        $this->assertSame(['364.00', '633.00'], Order::query()->orderBy('id')->pluck('total')->all());
+        $this->assertSame(['bonifico'], Order::query()->distinct()->pluck('payment_method')->all());
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), 'checkout/sessions/cs_1/expire'));
+    }
+
+    public function test_checkout_shows_the_total_for_each_way_to_pay(): void
+    {
+        $this->enableCard();
+        $this->actingAs($this->dealerUser)->post('/ordini/carrello', ['dealer_id' => $this->dealer->id, 'plafond' => 400]);
+        $this->actingAs($this->dealerUser)->get('/ordini/cassa')->assertOk()->assertSee('Bonifico bancario · 376,00 €')->assertSee('Carta di credito · 384,00 €');
+    }
+
+    public function test_transfer_order_paid_by_card_changes_price_only_when_the_money_arrives(): void
+    {
+        $this->enableCard();
+        $this->order($this->dealerUser, ['plafond' => 100]);
+        $order = Order::query()->sole();
+        $paid = ['id' => 'cs_2', 'payment_status' => 'paid', 'amount_total' => 9800, 'metadata' => ['cart_ref' => $order->number, 'order_ids' => (string) $order->id]];
+        Http::fake([
+            'api.stripe.com/v1/checkout/sessions/cs_2' => Http::response($paid),
+            'api.stripe.com/v1/checkout/sessions' => Http::response(['id' => 'cs_2', 'url' => 'https://checkout.stripe.com/c/pay/cs_2']),
+        ]);
+
+        $this->actingAs($this->dealerUser)->get(route('orders.group', $order->number))->assertSee('Preferisci la carta? Paga ora 98,00 €');
+        $this->actingAs($this->dealerUser)->post(route('orders.pay', $order->number))->assertRedirect('https://checkout.stripe.com/c/pay/cs_2');
+        $this->assertSame('96.00', $order->fresh()->total);
+
+        $this->actingAs($this->dealerUser)->get(route('orders.group', $order->number).'?session_id=cs_2')->assertSee('Pagamento con carta ricevuto');
+        $order->refresh();
+        $this->assertSame(['98.00', 'carta', 'pagato'], [$order->total, $order->payment_method, $order->payment_status]);
+        $this->assertSame('Sconto 2% (2,00 €)', $order->items()->sole()->note);
+    }
+
+    public function test_dealer_sees_a_red_one_for_an_order_made_by_the_agent_until_he_opens_it(): void
+    {
+        $this->order($this->agentUser, ['sim_quantity' => 20, 'packages' => [OtherOperator::query()->value('id') => 50]]);
+        $ref = Order::query()->min('cart_ref');
+        $badge = 'aria-label="1 ordine nuovo"'; // due parti, un ordine solo
+
+        $this->actingAs($this->dealerUser)->get(route('dealer.area'))->assertOk()->assertSee($badge, false)->assertSee('Un ordine nuovo per te');
+        $this->actingAs($this->dealerUser)->get('/ordini')->assertOk()->assertSee('nuovo</span>', false)->assertSee('inserito da Anna Bianchi');
+        // L'agente e il back office con «Accedi come» non tolgono l'avviso.
+        $this->actingAs($this->agentUser)->get(route('orders.group', $ref))->assertOk()->assertDontSee($badge, false);
+        $this->actingAs($this->dealerUser)->withSession(['impersonator_id' => 1])->get(route('orders.group', $ref))->assertOk()->assertSee($badge, false);
+        $this->flushSession();
+        $this->actingAs($this->dealerUser)->get(route('orders.group', $ref))->assertOk()->assertDontSee($badge, false);
+        $this->actingAs($this->dealerUser)->get(route('dealer.area'))->assertDontSee($badge, false);
+
+        // Quelli che fa lui non sono "nuovi".
+        $this->order($this->dealerUser, ['plafond' => 100]);
+        $this->assertSame(0, Order::newForDealerCount($this->dealerUser));
+    }
+
+    public function test_order_can_be_printed_with_fiscal_details_only_by_who_can_see_it(): void
+    {
+        $this->dealer->update(['vat_number' => '01234567890', 'sdi_code' => 'ABC1234']);
+        $this->order($this->dealerUser, ['plafond' => 100, 'sim_quantity' => 20]);
+        $ref = Order::query()->sole()->number;
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        foreach ([$this->dealerUser, $this->agentUser, $admin] as $user) {
+            $this->actingAs($user)->get(route('orders.print', $ref))->assertOk()->assertSee('01234567890')->assertSee('ABC1234')
+                ->assertSee('N2.2')->assertSee('172,00 €')->assertSee('Stampa o salva in PDF');
+        }
+        $this->actingAs($admin)->get('/manager/ordini')->assertSee(route('orders.print', $ref), false);
+        $stranger = User::factory()->create(['role' => 'dealer']);
+        Dealer::query()->create(['user_id' => $stranger->id, 'business_name' => 'Altro', 'registry_completed_at' => now()]);
+        $this->actingAs($stranger)->get(route('orders.print', $ref))->assertForbidden();
+    }
+
+    public function test_dealer_uploads_the_transfer_receipt_and_the_back_office_finds_it(): void
+    {
+        Storage::fake('local');
+        $this->order($this->dealerUser, ['plafond' => 100]);
+        $order = Order::query()->sole();
+        $url = route('orders.proofs.store', $order->number);
+
+        $this->actingAs($this->dealerUser)->post($url, ['proof' => UploadedFile::fake()->create('virus.php', 10, 'application/x-php')])->assertSessionHasErrors('proof');
+        $this->actingAs($this->dealerUser)->post($url, ['proof' => UploadedFile::fake()->create('bonifico.pdf', 50, 'application/pdf')])->assertSessionHasNoErrors()->assertRedirect(route('orders.group', $order->number));
+        $proof = OrderPaymentProof::query()->sole();
+        Storage::disk('local')->assertExists($proof->path);
+        $this->assertFalse($order->fresh()->isPaid()); // lo segna pagato il back office
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->actingAs($admin)->get('/manager/ordini?pagamento=contabile')->assertOk()->assertSee('Bonifici da controllare: 1')->assertSee('contabile caricata');
+        $this->actingAs($admin)->get(route('orders.group', $order->number))->assertSee('bonifico.pdf');
+        $this->actingAs($admin)->get(route('orders.proofs.show', $proof))->assertOk();
+
+        $stranger = User::factory()->create(['role' => 'dealer']);
+        Dealer::query()->create(['user_id' => $stranger->id, 'business_name' => 'Altro', 'registry_completed_at' => now()]);
+        $this->actingAs($stranger)->get(route('orders.proofs.show', $proof))->assertForbidden();
+        $this->actingAs($stranger)->post($url, ['proof' => UploadedFile::fake()->create('a.pdf', 5, 'application/pdf')])->assertNotFound();
+        $this->actingAs($stranger)->post(route('orders.proofs.destroy', $proof))->assertForbidden();
+
+        $this->actingAs($admin)->post("/manager/ordini/{$order->id}/pagato");
+        $this->actingAs($admin)->get('/manager/ordini')->assertDontSee('Bonifici da controllare');
+        // Ordine pagato: la contabile resta e non si tocca più.
+        $this->actingAs($this->dealerUser)->post(route('orders.proofs.destroy', $proof))->assertForbidden();
+        $this->actingAs($this->dealerUser)->get(route('orders.group', $order->number))->assertSee('bonifico.pdf');
     }
 }
