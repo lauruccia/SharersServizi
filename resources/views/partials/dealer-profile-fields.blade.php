@@ -15,10 +15,13 @@
     <div class="ef-label">Linee di business attivate</div>
     <input type="hidden" name="business_lines_present" value="1">
     <div class="ef-actions">
-        @foreach (\App\Models\Dealer::BUSINESS_LINES as $key => $label)
+        @foreach ($lineOptions ?? \App\Models\BusinessLine::options() as $key => $label)
             <label class="ef-check" style="margin-bottom:0"><input type="checkbox" name="business_lines[]" value="{{ $key }}" @checked(in_array($key, $lines, true))> <span>{{ $label }}</span></label>
         @endforeach
     </div>
+    @if (auth()->user()->isBackOffice())
+        <div class="ef-field" style="margin-top:14px;max-width:420px"><label for="new_business_line-{{ $uid }}">Altra linea, se non è in elenco</label><input class="ef-input" id="new_business_line-{{ $uid }}" type="text" name="new_business_line" maxlength="60" placeholder="Scrivi il nome: si aggiunge all'elenco" value="{{ $uid === 'reg' ? old('new_business_line') : '' }}"></div>
+    @endif
 </fieldset>
 <fieldset class="ef-fieldset">
     <legend>Competitor</legend>

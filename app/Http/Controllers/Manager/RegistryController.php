@@ -19,7 +19,7 @@ class RegistryController extends Controller
 {
     public function index()
     {
-        $with = ['agent.user', 'user', 'documents'];
+        $with = ['agent.user', 'user', 'documents', 'customLines'];
 
         return view('manager.registries', [
             'filterOptions' => DealerFilters::options(),

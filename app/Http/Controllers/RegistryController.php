@@ -60,7 +60,7 @@ class RegistryController extends Controller
             // Territorio, titolare e linee di business: obbligatori per i dealer nuovi, da completare con calma per quelli già attivi.
             'region' => [$wasActive ? 'nullable' : 'required', 'string', 'max:60'],
             'municipality' => [$wasActive ? 'nullable' : 'required', 'string', 'max:120'],
-            ...DealerProfile::rules(! $wasActive),
+            ...DealerProfile::rules(! $wasActive, $backOffice),
             'privacy' => $wasActive ? ['nullable'] : ['accepted'],
         ];
         // I file validi si mettono da parte subito: se un altro campo è sbagliato non vanno ricaricati.
@@ -114,6 +114,7 @@ class RegistryController extends Controller
                 ];
             }
             $dealer->fill($fields)->save();
+            DealerProfile::syncLines($dealer, $data);
 
             // L'email dell'anagrafica è quella di accesso: se il dealer ha già un accesso, resta allineata.
             if ($dealer->user_id) {

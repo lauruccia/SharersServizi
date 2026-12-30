@@ -19,9 +19,25 @@
             <button class="ef-btn" type="submit">Inserisci dealer</button>
         </form>
     </details>
-    <nav class="cr-lines ef-block" aria-label="Linea di business">
-        @foreach (['' => 'Tutti'] + \App\Support\DealerFilters::LINES as $key => $label)<a class="cr-line" href="{{ route('manager.network', ['tab' => 'dealer'] + $filters->query(['linea' => $key])) }}" @if ((string) $filters->line === (string) $key) aria-current="true" @endif>{{ $label }} <b>{{ $lineCounts[$key] }}</b></a>@endforeach
-    </nav>
+    <details class="ef-card ef-block" @if ($errors->has('line_name')) open @endif>
+        <summary><strong>Linee di business</strong> <span class="ef-muted">· aggiungi, rinomina o elimina</span></summary>
+        <p class="ef-muted">Optima, Sharers e Altri operatori ci sono sempre. Le linee che aggiungi qui si spuntano sui dealer da «Gestisci» e si usano nei filtri di dealer e agenti.</p>
+        @foreach ($customLines as $custom)
+            <div class="ef-actions" style="margin-bottom:10px">
+                <form class="ef-actions" method="post" action="{{ route('manager.business-lines.update', $custom) }}">@csrf
+                    <input class="ef-input" name="line_name" value="{{ $custom->name }}" maxlength="60" required aria-label="Nome della linea {{ $custom->name }}" style="width:auto">
+                    <button class="ef-btn ef-btn--small ef-btn--ghost" type="submit">Rinomina</button>
+                </form>
+                <form method="post" action="{{ route('manager.business-lines.destroy', $custom) }}" data-confirm="Eliminare la linea «{{ $custom->name }}»? Si toglie anche dai dealer che ce l'hanno ({{ $custom->dealers_count }}).">@csrf<button class="ef-btn ef-btn--small ef-btn--danger" type="submit">Elimina</button></form>
+                <span class="ef-muted">{{ $custom->dealers_count }} dealer</span>
+            </div>
+        @endforeach
+        <form class="ef-actions" method="post" action="{{ route('manager.business-lines.store') }}">@csrf
+            <input class="ef-input" name="line_name" maxlength="60" required placeholder="Nome della nuova linea" aria-label="Nome della nuova linea" style="width:auto;min-width:240px">
+            <button class="ef-btn ef-btn--small" type="submit">Aggiungi linea</button>
+        </form>
+    </details>
+    @include('manager.partials.line-filter', ['current' => $filters->line, 'url' => fn ($key) => route('manager.network', ['tab' => 'dealer'] + $filters->query(['linea' => $key]))])
     <form method="get" action="{{ route('manager.network', 'dealer') }}">
         @if ($filters->line)<input type="hidden" name="linea" value="{{ $filters->line }}">@endif
         <div class="cr-filters">
@@ -134,9 +150,10 @@
         </form>
     </details>
 
+    @include('manager.partials.line-filter', ['current' => $line, 'url' => fn ($key) => route('manager.network', array_filter(['tab' => 'agenti', 'linea' => $key]))])
     <h3 class="ef-block">Agenti ({{ $items->count() }})</h3>
     @if ($items->isEmpty())
-        <div class="ef-empty">Ancora nessun agente.</div>
+        <div class="ef-empty">{{ $line ? 'Nessun agente segue dealer con questa linea.' : 'Ancora nessun agente.' }}</div>
     @else
     <div class="ef-table-wrap"><table class="ef-table ef-table--compact ef-table--wrap">
         <thead><tr><th>Agente</th><th>Zona</th><th>Accesso</th><th>Dealer in portafoglio</th><th>Capoarea</th><th></th></tr></thead>
@@ -146,7 +163,7 @@
                 <td><strong>{{ $agent->user->name }}</strong> <span class="ef-muted">· {{ $agent->user->email }}</span></td>
                 <td>{{ collect([$agent->region, $agent->zones])->filter()->implode(' · ') }}<br><span class="ef-muted">{{ \App\Models\Agent::BILLING_REGIMES[$agent->billing_regime] ?? 'Regime da indicare' }}</span></td>
                 <td>@include('partials.user-state', ['user' => $agent->user, 'inline' => true])</td>
-                <td>{{ $agent->dealers_count }}</td>
+                <td>{{ $agent->dealers_count }}@if (isset($agentLines[$agent->id]))<span class="cr-sub cr-taglines">@foreach (\App\Support\DealerFilters::lines() as $key => $label)@if ($key !== 'sim' && isset($agentLines[$agent->id][$key]))<a class="ef-badge" href="{{ route('manager.network', ['tab' => 'dealer', 'linea' => $key, 'agente' => $agent->id]) }}" title="Vedi i dealer {{ $label }} di {{ $agent->user->name }}">{{ $label }} {{ $agentLines[$agent->id][$key] }}</a>@endif @endforeach</span>@endif</td>
                 <td>
                     <form class="ef-actions" method="post" action="{{ route('manager.network.area-head', $agent) }}">@csrf
                         <select class="ef-input" name="area_head_id" aria-label="Capoarea di {{ $agent->user->name }}" style="width:auto;min-width:150px">

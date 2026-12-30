@@ -26,7 +26,13 @@ class DirectoryController extends Controller
 
     public function storeDealer(Request $request)
     {
-        $dealer = Dealer::query()->create($this->dealerData($request));
+        $dealer = DB::transaction(function () use ($request) {
+            [$data, $lines] = $this->dealerData($request);
+            $dealer = Dealer::query()->create($data);
+            DealerProfile::syncLines($dealer, $lines);
+
+            return $dealer;
+        });
         ActivityLog::record('dealer.created', $dealer);
 
         return back()->with('status', 'Dealer "'.$dealer->business_name.'" inserito.');
@@ -35,7 +41,11 @@ class DirectoryController extends Controller
     public function updateDealer(Request $request, Dealer $dealer)
     {
         $before = $dealer->only(Dealer::AGENT_COLUMNS);
-        $dealer->update($this->dealerData($request, $dealer));
+        DB::transaction(function () use ($request, $dealer) {
+            [$data, $lines] = $this->dealerData($request, $dealer);
+            $dealer->update($data);
+            DealerProfile::syncLines($dealer, $lines);
+        });
         $changes = $dealer->agentChanges($before);
         ActivityLog::record('dealer.updated', $dealer, $changes);
 
@@ -53,6 +63,7 @@ class DirectoryController extends Controller
         return back()->with('status', 'Dealer eliminato.');
     }
 
+    /** @return array{0: array, 1: array} colonne del dealer e linee di business da salvare a parte */
     private function dealerData(Request $request, ?Dealer $dealer = null): array
     {
         $data = $request->validate([
@@ -66,8 +77,9 @@ class DirectoryController extends Controller
             'municipality' => ['nullable', 'string', 'max:120'],
             'email' => ['nullable', 'email', 'max:190'],
             'phone' => ['nullable', 'string', 'max:40'],
-            ...DealerProfile::rules(false),
+            ...DealerProfile::rules(false, true),
         ], DealerProfile::messages());
+        $lines = array_intersect_key($data, array_flip(['business_lines_present', 'business_lines', 'new_business_line']));
         $data = DealerProfile::without($data) + DealerProfile::columns($data);
 
         if (array_key_exists('region', $data)) {
@@ -79,7 +91,7 @@ class DirectoryController extends Controller
             unset($data['products_agent']);
         }
 
-        return array_map(fn ($v) => $v === '' ? null : $v, $data);
+        return [array_map(fn ($v) => $v === '' ? null : $v, $data), $lines];
     }
 
     // --- Aree e ambassador -------------------------------------------------

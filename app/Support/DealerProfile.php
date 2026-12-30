@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Models\BusinessLine;
 use App\Models\Dealer;
 use Illuminate\Validation\Rule;
 
@@ -11,8 +12,11 @@ class DealerProfile
     /** Attivazioni mensili fatte con altri: colonna => etichetta. */
     public const COMPETITOR_VOLUMES = ['competitor_energy' => 'Luce', 'competitor_sim' => 'SIM', 'competitor_fiber' => 'Fibra'];
 
-    /** @param bool $required anagrafica nuova: titolare, dipendenti e almeno una linea sono obbligatori; i competitor mai */
-    public static function rules(bool $required): array
+    /**
+     * @param  bool  $required  anagrafica nuova: titolare, dipendenti e almeno una linea sono obbligatori; i competitor mai
+     * @param  bool  $newLines  chi compila può aggiungere una linea con un nome nuovo (solo il back office)
+     */
+    public static function rules(bool $required, bool $newLines = false): array
     {
         $need = $required ? 'required' : 'nullable';
         $rules = [
@@ -21,8 +25,9 @@ class DealerProfile
             'employees_count' => [$need, 'integer', 'min:0', 'max:100000'],
             'competitors' => ['nullable', 'string', 'max:2000'],
             'business_lines_present' => ['nullable'],
-            'business_lines' => [$need, 'array'],
-            'business_lines.*' => [Rule::in(array_keys(Dealer::BUSINESS_LINES))],
+            'business_lines' => [$required && $newLines ? 'required_without:new_business_line' : $need, 'array'],
+            'business_lines.*' => [Rule::in(array_keys(BusinessLine::options()))],
+            'new_business_line' => $newLines ? ['nullable', 'string', 'max:60'] : ['exclude'],
         ];
         foreach (array_keys(self::COMPETITOR_VOLUMES) as $name) {
             $rules[$name] = ['nullable', 'integer', 'min:0', 'max:100000'];
@@ -40,6 +45,7 @@ class DealerProfile
             'owner_birth_date.before' => 'La data di nascita del titolare deve essere nel passato.',
             'owner_birth_date.after' => 'La data di nascita del titolare non è valida.',
             'employees_count.required' => 'Indica il numero di dipendenti (0 se lavora solo il titolare).',
+            'business_lines.required_without' => 'Scegli almeno una linea di business.',
             'business_lines.required' => 'Scegli almeno una linea di business.',
         ];
     }
@@ -60,6 +66,23 @@ class DealerProfile
         }
 
         return $columns;
+    }
+
+    /** Linee aggiunte dal back office: si salvano dopo il dealer. Un nome nuovo diventa una linea, già spuntata su questo dealer. */
+    public static function syncLines(Dealer $dealer, array $data): void
+    {
+        $keys = $data['business_lines'] ?? [];
+        if (trim((string) ($data['new_business_line'] ?? '')) !== '') {
+            $keys[] = $key = BusinessLine::keyForName($data['new_business_line']);
+            if (isset(Dealer::BUSINESS_LINES[$key])) {
+                $dealer->update(['line_'.$key => true]);
+            }
+        } elseif (! isset($data['business_lines_present']) && ! isset($data['business_lines'])) {
+            return;
+        }
+        $ids = array_values(array_filter(array_map(fn (string $k) => BusinessLine::idFromKey($k), $keys)));
+        isset($data['business_lines_present']) || isset($data['business_lines']) ? $dealer->customLines()->sync($ids) : $dealer->customLines()->syncWithoutDetaching($ids);
+        $dealer->unsetRelation('customLines');
     }
 
     /** Toglie dai dati validati i campi della scheda che non sono colonne. */

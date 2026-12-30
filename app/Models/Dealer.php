@@ -5,13 +5,14 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Dealer extends Model
 {
     public const AGENT_COLUMNS = ['agent_id', 'products_agent_mode', 'products_agent_id'];
 
-    /** Linee di business attivabili (colonne line_*). */
+    /** Linee di business fisse (colonne line_*); le altre, con un nome a scelta, stanno in BusinessLine. */
     public const BUSINESS_LINES = ['optima' => 'Optima', 'sharers' => 'Sharers', 'operators' => 'Altri operatori'];
 
     protected $guarded = [];
@@ -141,7 +142,14 @@ class Dealer extends Model
     /** @return array<string, string> linee attivate: chiave => etichetta */
     public function businessLines(): array
     {
-        return array_filter(self::BUSINESS_LINES, fn ($label, $line) => (bool) $this->{'line_'.$line}, ARRAY_FILTER_USE_BOTH);
+        return array_filter(self::BUSINESS_LINES, fn ($label, $line) => (bool) $this->{'line_'.$line}, ARRAY_FILTER_USE_BOTH)
+            + $this->customLines->sortBy('name')->mapWithKeys(fn (BusinessLine $l) => [$l->key() => $l->name])->all();
+    }
+
+    /** Linee aggiunte dal back office, oltre alle tre fisse. */
+    public function customLines(): BelongsToMany
+    {
+        return $this->belongsToMany(BusinessLine::class);
     }
 
     /** Contratti o ordini arrivati su una linea: la linea risulta attivata anche se nessuno l'ha spuntata. */
@@ -155,6 +163,10 @@ class Dealer extends Model
     /** Dealer attivi su una linea; "sim" = le SIM in generale, cioè Optima o altri operatori. */
     public function scopeOnLine(Builder $query, string $line): Builder
     {
+        if (($custom = BusinessLine::idFromKey($line)) !== null) {
+            return $query->whereHas('customLines', fn (Builder $q) => $q->whereKey($custom));
+        }
+
         return $line === 'sim'
             ? $query->where(fn (Builder $q) => $q->where('line_optima', true)->orWhere('line_operators', true))
             : $query->where('line_'.$line, true);

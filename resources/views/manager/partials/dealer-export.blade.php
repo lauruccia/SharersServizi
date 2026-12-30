@@ -5,7 +5,7 @@
     <div class="cr-filters">
         <div class="ef-field"><label for="f-line">Linea di business</label><select class="ef-input" id="f-line" name="linea">
             <option value="">Tutte</option>
-            @foreach (\App\Support\DealerFilters::LINES as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
+            @foreach (\App\Support\DealerFilters::lines() as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach
         </select></div>
         @include('manager.partials.dealer-filter-selects', ['options' => $filterOptions, 'filters' => null])
         <div class="ef-actions">

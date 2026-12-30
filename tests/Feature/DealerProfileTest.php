@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\ActivityLog;
 use App\Models\Agent;
 use App\Models\Area;
+use App\Models\BusinessLine;
 use App\Models\Dealer;
 use App\Models\Order;
 use App\Models\User;
@@ -207,5 +208,67 @@ class DealerProfileTest extends TestCase
         $this->assertFalse($dealer->refresh()->line_sharers);
         $dealer->update(['has_sharers_store' => true]);
         $this->assertTrue($dealer->refresh()->line_sharers);
+    }
+
+    public function test_back_office_adds_lines_ticks_them_and_filters_dealers_and_agents(): void
+    {
+        $uno = $this->dealer('Uno', ['line_optima' => true, 'agent_id' => $this->anna->id, 'products_agent_mode' => 'other', 'products_agent_id' => $this->bruno->id]);
+        $this->dealer('Due', ['line_optima' => true, 'line_operators' => true, 'agent_id' => $this->anna->id]);
+        $this->actingAs($this->manager)->post('/manager/rete/linee', ['line_name' => 'Rapicom'])->assertSessionHasNoErrors();
+        $this->post('/manager/rete/linee', ['line_name' => ' rapicom '])->assertSessionHasErrors('line_name');
+        $this->post('/manager/rete/linee', ['line_name' => 'OPTIMA'])->assertSessionHasErrors('line_name');
+        $rapicom = BusinessLine::query()->sole();
+
+        // Una linea dell'elenco e una scritta a mano, nella stessa finestra.
+        $url = route('manager.directory.dealer.update', $uno);
+        $base = ['business_name' => 'Uno', 'agent_id' => $this->anna->id, 'products_agent' => (string) $this->bruno->id, 'business_lines_present' => '1'];
+        $this->post($url, $base + ['business_lines' => ['optima', $rapicom->key()], 'new_business_line' => 'Energia Plus'])->assertSessionHasNoErrors();
+        $energia = BusinessLine::query()->where('name', 'Energia Plus')->sole();
+        $this->assertSame(['Optima', 'Energia Plus', 'Rapicom'], array_values($uno->fresh()->businessLines()));
+
+        $this->assertSame(['Uno'], $this->names(['linea' => $rapicom->key()]));
+        $this->assertSame(['Uno'], $this->names(['linea' => $rapicom->key(), 'agente' => $this->bruno->id]));
+        $this->assertSame([], $this->names(['linea' => $rapicom->key(), 'agente' => $this->anna->id]));
+        $this->assertSame('Energia Plus, Rapicom', $this->export(['linea' => $rapicom->key()])[0]['Altre linee']);
+
+        // Agenti: chi segue almeno un dealer su quella linea.
+        $agents = fn (string $line) => $this->get('/manager/rete/agenti?linea='.$line)->assertOk()->viewData('items')->pluck('user.name')->values()->all();
+        $this->assertSame(['Anna Bianchi', 'Bruno Neri'], $agents(''));
+        $this->assertSame(['Anna Bianchi'], $agents('optima'));
+        $this->assertSame(['Bruno Neri'], $agents($rapicom->key()));
+        $this->assertSame(['Anna Bianchi'], $agents('sim'));
+        $this->assertSame([], $agents('sharers'));
+        $this->assertSame(2, $this->get('/manager/rete/agenti')->viewData('agentLines')[$this->anna->id]['sim']); // Due conta una volta sola
+
+        // Scheda ridotta: le linee restano. Senza spunte: si tolgono.
+        $this->post($url, ['business_name' => 'Uno'])->assertSessionHasNoErrors();
+        $this->assertCount(3, $uno->fresh()->businessLines());
+        $this->post($url, $base)->assertSessionHasNoErrors();
+        $this->assertSame([], $uno->fresh()->businessLines());
+
+        $uno->customLines()->attach($energia);
+        $this->post('/manager/rete/linee/'.$energia->id, ['line_name' => 'Energia'])->assertSessionHasNoErrors();
+        $this->assertSame(['Energia'], array_values($uno->fresh()->businessLines()));
+        $this->post('/manager/rete/linee/'.$energia->id.'/elimina')->assertRedirect();
+        $this->assertSame([], $uno->fresh()->businessLines());
+        $this->assertSame(2, Dealer::query()->count());
+    }
+
+    public function test_agents_tick_added_lines_but_only_the_back_office_creates_them(): void
+    {
+        $line = BusinessLine::query()->create(['name' => 'Rapicom']);
+        $this->actingAs($this->anna->user)->get('/agente/anagrafica')->assertOk()->assertSee('Rapicom')->assertDontSee('new_business_line');
+        $this->post('/manager/rete/linee', ['line_name' => 'Altra'])->assertForbidden();
+        $this->post('/agente/anagrafica', $this->registry(['business_lines' => [], 'new_business_line' => 'Altra']))->assertSessionHasErrors('business_lines');
+        $this->post('/agente/anagrafica', $this->registry(['business_lines' => [$line->key()], 'new_business_line' => 'Altra']))->assertSessionHasNoErrors();
+        $this->assertSame(['Rapicom'], array_values(Dealer::query()->sole()->businessLines()));
+        $this->assertSame(1, BusinessLine::query()->count());
+
+        // Il back office può completare un'anagrafica con la sola linea nuova; un nome fisso spunta la linea che c'è già.
+        $dealer = $this->dealer('Tre');
+        $data = $this->registry(['email' => 'tre@example.com', 'new_business_line' => 'sharers']);
+        unset($data['business_lines']);
+        $this->actingAs($this->manager)->post("/manager/rete/dealer/{$dealer->id}/anagrafica", $data)->assertSessionHasNoErrors();
+        $this->assertSame(['sharers'], array_keys($dealer->fresh()->businessLines()));
     }
 }

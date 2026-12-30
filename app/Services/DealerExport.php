@@ -15,13 +15,13 @@ class DealerExport
     public function rows(DealerFilters $filters): array
     {
         $dealers = $filters->apply(Dealer::query())
-            ->with(['user', 'agent.user', 'agent.areaHead.user', 'productsAgent.user', 'area', 'ambassador'])->get()
+            ->with(['user', 'agent.user', 'agent.areaHead.user', 'productsAgent.user', 'area', 'ambassador', 'customLines'])->get()
             ->sortBy(fn (Dealer $d) => [
                 $d->agent ? 0 : 1, mb_strtolower((string) $d->agent?->user?->name), $d->region ? 0 : 1,
                 (string) Region::clean($d->region), mb_strtolower((string) $d->municipality), mb_strtolower($d->business_name),
             ]);
 
-        $header = ['Ragione sociale', 'Codice Optima', 'Linea Optima', 'Linea Sharers', 'Linea altri operatori', 'Agente Optima', 'Agente Sharers e altri operatori', 'Capoarea',
+        $header = ['Ragione sociale', 'Codice Optima', 'Linea Optima', 'Linea Sharers', 'Linea altri operatori', 'Altre linee', 'Agente Optima', 'Agente Sharers e altri operatori', 'Capoarea',
             'Regione', 'Comune', 'Area', 'Ambassador', 'Titolare', 'Data di nascita titolare', 'Dipendenti', 'Referente', 'Telefono', 'Cellulare legale rappresentante',
             'Email', 'PEC', 'Partita IVA', 'Codice SDI', 'IBAN', 'Regime di fatturazione', 'Sede legale', 'Sede operativa', 'Competitor',
             'Attivazioni mensili competitor: luce', 'Attivazioni mensili competitor: SIM', 'Attivazioni mensili competitor: fibra',
@@ -29,6 +29,7 @@ class DealerExport
 
         return [$header, ...$dealers->map(fn (Dealer $d) => [
             $d->business_name, $d->external_code, $this->yes($d->line_optima), $this->yes($d->line_sharers), $this->yes($d->line_operators),
+            $d->customLines->sortBy('name')->pluck('name')->implode(', '),
             $d->agent?->user?->name, $d->agentForProducts()?->user?->name, $d->agent?->areaHead?->user?->name,
             Region::clean($d->region), $d->municipality, $d->area?->name, $d->ambassador?->name,
             $d->owner_name, $d->owner_birth_date?->format('d/m/Y'), $d->employees_count, $d->contact_name, $d->phone, $d->legal_rep_mobile,

@@ -92,3 +92,4 @@ se bastano regole inserite da un modulo nell'area manager o se ogni mese cambia 
 
 - **dealers**: owner_name, owner_birth_date, employees_count, competitors (elenco di nomi in JSON), competitor_energy / competitor_sim /
   competitor_fiber (attivazioni mensili con altri), line_optima / line_sharers / line_operators (linee di business attivate).
+- **business_lines** (name) e **business_line_dealer**: linee aggiunte dal back office e dealer su cui sono spuntate.

@@ -10,9 +10,11 @@ use App\Models\Agent;
 use App\Models\Ambassador;
 use App\Models\Area;
 use App\Models\AreaHead;
+use App\Models\BusinessLine;
 use App\Models\Dealer;
 use App\Models\User;
 use App\Services\AccountProvisioner;
+use App\Services\AgentLines;
 use App\Services\DealerExport;
 use App\Support\DealerFilters;
 use App\Support\Region;
@@ -45,14 +47,22 @@ class NetworkController extends Controller
                 $data['filters'] = $filters = DealerFilters::from($request);
                 $data['filterOptions'] = DealerFilters::options();
                 $data['lineCounts'] = $filters->lineCounts();
-                $data['items'] = $filters->apply(Dealer::query())->with(['user', 'agent.user', 'productsAgent.user', 'area', 'ambassador'])
+                $data['lineOptions'] = BusinessLine::options();
+                $data['customLines'] = BusinessLine::query()->withCount('dealers')->orderBy('name')->get();
+                $data['items'] = $filters->apply(Dealer::query())->with(['user', 'agent.user', 'productsAgent.user', 'area', 'ambassador', 'customLines'])
                     ->orderBy('business_name')->paginate(50)->withQueryString();
                 $data['agents'] = Agent::query()->with('user')->get()->sortBy('user.name');
                 $data['areas'] = Area::query()->orderBy('name')->get();
                 $data['ambassadors'] = Ambassador::query()->orderBy('name')->get();
                 break;
             case 'agenti':
-                $data['items'] = Agent::query()->with(['user', 'areaHead.user'])->withCount('dealers')->get()->sortBy('user.name');
+                $agents = Agent::query()->with(['user', 'areaHead.user'])->withCount('dealers')->get()->sortBy('user.name');
+                // Un agente è su una linea se segue almeno un dealer che ce l'ha.
+                $data['agentLines'] = $agentLines = app(AgentLines::class)->counts();
+                $data['line'] = $line = DealerFilters::from($request)->line;
+                $data['lineCounts'] = ['' => $agents->count()] + collect(DealerFilters::lines())
+                    ->map(fn ($label, $key) => $agents->filter(fn (Agent $a) => isset($agentLines[$a->id][$key]))->count())->all();
+                $data['items'] = $line ? $agents->filter(fn (Agent $a) => isset($agentLines[$a->id][$line])) : $agents;
                 $data['areaHeads'] = AreaHead::query()->with('user')->get()->sortBy('user.name');
                 break;
             case 'capoarea':

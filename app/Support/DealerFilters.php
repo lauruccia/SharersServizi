@@ -4,6 +4,7 @@ namespace App\Support;
 
 use App\Models\Agent;
 use App\Models\Area;
+use App\Models\BusinessLine;
 use App\Models\Dealer;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
@@ -11,7 +12,7 @@ use Illuminate\Http\Request;
 /** Filtri dei dealer nella pagina Rete e nell'esportazione delle anagrafiche: linea di business, agente, regione, area, testo. */
 class DealerFilters
 {
-    /** Voci del filtro: le tre linee e «SIM», che raccoglie Optima e altri operatori (risposta di Laura del 30/12/2026). */
+    /** Voci fisse del filtro: le tre linee e «SIM», che raccoglie Optima e altri operatori (risposta di Laura del 30/12/2026). */
     public const LINES = ['optima' => 'Optima', 'sharers' => 'Sharers', 'operators' => 'Altri operatori', 'sim' => 'SIM (Optima e altri operatori)'];
 
     public const NONE = 'nessuno';
@@ -24,6 +25,12 @@ class DealerFilters
         public readonly ?string $area,
     ) {}
 
+    /** @return array<string, string> tutte le voci del filtro: quelle fisse e le linee aggiunte dal back office */
+    public static function lines(): array
+    {
+        return self::LINES + BusinessLine::options();
+    }
+
     /** I valori non riconosciuti si ignorano: un link vecchio mostra tutti i dealer invece di dare errore. */
     public static function from(Request $request): self
     {
@@ -31,7 +38,7 @@ class DealerFilters
         $id = fn (string $v) => $v === self::NONE || ctype_digit($v) ? $v : null;
         $region = $text('regione');
 
-        return new self($text('q'), isset(self::LINES[$text('linea')]) ? $text('linea') : null, $id($text('agente')),
+        return new self($text('q'), isset(self::lines()[$text('linea')]) ? $text('linea') : null, $id($text('agente')),
             $region === self::NONE ? $region : Region::clean($region), $id($text('area')));
     }
 
@@ -66,7 +73,7 @@ class DealerFilters
     public function lineCounts(): array
     {
         $counts = ['' => $this->apply(Dealer::query(), false)->count()];
-        foreach (array_keys(self::LINES) as $line) {
+        foreach (array_keys(self::lines()) as $line) {
             $counts[$line] = (new self($this->q, $line, $this->agent, $this->region, $this->area))->apply(Dealer::query())->count();
         }
 

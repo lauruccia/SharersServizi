@@ -11,6 +11,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\Manager\AgentPlanController;
 use App\Http\Controllers\Manager\AreaHeadPlanController;
 use App\Http\Controllers\Manager\BillingInviteSendController;
+use App\Http\Controllers\Manager\BusinessLineController;
 use App\Http\Controllers\Manager\CompensationOperatorController;
 use App\Http\Controllers\Manager\ContentController;
 use App\Http\Controllers\Manager\ContractRequestController as ManagerContractController;
@@ -335,6 +336,9 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/accedi-come/{user}', [ImpersonationController::class, 'start'])->whereNumber('user')->name('impersonate.start');
         Route::post('/rete/agenti/{agent}/capoarea', [NetworkController::class, 'assignAreaHead'])->name('network.area-head');
         Route::post('/rete/staff', [NetworkController::class, 'storeStaff'])->name('network.staff');
+        Route::post('/rete/linee', [BusinessLineController::class, 'store'])->name('business-lines.store');
+        Route::post('/rete/linee/{line}', [BusinessLineController::class, 'update'])->name('business-lines.update');
+        Route::post('/rete/linee/{line}/elimina', [BusinessLineController::class, 'destroy'])->name('business-lines.destroy');
         Route::get('/rete/dealer/esporta', [NetworkController::class, 'exportDealers'])->name('network.export');
         Route::post('/rete/dealer/{dealer}/agente', [NetworkController::class, 'assign'])->name('network.assign');
         Route::get('/rete/dealer/{dealer}/anagrafica', [RegistryController::class, 'create'])->name('network.registry');
