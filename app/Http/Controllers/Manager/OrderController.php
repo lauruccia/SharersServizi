@@ -29,6 +29,7 @@ class OrderController extends Controller
             ->when($type, fn ($q) => $q->where('type', $type))
             ->when($payment === 'contabile', fn ($q) => $q->withProofToCheck())
             ->when($payment && $payment !== 'contabile', fn ($q) => $q->where('payment_status', $payment))
+            ->when($payment === 'in_attesa', fn ($q) => $q->notCancelled())
             ->when($status, fn ($q) => $q->where('status', $status))
             ->when($from, fn ($q) => $q->whereDate('order_date', '>=', $from))
             ->when($to, fn ($q) => $q->whereDate('order_date', '<=', $to))
@@ -40,6 +41,8 @@ class OrderController extends Controller
             'orders' => $orders,
             'type' => $type,
             'toShip' => Order::query()->toShip()->count(),
+            'newIds' => Order::query()->newForBackOffice($request->user())->pluck('id')->flip(),
+            'toCollect' => Order::query()->where('payment_status', '!=', 'pagato')->notCancelled()->count(),
             'proofsToCheck' => Order::query()->withProofToCheck()->get(['id', 'number', 'cart_ref'])->map->groupRef()->unique()->count(),
             'proofRefs' => OrderPaymentProof::query()->whereIn('order_ref', $orders->getCollection()->map->groupRef()->unique())->pluck('order_ref')->unique()->flip(),
             'filters' => ['q' => $search, 'pagamento' => $payment, 'stato' => $status, 'dal' => $from, 'al' => $to],

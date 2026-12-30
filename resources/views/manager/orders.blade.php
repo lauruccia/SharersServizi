@@ -14,6 +14,9 @@
 @if ($toShip)
     <a class="cr-notice cr-notice--ok" href="{{ route('manager.orders', ['pagamento' => 'pagato', 'stato' => 'ricevuto']) }}"><b>Da preparare e spedire: {{ $toShip }}</b>{{ $toShip === 1 ? 'Un ordine pagato aspetta' : $toShip.' ordini pagati aspettano' }} la spedizione.<span class="cr-go" style="float:right;margin:0">Vedi →</span></a>
 @endif
+@if ($toCollect)
+    <a class="cr-notice cr-notice--warn" href="{{ route('manager.orders', ['pagamento' => 'in_attesa']) }}"><b>Da incassare: {{ $toCollect }}</b>{{ $toCollect === 1 ? 'Un ordine aspetta' : $toCollect.' ordini aspettano' }} il pagamento.<span class="cr-go" style="float:right;margin:0">Vedi →</span></a>
+@endif
 @if ($proofsToCheck)
     <a class="cr-notice cr-notice--warn" href="{{ route('manager.orders', ['pagamento' => 'contabile']) }}"><b>Bonifici da controllare: {{ $proofsToCheck }}</b>{{ $proofsToCheck === 1 ? 'Per un ordine da incassare è stata caricata' : 'Per '.$proofsToCheck.' ordini da incassare è stata caricata' }} la contabile.<span class="cr-go" style="float:right;margin:0">Vedi →</span></a>
 @endif
@@ -50,7 +53,7 @@
     @foreach ($orders as $order)
         <tr>
             <td>{{ $order->order_date->format('d/m/Y') }}</td>
-            <td><a class="ef-link" href="{{ route('orders.show', $order) }}">{{ $order->number }}</a>@if ($order->groupRef()) · <a class="ef-link ef-small" href="{{ route('orders.print', $order->groupRef()) }}" target="_blank" rel="noopener">Stampa</a>@endif @if ($order->cart_ref && $order->cart_ref !== $order->number)<br><span class="ef-muted ef-small">carrello {{ $order->cart_ref }}</span>@endif
+            <td><a class="ef-link" href="{{ route('orders.show', $order) }}">{{ $order->number }}</a>@if (isset($newIds[$order->id])) <span class="ef-count ef-count--new">nuovo</span>@endif @if ($order->groupRef()) · <a class="ef-link ef-small" href="{{ route('orders.print', $order->groupRef()) }}" target="_blank" rel="noopener">Stampa</a>@endif @if ($order->cart_ref && $order->cart_ref !== $order->number)<br><span class="ef-muted ef-small">carrello {{ $order->cart_ref }}</span>@endif
                 @if (! $order->emailed_at)<br><span class="ef-badge ef-badge--warn">email non inviata</span>@endif</td>
             <td>{{ $order->business_name }}</td>
             <td>{{ $order->user?->name ?? '—' }}</td>

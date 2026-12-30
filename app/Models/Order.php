@@ -100,6 +100,30 @@ class Order extends Model
             : 0;
     }
 
+    /**
+     * Ordini che questo utente del back office non ha ancora aperto. Restano fuori quelli inseriti da lui, quelli già
+     * lavorati da un collega (pagamento segnato o spedizione avviata) e quelli arrivati prima del suo accesso.
+     */
+    public function scopeNewForBackOffice(Builder $query, User $user): Builder
+    {
+        return $query->where('orders.status', 'ricevuto')->whereNull('orders.paid_marked_by')
+            ->where(fn ($q) => $q->whereNull('orders.user_id')->orWhere('orders.user_id', '!=', $user->id))
+            ->when($user->created_at, fn ($q) => $q->where('orders.created_at', '>=', $user->created_at))
+            ->whereNotExists(fn ($q) => $q->selectRaw('1')->from('order_views')->whereColumn('order_views.order_id', 'orders.id')->where('order_views.user_id', $user->id));
+    }
+
+    /** Quanti ordini nuovi ha l'utente del back office: un carrello conta uno. */
+    public static function newForBackOfficeCount(User $user): int
+    {
+        return static::query()->newForBackOffice($user)->get(['id', 'number', 'cart_ref'])->map->groupRef()->unique()->count();
+    }
+
+    /** Il back office ha aperto questi ordini: per lui non sono più nuovi. */
+    public static function markSeenBy(User $user, iterable $orderIds): void
+    {
+        DB::table('order_views')->insertOrIgnore(collect($orderIds)->map(fn ($id) => ['order_id' => $id, 'user_id' => $user->id, 'seen_at' => now()])->values()->all());
+    }
+
     /** Da pagare, con la contabile del bonifico già caricata: il back office la deve controllare. */
     public function scopeWithProofToCheck(Builder $query): Builder
     {

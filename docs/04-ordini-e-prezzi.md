@@ -138,6 +138,9 @@ Richiesta di Laura: gli ordini devono funzionare come un vero negozio online, so
 - **Avviso al dealer**: un ordine fatto da agente, capoarea o back office compare al dealer con un numerino rosso accanto a "Ordini"
   (menu e barra in basso), un riquadro nella home e l'etichetta "nuovo" nell'elenco. Sparisce quando il dealer apre l'ordine
   (`orders.dealer_seen_at`), non con «Accedi come». Un carrello conta uno.
+- **Avviso al back office**: il numerino rosso su Vendite › Ordini conta gli ordini che *quell'utente* non ha ancora aperto (`order_views`,
+  una riga per ordine e utente), non quelli da pagare. Sparisce aprendo l'ordine o la stampa, o quando un collega lo segna pagato o
+  spedito. Gli ordini da pagare stanno nel riquadro "Da incassare" della pagina Ordini. SQL: `2026_12_30_ordini_visti_back_office.sql`.
 - **Stampa** `/ordini/gruppo/{ref}/stampa`: dati fiscali del dealer, righe con imponibile e IVA (`OrderInvoiceExport`), consegna,
   pagamento. Per chiunque veda l'ordine; link anche nell'elenco dell'area manager. Non è un documento fiscale.
 - **Contabile del bonifico**: PDF o foto dalla pagina dell'ordine finché è da pagare (`order_payment_proofs`, archivio privato, al massimo

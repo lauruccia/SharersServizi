@@ -295,6 +295,11 @@ class OrderController extends Controller
             Order::query()->whereKey($orders->whereNull('dealer_seen_at')->modelKeys())->update(['dealer_seen_at' => now()]);
         }
 
+        // Stessa cosa per il back office, ma ognuno per sé: se lo apre un collega, l'avviso agli altri resta.
+        if ($request->user()->isBackOffice()) {
+            Order::markSeenBy($request->user(), $orders->modelKeys());
+        }
+
         $repricer = app(OrderRepricer::class);
         $open = $orders->reject->isCancelled()->reject->isPaid();
         $total = round($orders->reject->isCancelled()->sum(fn (Order $o) => (float) $o->total), 2);
@@ -347,6 +352,9 @@ class OrderController extends Controller
     public function print(Request $request, string $ref, OrderInvoiceExport $fiscal)
     {
         $orders = $this->groupOrders($request->user(), $ref);
+        if ($request->user()->isBackOffice()) {
+            Order::markSeenBy($request->user(), $orders->modelKeys());
+        }
 
         return view('orders.print', [
             'ref' => $ref, 'orders' => $orders, 'first' => $orders->first(), 'dealer' => $orders->first()->dealer, 'fiscal' => $fiscal,

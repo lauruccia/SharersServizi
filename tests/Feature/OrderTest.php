@@ -324,6 +324,27 @@ class OrderTest extends TestCase
         $this->actingAs($this->dealerUser)->get('/ordini/nuovo')->assertOk()->assertSee('value="60"', false);
     }
 
+    public function test_back_office_badge_counts_only_orders_that_user_has_not_opened(): void
+    {
+        $laura = User::factory()->create(['role' => 'superadmin']);
+        $stefania = User::factory()->create(['role' => 'admin']);
+        $this->order($this->dealerUser, ['plafond' => 100]);
+        $order = Order::query()->sole();
+        $this->assertSame(1, Order::newForBackOfficeCount($laura));
+        $this->actingAs($laura)->get('/manager/ordini')->assertOk()->assertSee('<span class="ef-count">1</span>', false)->assertSee('nuovo</span>', false)->assertSee('Da incassare: 1');
+
+        // Aperto: sparisce per lei (due volte non dà errore), non per la collega; da incassare resta.
+        $this->actingAs($laura)->get(route('orders.group', $order->groupRef()))->assertOk()->assertDontSee('<span class="ef-count">1</span>', false);
+        $this->actingAs($laura)->get(route('orders.group', $order->groupRef()))->assertOk();
+        $this->actingAs($laura)->get('/manager/ordini')->assertOk()->assertDontSee('<span class="ef-count">1</span>', false)->assertDontSee('nuovo</span>', false)->assertSee('Da incassare: 1');
+        $this->assertSame(1, Order::newForBackOfficeCount($stefania));
+
+        // Lavorato da una collega: non è più nuovo per nessuno.
+        $this->actingAs($laura)->post(route('manager.orders.paid', $order))->assertRedirect();
+        $this->assertSame(0, Order::newForBackOfficeCount($stefania));
+        $this->actingAs($laura)->get('/manager/ordini')->assertOk()->assertDontSee('Da incassare:');
+    }
+
     public function test_manager_filters_ships_cancels_and_marks_paid(): void
     {
         $this->order($this->dealerUser, ['plafond' => 100]);
