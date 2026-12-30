@@ -15,28 +15,122 @@ use Illuminate\Validation\Rule;
 /** Materiali (moduli, grafiche, listini, guide, video) e FAQ mostrati nelle aree di dealer, agenti e capoarea. */
 class ContentController extends Controller
 {
+    public const SORTS = [
+        'ordine' => 'Ordine della pagina',
+        'recenti' => 'Più recenti',
+        'download' => 'Più scaricati',
+        'titolo' => 'Titolo A-Z',
+    ];
+
     public function index(Request $request)
     {
         $kind = array_key_exists((string) $request->query('tipo'), Resource::KINDS) ? $request->query('tipo') : null;
         $operator = $request->query('operatore');
         $operator = $operator === 'generali' || array_key_exists((string) $operator, Resource::OPERATORS) ? $operator : null;
+        $state = in_array($request->query('stato'), ['visibili', 'nascosti'], true) ? $request->query('stato') : null;
+        $sort = array_key_exists((string) $request->query('ordina'), self::SORTS) ? $request->query('ordina') : 'ordine';
         $q = trim((string) $request->query('q', ''));
 
         $all = Resource::query()->get(['id', 'kind', 'active', 'downloads']);
+        $filtered = Resource::query()
+            ->when($operator === 'generali', fn ($w) => $w->whereNull('operator'))
+            ->when($operator && $operator !== 'generali', fn ($w) => $w->where('operator', $operator))
+            ->when($state, fn ($w) => $w->where('active', $state === 'visibili'))
+            ->search($q);
+
+        $list = (clone $filtered)->when($kind, fn ($w) => $w->where('kind', $kind));
+        match ($sort) {
+            'recenti' => $list->orderByDesc('created_at')->orderByDesc('id'),
+            'download' => $list->orderByDesc('downloads')->orderByDesc('id'),
+            'titolo' => $list->orderBy('title'),
+            // Stesso ordine dei tipi della pagina pubblica (Moduli, Grafiche, Listini, Guide, Video).
+            default => $list->orderByRaw('case kind '.collect(array_keys(Resource::KINDS))->map(fn ($k, $i) => "when '{$k}' then {$i}")->implode(' ').' else 99 end')
+                ->orderBy('position')->orderByDesc('id'),
+        };
 
         return view('manager.content', [
-            'resources' => Resource::query()
-                ->when($kind, fn ($w) => $w->where('kind', $kind))
-                ->when($operator === 'generali', fn ($w) => $w->whereNull('operator'))
-                ->when($operator && $operator !== 'generali', fn ($w) => $w->where('operator', $operator))
-                ->search($q)
-                ->orderBy('kind')->orderBy('position')->orderByDesc('id')->get(),
+            'section' => $request->query('sezione') === 'faq' ? 'faq' : 'materiali',
+            'resources' => $list->paginate(25)->withQueryString(),
+            // Conteggi per tipo con gli altri filtri applicati: le schede dicono quanti ce ne sono.
+            'kindCounts' => (clone $filtered)->selectRaw('kind, count(*) as n')->groupBy('kind')->pluck('n', 'kind'),
             'stats' => ['total' => $all->count(), 'hidden' => $all->where('active', false)->count(), 'downloads' => (int) $all->sum('downloads')],
             'kind' => $kind,
             'operator' => $operator,
+            'state' => $state,
+            'sort' => $sort,
             'q' => $q,
+            'filtered' => $operator || $state || $q !== '',
+            // Le frecce su/giù hanno senso solo dentro un tipo e con l'ordine della pagina.
+            'canMove' => $kind && $sort === 'ordine' && ! $operator && ! $state && $q === '',
             'faqs' => Faq::query()->orderBy('position')->orderBy('id')->get(),
         ]);
+    }
+
+    /** Azioni su più materiali insieme (spunte nella tabella). */
+    public function bulkResources(Request $request)
+    {
+        $data = $request->validate([
+            'ids' => ['required', 'string', 'max:5000'],
+            'azione' => ['required', Rule::in(['nascondi', 'mostra', 'evidenza', 'no-evidenza', 'tipo', 'operatore', 'pubblico', 'elimina'])],
+            'tipo' => ['nullable', Rule::in(array_keys(Resource::KINDS))],
+            'operatore' => ['nullable', Rule::in(array_merge(['generale'], array_keys(Resource::OPERATORS)))],
+            'pubblico' => ['nullable', Rule::in(array_keys(Resource::AUDIENCES))],
+        ], ['ids.required' => 'Seleziona almeno un materiale.']);
+
+        $ids = array_values(array_filter(array_map('intval', explode(',', $data['ids']))));
+        $items = Resource::query()->whereIn('id', $ids)->orderBy('position')->get();
+        if ($items->isEmpty()) {
+            return back()->withErrors(['ids' => 'Seleziona almeno un materiale.']);
+        }
+        $n = $items->count();
+        $what = $n === 1 ? '1 materiale' : "{$n} materiali";
+
+        switch ($data['azione']) {
+            case 'nascondi':
+            case 'mostra':
+                Resource::query()->whereKey($items->modelKeys())->update(['active' => $data['azione'] === 'mostra']);
+                $msg = $data['azione'] === 'mostra' ? "{$what} di nuovo visibili." : "{$what} nascosti.";
+                break;
+            case 'evidenza':
+            case 'no-evidenza':
+                Resource::query()->whereKey($items->modelKeys())->update(['featured' => $data['azione'] === 'evidenza']);
+                $msg = $data['azione'] === 'evidenza' ? "{$what} in evidenza." : "{$what} tolti dall'evidenza.";
+                break;
+            case 'tipo':
+                if (empty($data['tipo'])) {
+                    return back()->withErrors(['tipo' => 'Scegli il tipo.']);
+                }
+                $position = (int) Resource::query()->where('kind', $data['tipo'])->max('position');
+                foreach ($items->where('kind', '!=', $data['tipo']) as $r) {
+                    $r->update(['kind' => $data['tipo'], 'position' => ++$position]);
+                }
+                $msg = "{$what} spostati in ".Resource::KINDS[$data['tipo']].'.';
+                break;
+            case 'operatore':
+                if (empty($data['operatore'])) {
+                    return back()->withErrors(['operatore' => "Scegli l'operatore."]);
+                }
+                $op = $data['operatore'] === 'generale' ? null : $data['operatore'];
+                Resource::query()->whereKey($items->modelKeys())->update(['operator' => $op]);
+                $msg = "{$what}: operatore ".($op ? Resource::OPERATORS[$op] : 'generale Effepi').'.';
+                break;
+            case 'pubblico':
+                if (empty($data['pubblico'])) {
+                    return back()->withErrors(['pubblico' => 'Scegli chi lo vede.']);
+                }
+                Resource::query()->whereKey($items->modelKeys())->update(['audience' => $data['pubblico']]);
+                $msg = "{$what}: ".mb_strtolower(Resource::AUDIENCES[$data['pubblico']]).'.';
+                break;
+            default: // elimina
+                foreach ($items as $r) {
+                    Storage::disk('uploads')->delete(array_filter([$r->file_path, $r->preview_path]));
+                    $r->delete();
+                }
+                $msg = "{$what} eliminati.";
+        }
+        ActivityLog::record('resource.bulk.'.$data['azione'], $items->first(), ['ids' => $items->modelKeys()]);
+
+        return back()->with('status', $msg);
     }
 
     /** Uno o più file insieme (ognuno diventa un materiale) oppure un link. */

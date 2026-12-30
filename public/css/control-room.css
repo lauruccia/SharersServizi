@@ -623,3 +623,10 @@ a.cr-notice:hover,a.cr-notice:focus-visible{border-color:var(--cr-accent)}
 /* Numerino rosso: ordini nuovi fatti da altri per il dealer (30/12/2026) */
 .cr-theme .ef-count.ef-count--new,.ef-bottomnav__badge.ef-count--new{background:#d92638;color:#fff}
 [data-pay-view][hidden]{display:none}
+/* Materiali (30/12/2026): barra dei selezionati nel tema scuro. */
+.cr-theme .ef-mat-bulk{background:var(--cr-raise);border-color:var(--cr-accent)}
+.cr-theme .ef-mat-table tr.is-picked td{background:rgba(67,217,245,.08)}
+.cr-theme .ef-mat-op{background:var(--cr-surface);color:var(--ink);border-color:var(--line)}
+.cr-theme .ef-mat-op[aria-current="page"]{background:var(--cr-accent);border-color:var(--cr-accent);color:var(--cr-btntext)}
+.cr-theme .ef-mat-view button[aria-pressed="true"]{background:var(--cr-accent);color:var(--cr-btntext)}
+.cr-theme .ef-mat-op[aria-current="page"] .ef-mat-count{background:rgba(0,0,0,.18);color:inherit}

@@ -9,6 +9,9 @@ use Illuminate\Support\Facades\Storage;
 /** Pagina Materiali di dealer, agenti e capoarea: ricerca, filtri per tipo e operatore, anteprime e download. */
 class MaterialController extends Controller
 {
+    /** Materiali mostrati per ogni tipo nella vista a sezioni (gli altri con "Vedi tutti"). */
+    public const SECTION_SIZE = 4;
+
     public function index(Request $request)
     {
         $user = $request->user();
@@ -18,26 +21,33 @@ class MaterialController extends Controller
         $operator = $operator === 'generali' || array_key_exists((string) $operator, $operators) ? $operator : null;
         $q = trim((string) $request->query('q', ''));
 
-        $base = Resource::query()->visibleTo($user)
-            ->when($operator === 'generali', fn ($w) => $w->whereNull('operator'))
-            ->when($operator && $operator !== 'generali', fn ($w) => $w->where('operator', $operator))
-            ->search($q);
+        $visible = Resource::query()->visibleTo($user)->search($q);
+        // Quanti materiali ha ogni operatore (con la ricerca applicata): le schede degli operatori vuoti non compaiono.
+        $operatorCounts = (clone $visible)->selectRaw("coalesce(operator, 'generali') as op, count(*) as n")->groupBy('op')->pluck('n', 'op');
 
-        // Conteggi per tipo con gli altri filtri già applicati: le pillole dicono quanti ce ne sono.
+        $base = (clone $visible)
+            ->when($operator === 'generali', fn ($w) => $w->whereNull('operator'))
+            ->when($operator && $operator !== 'generali', fn ($w) => $w->where('operator', $operator));
         $counts = (clone $base)->selectRaw('kind, count(*) as n')->groupBy('kind')->pluck('n', 'kind');
-        $items = (clone $base)->when($kind, fn ($w) => $w->where('kind', $kind))->ordered()->get();
-        $filtered = $kind || $operator || $q !== '';
+
+        // Con un tipo scelto o una ricerca: elenco unico a pagine. Altrimenti: sezioni per tipo, corte.
+        $paged = $kind || $q !== '';
+        $items = $paged
+            ? (clone $base)->when($kind, fn ($w) => $w->where('kind', $kind))->ordered()->paginate(24)->withQueryString()
+            : (clone $base)->ordered()->get();
 
         return view('materials.index', [
             'items' => $items,
-            'featured' => $filtered ? collect() : $items->where('featured', true)->values(),
+            'paged' => $paged,
+            'featured' => $paged ? collect() : $items->where('featured', true)->values(),
             'counts' => $counts,
             'total' => $counts->sum(),
+            'operatorCounts' => $operatorCounts,
             'kind' => $kind,
             'operator' => $operator,
             'operators' => $operators,
             'q' => $q,
-            'filtered' => $filtered,
+            'filtered' => $kind || $operator || $q !== '',
         ]);
     }
 

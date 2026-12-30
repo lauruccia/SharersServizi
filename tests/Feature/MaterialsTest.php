@@ -123,7 +123,7 @@ class MaterialsTest extends TestCase
         Storage::disk('uploads')->assertMissing($old);
         Storage::disk('uploads')->assertExists($b->file_path);
 
-        $this->actingAs($this->manager)->get('/manager/materiali')->assertOk()->assertSee('Vetrofania 2027')->assertSee('nascosto');
+        $this->actingAs($this->manager)->get('/manager/materiali')->assertOk()->assertSee('Vetrofania 2027')->assertSee('Nascosto');
         $this->actingAs($this->dealerUser)->get('/dealer')->assertOk()->assertSee('Vetrofania 2027')->assertSee('Tutti i materiali');
     }
 
@@ -169,5 +169,55 @@ class MaterialsTest extends TestCase
     {
         $link = $this->material(['title' => 'Un link']);
         $this->actingAs($this->manager)->post("/manager/materiali/{$link->id}/anteprima", ['preview' => UploadedFile::fake()->image('a.jpg')])->assertStatus(422);
+    }
+
+    public function test_bulk_actions_on_selected_materials(): void
+    {
+        $a = $this->material(['title' => 'Uno', 'kind' => 'moduli']);
+        $b = $this->material(['title' => 'Due', 'kind' => 'moduli']);
+        $c = $this->material(['title' => 'Tre', 'kind' => 'moduli']);
+        $ids = "{$a->id},{$b->id}";
+
+        $this->actingAs($this->manager)->post('/manager/materiali/azioni', ['ids' => $ids, 'azione' => 'nascondi'])->assertRedirect()->assertSessionHas('status');
+        $this->assertFalse($a->fresh()->active);
+        $this->assertTrue($c->fresh()->active);
+
+        $this->actingAs($this->manager)->post('/manager/materiali/azioni', ['ids' => $ids, 'azione' => 'tipo', 'tipo' => 'listini'])->assertRedirect();
+        $this->assertSame('listini', $b->fresh()->kind);
+
+        $this->actingAs($this->manager)->post('/manager/materiali/azioni', ['ids' => $ids, 'azione' => 'operatore', 'operatore' => 'optima'])->assertRedirect();
+        $this->assertSame('optima', $a->fresh()->operator);
+        $this->actingAs($this->manager)->post('/manager/materiali/azioni', ['ids' => (string) $a->id, 'azione' => 'operatore', 'operatore' => 'generale'])->assertRedirect();
+        $this->assertNull($a->fresh()->operator);
+
+        $this->actingAs($this->manager)->post('/manager/materiali/azioni', ['ids' => $ids, 'azione' => 'tipo'])->assertSessionHasErrors('tipo');
+        $this->actingAs($this->dealerUser)->post('/manager/materiali/azioni', ['ids' => $ids, 'azione' => 'elimina'])->assertForbidden();
+
+        $this->actingAs($this->manager)->post('/manager/materiali/azioni', ['ids' => $ids, 'azione' => 'elimina'])->assertRedirect();
+        $this->assertSame([$c->id], Resource::query()->pluck('id')->all());
+    }
+
+    public function test_long_lists_are_paged_and_sections_are_short(): void
+    {
+        foreach (range(1, 30) as $i) {
+            $this->material(['title' => sprintf('Modulo numero %02d', $i), 'kind' => 'moduli', 'position' => $i]);
+        }
+        $this->material(['title' => 'Listino Optima', 'kind' => 'listini', 'operator' => 'optima']);
+
+        // Vista a sezioni: pochi per tipo e il link "Vedi tutti".
+        $this->actingAs($this->dealerUser)->get('/materiali')->assertOk()
+            ->assertSee('Modulo numero 04')->assertDontSee('Modulo numero 05')->assertSee('Vedi tutti (30)')
+            ->assertSee('Tutti gli operatori');
+        // Con il tipo scelto: pagine da 24.
+        $this->actingAs($this->dealerUser)->get('/materiali?tipo=moduli')->assertSee('Modulo numero 24')->assertDontSee('Modulo numero 25');
+        $this->actingAs($this->dealerUser)->get('/materiali?tipo=moduli&page=2')->assertSee('Modulo numero 30');
+        // Operatore scelto.
+        $this->actingAs($this->dealerUser)->get('/materiali?operatore=optima')->assertSee('Listino Optima')->assertDontSee('Modulo numero 01');
+
+        // Back office: 25 per pagina, filtro dei nascosti.
+        $this->actingAs($this->manager)->get('/manager/materiali')->assertOk()->assertSee('Modulo numero 25')->assertDontSee('Modulo numero 26');
+        Resource::query()->where('title', 'Modulo numero 01')->update(['active' => false]);
+        $this->actingAs($this->manager)->get('/manager/materiali?stato=nascosti')->assertSee('Modulo numero 01')->assertDontSee('Modulo numero 02');
+        $this->actingAs($this->manager)->get('/manager/materiali?sezione=faq')->assertOk()->assertSee('Nuova domanda')->assertDontSee('Modulo numero 02');
     }
 }

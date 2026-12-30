@@ -781,3 +781,56 @@ a.ef-card--risk:hover,a.ef-card--risk:focus-visible{border-color:var(--red)}
 /* Anteprima della prima pagina dei PDF (30/12/2026): la pagina in alto, su fondo chiaro. */
 .ef-mat__preview.has-pdf-preview,.ef-mat-row__thumb.has-pdf-preview{background:#f2f3f7}
 .ef-mat__preview img.ef-mat__pdfimg,.ef-mat-row__thumb img.ef-mat__pdfimg,.ef-mat__preview img.is-pdf,.ef-mat-row__thumb img.is-pdf{object-fit:cover;object-position:top center}
+/* Materiali, back office (30/12/2026): tabella compatta, barra dei selezionati. */
+.ef-mat-head{margin:4px 0 0}
+.ef-mat-bulk{position:sticky;top:8px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 14px;margin:0 0 12px;border:1px solid var(--blue);border-radius:var(--radius);background:#e8f7fd;box-shadow:var(--shadow)}
+.ef-mat-bulk__pair{display:inline-flex;gap:4px;align-items:center}
+.ef-mat-bulk__pair select{width:auto;min-width:0}
+.ef-mat-bulk .ef-link{background:none;border:0;cursor:pointer;font:inherit;padding:0}
+.ef-mat-table td{vertical-align:middle;white-space:normal}
+.ef-mat-table td.ef-td-actions,.ef-mat-table td.ef-number{white-space:nowrap}
+.ef-mat-table__check{width:36px;text-align:center}
+.ef-mat-table input[type=checkbox]{width:18px;height:18px;cursor:pointer}
+.ef-mat-table tr.is-off td{opacity:.55}
+.ef-mat-table tr.is-off td.ef-td-actions,.ef-mat-table tr.is-off td.ef-mat-table__check{opacity:1}
+.ef-mat-table tr.is-picked td{background:rgba(0,169,234,.08)}
+.ef-mat-cell{display:flex;align-items:center;gap:12px;min-width:260px}
+.ef-mat-table .ef-mat-row__thumb{width:64px;flex:0 0 64px;border-radius:6px;font-size:.66rem}
+.ef-mat-cell__text{display:flex;flex-direction:column;gap:2px;white-space:normal;min-width:0}
+.ef-mat-cell__text strong{line-height:1.25}
+.ef-mat-table .ef-number{text-align:right}
+@media (max-width:640px){
+  .ef-mat-bulk{top:0}
+  .ef-mat-table td.ef-mat-table__check{float:right;width:auto;border:0;padding:10px 0 0}
+  .ef-mat-cell{min-width:0}
+}
+/* Materiali per dealer, agenti e capoarea (30/12/2026): schede operatore, sezioni corte, vista elenco. */
+.ef-mat-ops{display:flex;gap:8px;overflow-x:auto;padding:4px 0 2px;margin:16px 0 4px;scrollbar-width:thin}
+.ef-mat-op{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;color:var(--ink);text-decoration:none;font-weight:600;font-size:.9rem;white-space:nowrap}
+.ef-mat-op:hover{border-color:var(--blue)}
+.ef-mat-op[aria-current="page"]{background:var(--magenta);border-color:var(--magenta);color:#fff}
+.ef-mat-op[aria-current="page"] .ef-mat-count{background:rgba(255,255,255,.25)}
+.ef-mat-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.ef-mat-bar .ef-mat-kinds{margin:12px 0}
+.ef-mat-view{display:inline-flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.ef-mat-view button{border:0;background:none;padding:7px 14px;font:inherit;font-size:.85rem;font-weight:600;color:var(--muted);cursor:pointer}
+.ef-mat-view button[aria-pressed="true"]{background:var(--blue);color:#fff}
+.ef-mat-sechead{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px}
+.ef-mat-sechead .ef-mat-count{font-size:.8rem;vertical-align:middle}
+/* Vista elenco: una riga per materiale, comoda quando sono tanti. */
+.ef-mat-list.is-list .ef-mat-grid{grid-template-columns:1fr;gap:8px}
+.ef-mat-list.is-list .ef-mat{display:grid;grid-template-columns:84px 1fr auto;align-items:center}
+.ef-mat-list.is-list .ef-mat__preview{aspect-ratio:auto;height:100%;min-height:64px}
+.ef-mat-list.is-list .ef-mat__format{font-size:.72rem}
+.ef-mat-list.is-list .ef-mat__new{top:4px;left:4px;font-size:.6rem;padding:1px 6px}
+.ef-mat-list.is-list .ef-mat__play{width:30px;height:30px;font-size:.8rem}
+.ef-mat-list.is-list .ef-mat__body{padding:8px 14px;gap:2px}
+.ef-mat-list.is-list .ef-mat__desc{display:none}
+.ef-mat-list.is-list .ef-mat__tags .ef-badge{font-size:.7rem}
+.ef-mat-list.is-list .ef-mat__actions{margin:0;padding:8px 12px;flex-wrap:nowrap}
+.ef-mat-list.is-list .ef-mat__actions .ef-btn{flex:0 0 auto}
+@media (max-width:640px){
+  .ef-mat-list.is-list .ef-mat{grid-template-columns:64px 1fr}
+  .ef-mat-list.is-list .ef-mat__actions{grid-column:2;padding:0 12px 10px;flex-wrap:wrap}
+  .ef-mat-list.is-list .ef-mat__actions .ef-btn{flex:1 1 0}
+}

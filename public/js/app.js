@@ -494,6 +494,12 @@
     if (e.target === dlg) dlg.close(); // clic sullo sfondo scuro
   });
   dlg.addEventListener('close', function () { body.replaceChildren(); });
+  // Dopo un errore di compilazione la finestra si riapre da sola con il modulo (data-open-on-load="id del template").
+  var reopen = dlg.getAttribute('data-open-on-load');
+  if (reopen) {
+    var opener = document.querySelector('[data-edit="' + reopen + '"]');
+    if (opener) opener.click();
+  }
 })();
 
 // Tabelle a schede su mobile: ogni cella riceve come etichetta il titolo della sua colonna (se non ce l'ha già).
@@ -671,4 +677,44 @@
   } else {
     boxes.forEach(start);
   }
+})();
+
+// Materiali (back office): spunte sulle righe e barra delle azioni sui selezionati.
+(function () {
+  var bar = document.querySelector('[data-mat-bulk]');
+  if (!bar) return;
+  var rows = Array.prototype.slice.call(document.querySelectorAll('[data-mat-row]'));
+  var all = document.querySelector('[data-mat-all]');
+  function draw() {
+    var picked = rows.filter(function (r) { return r.checked; });
+    var n = picked.length;
+    bar.hidden = !n;
+    bar.elements.ids.value = picked.map(function (r) { return r.value; }).join(',');
+    bar.querySelector('[data-mat-count]').textContent = n === 1 ? '1 selezionato' : n + ' selezionati';
+    if (all) { all.checked = n > 0 && n === rows.length; all.indeterminate = n > 0 && n < rows.length; }
+    rows.forEach(function (r) { r.closest('tr').classList.toggle('is-picked', r.checked); });
+  }
+  rows.forEach(function (r) { r.addEventListener('change', draw); });
+  if (all) all.addEventListener('change', function () { rows.forEach(function (r) { r.checked = all.checked; }); draw(); });
+  bar.querySelector('[data-mat-clear]').addEventListener('click', function () { rows.forEach(function (r) { r.checked = false; }); draw(); });
+  window.addEventListener('pageshow', draw);
+  draw();
+})();
+
+// Materiali: vista a schede o a elenco, ricordata dal browser.
+(function () {
+  var sw = document.querySelector('[data-mat-view]');
+  var list = document.querySelector('[data-mat-list]');
+  if (!sw || !list) return;
+  var key = 'ef-materiali-vista';
+  function set(v) {
+    list.classList.toggle('is-list', v === 'elenco');
+    sw.querySelectorAll('[data-view]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === v)); });
+    try { localStorage.setItem(key, v); } catch (e) { /* solo per questa pagina */ }
+  }
+  var start = 'schede';
+  try { start = localStorage.getItem(key) || 'schede'; } catch (e) { /* schede */ }
+  sw.addEventListener('click', function (e) { var b = e.target.closest('[data-view]'); if (b) set(b.getAttribute('data-view')); });
+  sw.hidden = false;
+  set(start);
 })();
