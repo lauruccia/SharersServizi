@@ -7,6 +7,7 @@
         ['Piano del Master', 'manager.master-plan'],
         ['Contratti altri operatori', 'manager.compensation-operators'],
         ['Listino altri operatori', 'manager.other-operators'],
+        ['Prezzi degli ordini', 'manager.order-prices'],
         ['Target', 'manager.targets'],
     ];
 @endphp

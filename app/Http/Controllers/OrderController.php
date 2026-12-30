@@ -11,6 +11,7 @@ use App\Models\OtherOperator;
 use App\Models\User;
 use App\Services\OrderCart;
 use App\Services\OrderInvoiceExport;
+use App\Services\OrderPrices;
 use App\Services\OrderRepricer;
 use App\Services\PromoBoard;
 use App\Services\StripeCheckout;
@@ -83,12 +84,12 @@ class OrderController extends Controller
             'cart' => $cart ?? $this->cart->normalize([], $dealer->id, false),
             'isAgent' => $user->role !== User::ROLE_DEALER,
             'withGeneric' => $user->isBackOffice(),
-            'pricing' => config('effepi.pricing'),
+            'pricing' => $prices = OrderPrices::current(),
             'operators' => OtherOperator::forBrowser(),
             'promos' => $promos,
             // Promo che l'agente vede ma che valgono per altri suoi dealer: glielo diciamo, così cambia dealer.
             'otherPromos' => $user->role === User::ROLE_DEALER ? 0 : $board->visible()->whereNotIn('id', $promos->modelKeys())->count(),
-            'cardPrices' => app(StripeCheckout::class)->enabled() ? config('effepi.pricing.card') : null,
+            'cardPrices' => app(StripeCheckout::class)->enabled() ? $prices['card'] : null,
         ]);
     }
 
@@ -212,6 +213,11 @@ class OrderController extends Controller
         ]);
 
         $parts = $this->cart->parts($cart, $data['payment_method']);
+        // I prezzi sono cambiati mentre la cassa era aperta: si rivedono prima di inviare.
+        $quoted = $request->input('quoted.'.$data['payment_method']);
+        if (is_numeric($quoted) && abs((float) $quoted - $this->cart->summary($parts)['total']) >= 0.01) {
+            return redirect()->route('orders.checkout')->withInput()->withErrors(['order' => 'Nel frattempo i prezzi sono stati aggiornati: controlla il nuovo totale e conferma di nuovo.']);
+        }
 
         $lock = Cache::lock('order-checkout:'.$token, 30);
         if (! $lock->get()) {

@@ -168,7 +168,7 @@
       if (plafond > 0) {
         var pct = plafond <= P.plafond.threshold ? P.plafond.discount_low : P.plafond.discount_high;
         var cost = plafond - plafond * pct / 100;
-        out('plafond', euro(cost) + ' (−' + pct + '%)'); total += cost; count++;
+        out('plafond', euro(cost) + ' (−' + String(pct).replace('.', ',') + '%)'); total += cost; count++;
       } else out('plafond', '');
       var sims = num(shop.querySelector('[name="sim_quantity"]'));
       if (sims > 0 && sims % P.sim_optima.multiple === 0 && sims <= P.sim_optima.max_quantity) {

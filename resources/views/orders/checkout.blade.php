@@ -22,6 +22,7 @@
         <form class="ef-checkout__main" id="cassa" method="post" action="{{ route('orders.place') }}" data-once>
             @csrf
             <input type="hidden" name="token" value="{{ $token }}">
+            @foreach ($quotes as $method => $quote)<input type="hidden" name="quoted[{{ $method }}]" value="{{ $quote['summary']['total'] }}">@endforeach
 
             <section class="ef-card ef-co-box">
                 <h2>Per chi</h2>

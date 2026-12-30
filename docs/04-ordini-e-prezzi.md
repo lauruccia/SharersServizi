@@ -149,5 +149,10 @@ Richiesta di Laura: gli ordini devono funzionare come un vero negozio online, so
   pezzo, SIM Optima invariate, margine agente invariato. Un ordine con bonifico pagato poi con carta cambia prezzo solo quando Stripe
   conferma il pagamento; da carta si può tornare al bonifico (`OrderRepricer`). Un ordine già esportato per la fatturazione tiene il prezzo.
   Importi confermati da Laura il 30/12/2026, prezzi diversi con carta compresi (art. 3 c. 4 D.Lgs. 11/2010 verificato da lei).
+- **Prezzi modificabili** (menu Piani compensi e listini → **Prezzi degli ordini**, solo admin e superadmin): sconti e soglia del plafond
+  con bonifico e con carta, prezzi, soglia e trasporto delle SIM Optima, aumento con carta e trasporto delle SIM altri operatori.
+  `App\Services\OrderPrices` tiene ogni versione con la sua data nella tabella `settings` (chiave `order_prices`); `effepi.pricing` sono i valori
+  di partenza e gli importi scritti in questo documento sono quelli. Un ordine già inviato che cambia modo di pagare si ricalcola coi prezzi
+  del giorno in cui è partito. Se i prezzi cambiano a cassa aperta, l'ordine non parte e si ripropone il nuovo totale. Nessun SQL.
 - **Carte fedeltà fisiche**: non fatte, in sospeso fino a nuovo ordine di Laura (30/12).
 - SQL per cPanel, prima dei file: `database/sql/2026_12_30_ordini_carta_bonifico_avviso.sql`.

@@ -127,7 +127,7 @@ class OrderBuilder
     /** Nota sulla riga del plafond: "Sconto 4% (12,00 €)". */
     public static function plafondNote(array $p): string
     {
-        return 'Sconto '.$p['discount_percent'].'% ('.number_format($p['discount'], 2, ',', '.').' €)';
+        return 'Sconto '.OrderPrices::plain($p['discount_percent']).'% ('.number_format($p['discount'], 2, ',', '.').' €)';
     }
 
     private function money(float $value): string

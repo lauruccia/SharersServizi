@@ -3,6 +3,7 @@
 
 @php
     $euro = fn ($v) => number_format((float) $v, 2, ',', '.').' €';
+    $plain = fn ($v) => \App\Services\OrderPrices::plain($v);
     $p = $pricing;
     // Nel browser vanno solo i prezzi al dealer (mai costo Effepi e margine agente): servono per l'anteprima.
     $browserPricing = ['plafond' => $p['plafond'], 'sim_optima' => $p['sim_optima'], 'sim_altri' => ['shipping' => $p['sim_altri']['shipping'], 'operators' => $operators], 'single_shipping' => (bool) config('effepi.cart.single_shipping')];
@@ -35,7 +36,7 @@
     @endif
 
     @if ($cardPrices)
-        <div class="ef-alert">I prezzi qui sotto sono con <strong>bonifico</strong>. Con <strong>carta</strong>: plafond con sconto {{ $cardPrices['plafond_discount_low'] }}% fino a {{ $p['plafond']['threshold'] }} € e {{ $cardPrices['plafond_discount_high'] }}% oltre, SIM altri operatori {{ $euro($cardPrices['sim_altri_extra']) }} in più a SIM, SIM Optima allo stesso prezzo. Scegli come pagare alla cassa.</div>
+        <div class="ef-alert">I prezzi qui sotto sono con <strong>bonifico</strong>. Con <strong>carta</strong>: plafond con sconto {{ $plain($cardPrices['plafond_discount_low']) }}% fino a {{ $p['plafond']['threshold'] }} € e {{ $plain($cardPrices['plafond_discount_high']) }}% oltre, SIM altri operatori {{ $euro($cardPrices['sim_altri_extra']) }} in più a SIM, SIM Optima allo stesso prezzo. Scegli come pagare alla cassa.</div>
     @endif
 
     <nav class="ef-shop__cats" aria-label="Categorie di prodotti">
@@ -56,7 +57,7 @@
                     <h3>Plafond ricariche</h3>
                     <span class="ef-prod__out" data-out="plafond"></span>
                 </div>
-                <p class="ef-muted">Sconto {{ $p['plafond']['discount_low'] }}% fino a {{ $p['plafond']['threshold'] }} €, {{ $p['plafond']['discount_high'] }}% oltre. Scegli il taglio: sotto vedi quanto paghi.</p>
+                <p class="ef-muted">Sconto {{ $plain($p['plafond']['discount_low']) }}% fino a {{ $p['plafond']['threshold'] }} €, {{ $plain($p['plafond']['discount_high']) }}% oltre. Scegli il taglio: sotto vedi quanto paghi.</p>
                 <div class="ef-picks" role="radiogroup" aria-label="Taglio del plafond">
                     <label class="ef-pick"><input type="radio" name="plafond" value="" data-calc @checked(! $cart['plafond'])><span>Nessuno</span></label>
                     @foreach ($p['plafond']['amounts'] as $amount)

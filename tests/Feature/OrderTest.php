@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Mail\OrderPlacedMail;
+use App\Models\ActivityLog;
 use App\Models\Agent;
 use App\Models\Dealer;
 use App\Models\Order;
@@ -10,6 +11,7 @@ use App\Models\OrderPaymentProof;
 use App\Models\OtherOperator;
 use App\Models\Promo;
 use App\Models\User;
+use App\Services\OrderPrices;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
@@ -448,6 +450,76 @@ class OrderTest extends TestCase
         $this->enableCard();
         $this->actingAs($this->dealerUser)->post('/ordini/carrello', ['dealer_id' => $this->dealer->id, 'plafond' => 400]);
         $this->actingAs($this->dealerUser)->get('/ordini/cassa')->assertOk()->assertSee('Bonifico bancario · 376,00 €')->assertSee('Carta di credito · 384,00 €');
+    }
+
+    /** I campi della pagina "Prezzi degli ordini" con i valori di oggi, scritti all'italiana. */
+    private function priceForm(array $changes = []): array
+    {
+        $form = [];
+        foreach (array_keys(OrderPrices::FIELDS) as $key) {
+            $form[str_replace('.', '__', $key)] = OrderPrices::plain(data_get(OrderPrices::current(), $key));
+        }
+
+        return $changes + $form;
+    }
+
+    public function test_only_admins_can_see_and_change_order_prices(): void
+    {
+        $this->get('/manager/prezzi-ordini')->assertRedirect();
+        foreach (['dealer' => $this->dealerUser, 'agent' => $this->agentUser, 'capoarea' => User::factory()->create(['role' => 'capoarea'])] as $user) {
+            $this->actingAs($user)->get('/manager/prezzi-ordini')->assertForbidden();
+            $this->actingAs($user)->post('/manager/prezzi-ordini', $this->priceForm(['plafond__discount_low' => '9']))->assertForbidden();
+        }
+        $this->assertSame(config('effepi.pricing'), OrderPrices::current());
+        foreach (['admin', 'superadmin'] as $role) {
+            $this->actingAs(User::factory()->create(['role' => $role]))->get('/manager/prezzi-ordini')->assertOk()->assertSee('value="3,5"', false)->assertSee('value="0,2"', false);
+        }
+    }
+
+    public function test_changed_prices_apply_to_new_orders_and_never_to_the_ones_already_sent(): void
+    {
+        $this->enableCard();
+        Http::fake(['api.stripe.com/*' => Http::response(['id' => 'cs_1', 'url' => 'https://checkout.stripe.com/c/pay/cs_1'])]);
+        $iliad = OtherOperator::query()->where('name', 'Iliad')->value('id');
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->order($this->dealerUser, ['plafond' => 100, 'packages' => [$iliad => 50]]);
+        $old = Order::query()->orderBy('id')->get();
+
+        $this->travel(5)->minutes();
+        $this->actingAs($admin)->post('/manager/prezzi-ordini', $this->priceForm(['plafond__discount_low' => '40', 'sim_optima__price_low_qty' => 'x']))
+            ->assertSessionHasErrors(['plafond__discount_low', 'sim_optima__price_low_qty']);
+        $this->actingAs($admin)->post('/manager/prezzi-ordini', $this->priceForm())->assertSessionHas('status', 'Nessun prezzo cambiato.');
+        $this->actingAs($admin)->post('/manager/prezzi-ordini', $this->priceForm([
+            'plafond__discount_low' => '5', 'card__plafond_discount_low' => '2,5', 'card__sim_altri_extra' => '0,30', 'sim_optima__price_low_qty' => '3,80', 'sim_optima__shipping' => '7', 'sim_altri__shipping' => '9',
+        ]))->assertSessionHasNoErrors();
+        $this->assertCount(6, ActivityLog::query()->where('action', 'orders.prices_updated')->sole()->data['changed']);
+
+        // Catalogo e ordini nuovi: prezzi nuovi.
+        $this->travel(5)->minutes();
+        $this->actingAs($this->dealerUser)->get('/ordini/nuovo')->assertOk()->assertSee('Sconto 5% fino a 300 €')->assertSee('sconto 2,5% fino a 300 €')->assertSee('3,80 € a SIM');
+        $this->order($this->dealerUser, ['plafond' => 100, 'sim_quantity' => 20, 'packages' => [$iliad => 50]], ['payment_method' => 'carta']);
+        [$optima, $other] = Order::query()->with('items')->whereNotIn('id', $old->modelKeys())->orderBy('id')->get()->all();
+        $this->assertSame(['97.50', '76.00', '7.00'], [$optima->items[0]->amount, $optima->items[1]->amount, $optima->shipping_cost]);
+        $this->assertSame('Sconto 2,5% (2,50 €)', $optima->items[0]->note);
+        $this->assertSame(['12.80', '9.00'], [$other->items[0]->unit_price, $other->shipping_cost]);
+
+        // Ordine di prima: totale fermo, e con carta valgono i prezzi con carta di allora (98 e 12,70 + trasporto 8).
+        $this->assertSame(['96.00', '633.00'], Order::query()->whereKey($old->modelKeys())->orderBy('id')->pluck('total')->all());
+        $this->actingAs($this->dealerUser)->get(route('orders.group', $old[0]->groupRef()))->assertSee('Preferisci la carta? Paga ora 741,00 €');
+    }
+
+    public function test_price_change_while_the_checkout_is_open_asks_to_confirm_again(): void
+    {
+        $this->actingAs($this->dealerUser)->post('/ordini/carrello', ['dealer_id' => $this->dealer->id, 'plafond' => 100]);
+        $this->actingAs($this->dealerUser)->get('/ordini/cassa')->assertOk()->assertSee('name="quoted[bonifico]" value="96"', false);
+        OrderPrices::save(['plafond.discount_low' => 3] + collect(OrderPrices::FIELDS)->map(fn ($f, $k) => data_get(OrderPrices::current(), $k))->all());
+
+        $form = ['token' => session('order_cart.token')] + $this->delivery();
+        $this->actingAs($this->dealerUser)->post('/ordini/cassa', $form + ['quoted' => ['bonifico' => '96']])->assertRedirect(route('orders.checkout'))->assertSessionHasErrors('order');
+        $this->assertSame(0, Order::query()->count());
+        $this->actingAs($this->dealerUser)->get('/ordini/cassa')->assertSee('97,00 €');
+        $this->actingAs($this->dealerUser)->post('/ordini/cassa', $form + ['quoted' => ['bonifico' => '97']])->assertSessionHasNoErrors();
+        $this->assertSame('97.00', Order::query()->sole()->total);
     }
 
     public function test_transfer_order_paid_by_card_changes_price_only_when_the_money_arrives(): void

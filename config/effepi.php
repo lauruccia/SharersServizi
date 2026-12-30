@@ -145,6 +145,7 @@ return [
     'hidden_services' => ['rapicom', 'fidelity'],
 
     // Regole di prezzo degli ordini (docs/04-ordini-e-prezzi.md).
+    // Valori di partenza: quelli in uso si cambiano dal portale (Prezzi degli ordini, App\Services\OrderPrices).
     'pricing' => [
         'plafond' => [
             'min' => 100, 'max' => 1500, 'threshold' => 300, 'discount_low' => 4, 'discount_high' => 6,

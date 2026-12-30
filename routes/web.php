@@ -29,6 +29,7 @@ use App\Http\Controllers\Manager\NetworkController;
 use App\Http\Controllers\Manager\OptimaInviteController;
 use App\Http\Controllers\Manager\OrderController as ManagerOrderController;
 use App\Http\Controllers\Manager\OrderExportController;
+use App\Http\Controllers\Manager\OrderPriceController;
 use App\Http\Controllers\Manager\OtherOperatorController;
 use App\Http\Controllers\Manager\PayPlanController;
 use App\Http\Controllers\Manager\ProductionImportController;
@@ -320,6 +321,8 @@ Route::middleware(['auth', 'password.changed'])->group(function () {
         Route::post('/altri-operatori', [OtherOperatorController::class, 'store'])->name('other-operators.store');
         Route::post('/altri-operatori/{operator}', [OtherOperatorController::class, 'update'])->whereNumber('operator')->name('other-operators.update');
         Route::post('/altri-operatori/{operator}/elimina', [OtherOperatorController::class, 'destroy'])->whereNumber('operator')->name('other-operators.destroy');
+        Route::get('/prezzi-ordini', [OrderPriceController::class, 'index'])->name('order-prices');
+        Route::post('/prezzi-ordini', [OrderPriceController::class, 'update'])->name('order-prices.update');
         Route::get('/compensi-operatori', [CompensationOperatorController::class, 'index'])->name('compensation-operators');
         Route::post('/compensi-operatori', [CompensationOperatorController::class, 'store'])->name('compensation-operators.store');
         Route::get('/compensi-operatori/{operator}', [CompensationOperatorController::class, 'show'])->whereNumber('operator')->name('compensation-operators.show');

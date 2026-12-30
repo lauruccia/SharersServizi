@@ -44,6 +44,7 @@
             ['Compensi capoarea', 'manager.area-head-plan', 'manager.area-head-plan*'],
             ['Contratti altri operatori', 'manager.compensation-operators', 'manager.compensation-operators*'],
             ['Listino altri operatori', 'manager.other-operators', 'manager.other-operators*'],
+            ['Prezzi degli ordini', 'manager.order-prices', 'manager.order-prices*'],
             ['Target', 'manager.targets', 'manager.targets*'],
         ]],
         ['Supporto', [
