@@ -8,24 +8,24 @@
 @endphp
 
 @section('content')
-<div class="ef-co-sumhead">
+<div class="cr-head">
     <h1>Storni</h1>
-    @if ($rows->isNotEmpty())
-    <span>
-        <a class="ef-btn ef-btn--ghost" href="{{ route('manager.reversals', $query + ['formato' => 'xlsx']) }}">Scarica Excel</a>
-        <a class="ef-btn ef-btn--ghost" href="{{ route('manager.reversals', $query + ['formato' => 'csv']) }}">CSV</a>
-    </span>
-    @endif
-</div>
-<p>@if ($source === 'effepi') Gli storni che Optima mette nell'invito a fatturare di Effepi: sono le righe negative degli inviti caricati in <a class="ef-link" href="{{ route('manager.invoices') }}">Fatture Optima</a>. Il mese è quello dell'invito, anche se il contratto stornato è di un mese prima. In quel mese il portale toglie anche i compensi che il contratto aveva dato: al dealer il compenso del contratto, all'agente e al capoarea la provvigione a pezzo.
-@else Gli importi che Optima ha tolto ai dealer: sono le righe negative degli <a class="ef-link" href="{{ route('manager.optima-invites') }}">inviti Optima ai dealer</a> caricati. Servono per il confronto: ai compensi si tolgono solo gli storni dell'invito di Effepi. @endif</p>
+    <x-page-help>@if ($source === 'effepi') Gli storni che Optima mette nell'invito a fatturare di Effepi: sono le righe negative degli inviti caricati in <a class="ef-link" href="{{ route('manager.invoices') }}">Fatture Optima</a>. Il mese è quello dell'invito, anche se il contratto stornato è di un mese prima. In quel mese il portale toglie anche i compensi che il contratto aveva dato: al dealer il compenso del contratto, all'agente e al capoarea la provvigione a pezzo.
+@else Gli importi che Optima ha tolto ai dealer: sono le righe negative degli <a class="ef-link" href="{{ route('manager.optima-invites') }}">inviti Optima ai dealer</a> caricati. Servono per il confronto: ai compensi si tolgono solo gli storni dell'invito di Effepi. @endif</x-page-help>
 <nav class="ef-tabs" aria-label="A chi sono stati fatti">
     @foreach (\App\Services\ReversalReport::SOURCES as $key => $label)
         <a class="ef-tab" href="{{ route('manager.reversals', $key === 'effepi' ? [] : ['fonte' => $key]) }}" @if ($source === $key) aria-current="page" @endif>{{ $label }}</a>
     @endforeach
 </nav>
+    @if ($rows->isNotEmpty())
+    <div class="ef-actions cr-head__actions">
+        <a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('manager.reversals', $query + ['formato' => 'xlsx']) }}">Scarica Excel</a>
+        <a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('manager.reversals', $query + ['formato' => 'csv']) }}">CSV</a>
+    </div>
+    @endif
+</div>
 
-<form class="ef-card ef-filters" method="get" action="{{ route('manager.reversals') }}">
+<form class="ef-card ef-filters ef-filters--pairs" method="get" action="{{ route('manager.reversals') }}">
     @if ($source !== 'effepi')<input type="hidden" name="fonte" value="{{ $source }}">@endif
     @foreach (['mese' => ['Invito di', $options['mesi'], 'Tutti'], 'dealer' => ['Dealer', $options['dealer'], 'Tutti'], 'agente' => ['Agente', $options['agenti'], 'Tutti'], 'motivo' => ['Motivo', array_combine($options['motivi'], $options['motivi']), 'Tutti']] as $key => [$label, $choices, $all])
         <div class="ef-field"><label for="f-{{ $key }}">{{ $label }}</label><select class="ef-input" id="f-{{ $key }}" name="{{ $key }}"><option value="">{{ $all }}</option>

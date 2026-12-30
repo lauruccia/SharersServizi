@@ -11,8 +11,10 @@
 @include('manager.partials.plans-tabs')
 <div class="ef-dash__head">
     <div>
-        <h1>Compensi agenti · {{ $month->translatedFormat('F Y') }}</h1>
-        <p class="ef-muted">Fisso, provvigioni a pezzo secondo la fascia di raggiungimento del target, bonus del mese e premio trimestrale. I pezzi sono le attivazioni dei dealer di ogni agente (ReportDealer). I target si assegnano da <a class="ef-link" href="{{ route('manager.targets', ['mese' => $month->format('Y-m')]) }}">Target</a>.</p>
+        <div class="cr-head">
+            <h1>Compensi agenti · {{ $month->translatedFormat('F Y') }}</h1>
+            <x-page-help>Fisso, provvigioni a pezzo secondo la fascia di raggiungimento del target, bonus del mese e premio trimestrale. I pezzi sono le attivazioni dei dealer di ogni agente (ReportDealer). I target si assegnano da <a class="ef-link" href="{{ route('manager.targets', ['mese' => $month->format('Y-m')]) }}">Target</a>.</x-page-help>
+        </div>
     </div>
     <div class="ef-actions">
         <a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('manager.agent-plan', ['mese' => $prev]) }}">← Mese prima</a>

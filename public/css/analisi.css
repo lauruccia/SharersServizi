@@ -271,7 +271,7 @@
   .pv .ln,.pv .chip{transition:border-color .15s,background .15s}
 }
 /* Sotto la testata fissa del portale. */
-.an .cmpbar,.pv .bar{top:72px}
+.an .cmpbar,.pv .bar{top:62px}
 .an h2,.pv h2,.an h3,.pv h3{color:var(--fg)}
 .an .tip,.pv .tip{background:#eef5f7;color:#0e1821}
 .an .chip[aria-pressed="true"],.pv .chip[aria-pressed="true"]{background:var(--accent);color:#09202a;border-color:var(--accent)}
@@ -284,4 +284,20 @@
 @media (max-width:640px){
   .an .chart{overflow-x:auto}
   .an .chart svg{min-width:680px}
+}
+
+/* Testata compatta (30/12/2026): titolo e periodo su una riga, filtri che su telefono scorrono di lato. */
+.an,.pv{gap:16px}
+.an header .eyebrow,.pv header .eyebrow{display:none}
+.an header>div:first-child,.pv header>div:first-child{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
+.cr-theme .ef-area .an h1,.cr-theme .ef-area .pv h1{margin:0}
+.an .sub,.pv .sub{margin:0;font-size:13px}
+.pv .hdmeta{margin:0;font-size:12.5px}
+.an header{align-items:center}
+@media (max-width:640px){
+  .an .chips,.pv .bar .grp[role=group]{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}
+  .an .chips>*,.pv .bar .grp[role=group]>*{flex:none}
+  .pv .bar{padding:10px 12px;gap:8px}
+  .pv .bar .row{gap:6px 10px}
+  .an .panel.cmpbar{padding:10px 12px}
 }

@@ -3,14 +3,15 @@
 @section('nav')@include('partials.manager-nav')@endsection
 
 @section('content')
+<div class="cr-head">
 <h1>Segnalazioni</h1>
-<p>Prima quelle in attesa di risposta.</p>
 <nav class="ef-tabs" aria-label="Tipo di segnalazione">
     <a class="ef-tab" href="{{ route('manager.tickets', array_filter(['stato' => $state, 'q' => $q])) }}" @if (! $category) aria-current="page" @endif>Tutte</a>
     @foreach ($categories as $key => $label)
         <a class="ef-tab" href="{{ route('manager.tickets', array_filter(['tipo' => $key, 'stato' => $state, 'q' => $q])) }}" @if ($category === $key) aria-current="page" @endif>{{ $label }}@if ($openByCategory[$key] ?? 0) <span class="ef-count">{{ $openByCategory[$key] }}</span>@endif</a>
     @endforeach
 </nav>
+</div>
 @include('partials.list-search', [
     'action' => route('manager.tickets'), 'q' => $q, 'keep' => ['tipo' => $category],
     'placeholder' => 'Oggetto, testo, nome o negozio',

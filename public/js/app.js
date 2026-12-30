@@ -502,6 +502,15 @@
   }
 })();
 
+// «Come funziona» accanto al titolo: apre la spiegazione della pagina (components/page-help).
+(function () {
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-page-help]');
+    if (btn && btn.nextElementSibling && btn.nextElementSibling.showModal) { btn.nextElementSibling.showModal(); return; }
+    if (e.target.classList.contains('cr-helpbox')) e.target.close(); // clic sullo sfondo scuro
+  });
+})();
+
 // Tabelle a schede su mobile: ogni cella riceve come etichetta il titolo della sua colonna (se non ce l'ha già).
 (function () {
   document.querySelectorAll('table.ef-table--cards').forEach(function (table) {

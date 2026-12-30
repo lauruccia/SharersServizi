@@ -4,8 +4,10 @@
 
 @section('content')
 @include('manager.partials.plans-tabs')
-<h1>Contratti altri operatori</h1>
-<p class="ef-muted">Optima usa il ReportDealer. Per gli altri operatori crei qui l'operatore e importi i loro file dei contratti scegliendo le colonne; il piano compensi (voci, scaglioni, a chi si applica) si compone in <a class="ef-link" href="{{ route('manager.pay-plans') }}">Piani compensi</a>. I compensi entrano nell'invito a fatturare del dealer.</p>
+<div class="cr-head">
+    <h1>Contratti altri operatori</h1>
+    <x-page-help>Optima usa il ReportDealer. Per gli altri operatori crei qui l'operatore e importi i loro file dei contratti scegliendo le colonne; il piano compensi (voci, scaglioni, a chi si applica) si compone in <a class="ef-link" href="{{ route('manager.pay-plans') }}">Piani compensi</a>. I compensi entrano nell'invito a fatturare del dealer.</x-page-help>
+</div>
 
 <form class="ef-card ef-block" method="post" action="{{ route('manager.compensation-operators.store') }}">@csrf
     <div class="ef-cols3">

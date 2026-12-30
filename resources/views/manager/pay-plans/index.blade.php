@@ -7,8 +7,10 @@
 @include('manager.partials.plans-tabs')
 <div class="ef-dash__head">
     <div>
-        <h1>Piani compensi {{ mb_strtolower($kinds[$kind]) }}</h1>
-        <p class="ef-muted">Componi il piano come vuoi: operatore, voci (SIM, energia, gas, fibra, MNP, bonus…), scaglioni e regole di conteggio. Poi abilitalo e scegli a chi si applica.</p>
+        <div class="cr-head">
+            <h1>Piani compensi {{ mb_strtolower($kinds[$kind]) }}</h1>
+            <x-page-help>Componi il piano come vuoi: operatore, voci (SIM, energia, gas, fibra, MNP, bonus…), scaglioni e regole di conteggio. Poi abilitalo e scegli a chi si applica.</x-page-help>
+        </div>
     </div>
     <div class="ef-actions">
         <a class="ef-btn" href="{{ route('manager.pay-plans.create', ['tipo' => $kind]) }}">+ Nuovo piano {{ mb_strtolower($kinds[$kind]) }}</a>

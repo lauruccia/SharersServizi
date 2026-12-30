@@ -3,8 +3,10 @@
 @section('nav')@include('partials.role-nav')@endsection
 
 @section('content')
-<h1>Extra gare sulla portabilità</h1>
-<p class="ef-muted">La classifica conta le portabilità (MNP) dei contratti attivi, con data di stipula nel periodo della gara, dei dealer in gara. Vedi solo i dealer che stanno sotto di te.</p>
+<div class="cr-head">
+    <h1>Extra gare sulla portabilità</h1>
+    <x-page-help>La classifica conta le portabilità (MNP) dei contratti attivi, con data di stipula nel periodo della gara, dei dealer in gara. Vedi solo i dealer che stanno sotto di te.</x-page-help>
+</div>
 
 @if (auth()->user()->isBackOffice())
 <form class="ef-card ef-block" method="post" action="{{ route('manager.contests.store') }}">@csrf

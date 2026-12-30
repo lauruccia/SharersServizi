@@ -12,8 +12,10 @@
 <p><a class="ef-link" href="{{ route('manager.master-earnings') }}">← Guadagni del Master</a></p>
 <div class="ef-dash__head">
     <div>
-        <h1>Piano compensi del Master</h1>
-        <p class="ef-muted">Quanto Optima riconosce a Effepi (Master, canale negozio) per ogni pezzo della rete. Tre fasce secondo il raggiungimento del target totale del Master del mese, applicate a tutti i pezzi della linea. Ogni versione vale dal mese indicato: i mesi precedenti restano calcolati con la versione di allora.</p>
+        <div class="cr-head">
+            <h1>Piano compensi del Master</h1>
+            <x-page-help>Quanto Optima riconosce a Effepi (Master, canale negozio) per ogni pezzo della rete. Tre fasce secondo il raggiungimento del target totale del Master del mese, applicate a tutti i pezzi della linea. Ogni versione vale dal mese indicato: i mesi precedenti restano calcolati con la versione di allora.</x-page-help>
+        </div>
     </div>
 </div>
 

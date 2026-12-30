@@ -9,11 +9,13 @@
     $toSend = collect($rows)->filter(fn ($r) => $r['sent'] ? $r['changed'] : $r['billing']['taxable'] > 0);
 @endphp
 @section('content')
+<div class="cr-head">
 <h1>Inviti a fatturare {{ $k['to'] }}</h1>
+<x-page-help>Scegli il mese, controlla gli importi (apri l'anteprima del documento) e clicca <strong>Invia</strong>. Chi lo riceve trova l'invito nella sua area riservata e per email; poi con il pulsante <strong>WhatsApp</strong> si apre WhatsApp con il messaggio già scritto e il link all'invito. IVA e ritenuta seguono il regime fiscale dell'anagrafica. Gli storni dell'invito Optima di Effepi sono già tolti; se superano i compensi del mese, la differenza passa al mese dopo. Reinviare lo stesso mese sostituisce l'invito precedente.</x-page-help>
 <nav class="ef-tabs" aria-label="A chi">
     @foreach ($kinds as $key => $info)<a class="ef-tab" href="{{ route('manager.billing-invites', ['mese' => $month->format('Y-m')] + ($key === 'dealer' ? [] : ['a' => $key])) }}" @if ($kind === $key) aria-current="page" @endif>{{ $info['label'] }}</a>@endforeach
 </nav>
-<p class="ef-muted">Scegli il mese, controlla gli importi (apri l'anteprima del documento) e clicca <strong>Invia</strong>. Chi lo riceve trova l'invito nella sua area riservata e per email; poi con il pulsante <strong>WhatsApp</strong> si apre WhatsApp con il messaggio già scritto e il link all'invito. IVA e ritenuta seguono il regime fiscale dell'anagrafica. Gli storni dell'invito Optima di Effepi sono già tolti; se superano i compensi del mese, la differenza passa al mese dopo. Reinviare lo stesso mese sostituisce l'invito precedente.</p>
+</div>
 
 @if (session('problems'))
     <div class="ef-alert ef-alert--warn">Da sistemare: {{ implode(' · ', session('problems')) }}.</div>

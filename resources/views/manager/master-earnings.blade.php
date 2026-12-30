@@ -13,8 +13,10 @@
 @section('content')
 <div class="ef-dash__head">
     <div>
-        <h1>Guadagni del Master · {{ $month->translatedFormat('F Y') }}</h1>
-        <p class="ef-muted">Quanto Optima riconosce a Effepi per i contratti di tutta la rete stipulati nel mese, calcolato dal <a class="ef-link" href="{{ route('manager.master-plan') }}">piano compensi del Master</a>. La fascia di ogni linea (energy, fibra, SIM) dipende da quanto la rete ha raggiunto del <a class="ef-link" href="{{ route('manager.targets', ['mese' => $month->format('Y-m')]) }}">target del Master</a> ed è applicata a tutti i pezzi della linea.</p>
+        <div class="cr-head">
+            <h1>Guadagni del Master · {{ $month->translatedFormat('F Y') }}</h1>
+            <x-page-help>Quanto Optima riconosce a Effepi per i contratti di tutta la rete stipulati nel mese, calcolato dal <a class="ef-link" href="{{ route('manager.master-plan') }}">piano compensi del Master</a>. La fascia di ogni linea (energy, fibra, SIM) dipende da quanto la rete ha raggiunto del <a class="ef-link" href="{{ route('manager.targets', ['mese' => $month->format('Y-m')]) }}">target del Master</a> ed è applicata a tutti i pezzi della linea.</x-page-help>
+        </div>
     </div>
     <div class="ef-actions">
         <a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('manager.master-earnings', ['mese' => $prev]) }}">← Mese prima</a>

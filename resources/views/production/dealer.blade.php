@@ -16,7 +16,7 @@
 
 @include('partials.date-filter', ['range' => $range, 'action' => route('production.dealer', $dealer)])
 
-<p class="ef-block"><span class="ef-muted">Inviti a fatturare:</span>
+<p class="cr-invites"><span class="ef-muted">Inviti a fatturare:</span>
     @foreach (array_slice(array_reverse($range->months()), 0, 12) as $m)
         <span class="ef-invite-chip"><a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('invites.dealer', [$dealer, $m->format('Y-m')]) }}" title="Apri: stampa o salva in PDF">{{ $m->translatedFormat('M Y') }}</a>
             <a class="ef-link" href="{{ route('invites.dealer', [$dealer, $m->format('Y-m'), 'formato' => 'xlsx']) }}">Excel</a> ·
@@ -26,7 +26,7 @@
 </p>
 @if (auth()->user()->role === 'dealer')
     {{-- Il calcolo è provvisorio; qui gli inviti ufficiali che il back office ha inviato. --}}
-    <p class="ef-block"><span class="ef-muted">Inviti ufficiali ricevuti:</span>
+    <p class="cr-invites"><span class="ef-muted">Inviti ufficiali ricevuti:</span>
         @forelse ($sentInvites as $s)
             <a class="ef-btn ef-btn--small" href="{{ route('billing-invites.show', $s) }}">{{ $s->month->translatedFormat('M Y') }}</a>
         @empty

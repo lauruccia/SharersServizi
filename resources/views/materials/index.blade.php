@@ -7,21 +7,21 @@
     $keepKind = array_filter(['tipo' => $kind, 'q' => $q]);
     $opTabs = collect($operators)->filter(fn ($l, $k) => $operatorCounts->get($k) || $operator === $k);
 @endphp
-<h1>Materiali</h1>
-<p>Moduli, grafiche, listini, guide e video da scaricare. Scegli l'operatore e il tipo, oppure cerca per nome: dal telefono <strong>Scarica</strong> salva il file, <strong>Condividi</strong> lo manda su WhatsApp o per email.</p>
-
-<form class="ef-filter ef-card ef-mat-filter" method="get" action="{{ route('materials.index') }}" role="search">
+<div class="cr-head">
+    <h1>Materiali</h1>
+    <x-page-help>Moduli, grafiche, listini, guide e video da scaricare. Scegli l'operatore e il tipo, oppure cerca per nome: dal telefono <strong>Scarica</strong> salva il file, <strong>Condividi</strong> lo manda su WhatsApp o per email.</x-page-help>
+<form class="ef-filter ef-filter--bare ef-mat-filter" method="get" action="{{ route('materials.index') }}" role="search">
     @if ($kind)<input type="hidden" name="tipo" value="{{ $kind }}">@endif
     @if ($operator)<input type="hidden" name="operatore" value="{{ $operator }}">@endif
     <div class="ef-filter__field ef-mat-filter__q">
-        <label for="q">Cerca</label>
-        <input class="ef-input" id="q" type="search" name="q" value="{{ $q }}" maxlength="100" placeholder="Per esempio: locandina, recesso, listino">
+        <input class="ef-input" id="q" type="search" aria-label="Cerca nei materiali" name="q" value="{{ $q }}" maxlength="100" placeholder="Per esempio: locandina, recesso, listino">
     </div>
     <div class="ef-actions">
         <button class="ef-btn ef-btn--small" type="submit">Cerca</button>
         @if ($filtered)<a class="ef-link" href="{{ route('materials.index') }}">Azzera</a>@endif
     </div>
 </form>
+</div>
 
 {{-- Operatori: una scheda per ognuno che ha materiali, più i materiali generali di Effepi. --}}
 @if ($opTabs->count() + ($operatorCounts->get('generali') ? 1 : 0) > 1)

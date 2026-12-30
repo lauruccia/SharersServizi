@@ -262,3 +262,6 @@ Dove mettere le mani:
 Fonti: `Effepi_Master_bozza_sito.pdf` (23 schermate), `Effepi_Master_progetto_sito.pptx`,
 mockup HTML "Area dealer" (nel Project "SharersServizi" su Claude). La bozza è dimostrativa:
 dati, foto e prezzi sono in parte segnaposto.
+
+- **testate compatte** (30/12): nelle aree riservate titolo, schede e pulsanti stanno su una riga (`.cr-head`), le spiegazioni lunghe
+  nella finestra «Come funziona» (`<x-page-help>`), avvisi e schede in `.cr-netbar`. Le pagine nuove usano gli stessi blocchi. Nessuna modifica al database.

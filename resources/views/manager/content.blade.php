@@ -8,18 +8,20 @@
     $hiddenOps = (array) config('effepi.hidden_services', []);
     $keep = array_filter(['q' => $q, 'operatore' => $operator, 'stato' => $state, 'ordina' => $sort !== 'ordine' ? $sort : null]);
 @endphp
-<h1>Materiali e FAQ</h1>
-<p>Quello che pubblichi qui compare subito nella pagina <a class="ef-link" href="{{ route('materials.index') }}" target="_blank" rel="noopener">Materiali</a> di dealer, agenti e capoarea, e gli ultimi nelle loro home.</p>
+<div class="cr-head">
+    <h1>Materiali e FAQ</h1>
+    <x-page-help>Quello che pubblichi qui compare subito nella pagina <a class="ef-link" href="{{ route('materials.index') }}" target="_blank" rel="noopener">Materiali</a> di dealer, agenti e capoarea, e gli ultimi nelle loro home.</x-page-help>
 <nav class="ef-tabs" aria-label="Sezioni">
     <a class="ef-tab" href="{{ route('manager.content') }}" @if ($section === 'materiali') aria-current="page" @endif>Materiali ({{ $stats['total'] }})</a>
     <a class="ef-tab" href="{{ route('manager.content', ['sezione' => 'faq']) }}" @if ($section === 'faq') aria-current="page" @endif>Domande frequenti ({{ $faqs->count() }})</a>
 </nav>
+@if ($section === 'materiali')<div class="ef-actions cr-head__actions"><button class="ef-btn ef-btn--small" type="button" data-edit="mat-new" data-title="Nuovo materiale">+ Nuovo materiale</button></div>@endif
+</div>
 
 @if ($section === 'materiali')
 <div class="ef-mat-admin" id="materiali">
     <div class="cr-listbar ef-mat-head">
         <p class="ef-muted" style="margin:0">{{ $stats['total'] }} materiali · {{ $stats['hidden'] }} nascosti · {{ $stats['downloads'] }} download in tutto</p>
-        <button class="ef-btn" type="button" data-edit="mat-new" data-title="Nuovo materiale">+ Nuovo materiale</button>
     </div>
 
     {{-- Schede per tipo, con quanti materiali ci sono (con gli altri filtri applicati). --}}

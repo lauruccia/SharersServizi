@@ -4,13 +4,16 @@
 
 @php($eur = fn (int $c) => \App\Services\ProductionReport::eur($c))
 @section('content')
-<h1>Produzione e compensi</h1>
-<p class="ef-muted">Attivazioni SIM, luce, gas e fibra con le relative portabilità (MNP). Contano i contratti in "OK Attivazione"; quelli in lavorazione sono indicati a parte. Vedi solo i dealer che stanno sotto di te.</p>
+<div class="cr-head">
+    <h1>Produzione e compensi</h1>
+    <x-page-help>Attivazioni SIM, luce, gas e fibra con le relative portabilità (MNP). Contano i contratti in "OK Attivazione"; quelli in lavorazione sono indicati a parte. Vedi solo i dealer che stanno sotto di te.</x-page-help>
+</div>
 
 @include('partials.date-filter', ['range' => $range, 'action' => route('production.index'), 'extra' => ['group' => $by]])
 
 @if (auth()->user()->role !== 'dealer')
-<p class="ef-block"><span class="ef-muted">Inviti a fatturare dei dealer, tutti in un file:</span>
+<details class="ef-details cr-fold"><summary>Inviti a fatturare dei dealer, tutti in un file</summary>
+<p>
     @foreach (array_slice(array_reverse($range->months()), 0, 6) as $m)
         <span class="ef-invite-chip"><strong>{{ $m->translatedFormat('M Y') }}</strong>
             <a class="ef-link" href="{{ route('invites.dealers-month', [$m->format('Y-m'), 'formato' => 'xlsx']) }}">Excel</a> ·
@@ -19,15 +22,16 @@
     @endforeach
     <span class="ef-muted">Il singolo invito (anche in PDF) è nella pagina di ogni dealer.</span>
 </p>
+</details>
 @endif
 
-<nav class="ef-tabs" aria-label="Raggruppa per" style="margin-top:20px">
+<nav class="ef-tabs" aria-label="Raggruppa per">
     @foreach ($groups as $key => $label)
         <a class="ef-tab" href="{{ route('production.index', $range->query() + ['group' => $key]) }}" @if ($by === $key) aria-current="page" @endif>{{ $label }}</a>
     @endforeach
 </nav>
 
-<div class="ef-cols4 ef-block" style="margin-top:20px">
+<div class="ef-cols4 ef-block">
     <div class="ef-card"><div class="ef-label">Attivazioni</div><p class="ef-kpi">{{ $totals['derived']['activations'] }}</p><div class="ef-muted">di cui {{ $totals['derived']['mnp'] }} in portabilità</div></div>
     <div class="ef-card"><div class="ef-label">SIM</div><p class="ef-kpi">{{ $totals['metrics']['sim'] }}</p><div class="ef-muted">di cui {{ $totals['metrics']['sim_mnp'] }} MNP</div></div>
     <div class="ef-card"><div class="ef-label">Luce e gas · fibra</div><p class="ef-kpi">{{ $totals['derived']['luce_gas'] }} · {{ $totals['metrics']['fibra'] }}</p><div class="ef-muted">fibra con MNP: {{ $totals['metrics']['fibra_mnp'] }}</div></div>

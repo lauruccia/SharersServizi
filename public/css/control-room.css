@@ -190,7 +190,7 @@ body.cr-theme{background:var(--cr-bg);color:var(--ink);color-scheme:dark}
 .cr-theme .ef-area h2{font-size:clamp(1.1rem,1.8vw,1.35rem);letter-spacing:-.02em}
 .cr-theme .ef-area .ef-card h3{font-size:1.02rem}
 .cr-theme .ef-area h2.ef-h2-small,.cr-theme .ef-dash__title{font-size:1.02rem;font-weight:600;letter-spacing:-.01em;color:var(--ink);font-style:normal;text-transform:none}
-.cr-theme .ef-block{margin-top:22px}
+.cr-theme .ef-block{margin-top:16px}
 .cr-theme .ef-cols2,.cr-theme .ef-cols3,.cr-theme .ef-cols4{gap:12px}
 .cr-theme .ef-area .ef-card{padding:18px}
 .cr-theme .ef-area .ef-kpi{font-size:1.75rem}
@@ -638,3 +638,107 @@ a.cr-notice:hover,a.cr-notice:focus-visible{border-color:var(--cr-accent)}
 .cr-theme .ef-aud__reach.is-warn{border-color:#d8a32a;background:rgba(216,163,42,.12)}
 .cr-theme .ef-aud input{accent-color:#43d9f5}
 .ef-promostrip+.cr-kpis{margin-top:16px}
+
+
+/* Testate compatte in tutte le aree riservate (30/12/2026, richiesta di Laura): titolo, spiegazione, schede e
+   pulsanti su una riga, avvisi e filtri bassi, così i dati si vedono senza scorrere. */
+.cr-top.ef-header{min-height:54px;padding:6px 28px}
+.cr-theme .ef-area{padding-top:18px}
+.cr-theme .ef-area h1{margin:0 0 6px;font-size:1.6rem;line-height:1.2}
+.cr-theme .ef-area h1+p{margin-bottom:12px;font-size:.9rem;line-height:1.5}
+.cr-theme .ef-area .ef-tabs{margin:12px 0}
+.cr-theme .ef-area .ef-tabs:first-child{margin-top:0}
+.cr-theme .ef-area .ef-card{padding:16px}
+.cr-theme .ef-area .ef-wrap>p:first-child:has(>.ef-link:only-child){margin:0 0 4px;font-size:.84rem;line-height:1.5}
+.cr-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-bottom:12px}
+.cr-theme .ef-area .cr-head h1,.cr-theme .ef-area .cr-nethead h1,.cr-theme .ef-area .cr-head .ef-tabs{margin:0}
+.cr-head__actions{margin-left:auto}
+.cr-help{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:2px 11px 2px 5px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--ink2);font:inherit;font-size:.78rem;cursor:pointer}
+.cr-help::before{content:"?";display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--cr-active);color:var(--cr-accent);font-weight:700}
+.cr-help:hover,.cr-help:focus-visible{border-color:var(--cr-accent);color:var(--ink)}
+.cr-helpbox{max-width:600px}
+.cr-helpbox p{margin:0;line-height:1.65}
+.cr-helpbox form{margin:0}
+.ef-dash__head{align-items:center}
+.cr-theme .ef-dash__head{margin-bottom:12px}
+.ef-dash__head .cr-head{margin:0}
+.cr-theme .ef-area .cr-netbar .ef-tabs{margin:0}
+.cr-netbar .ef-listsearch{flex:1 1 320px;justify-content:flex-end;margin:0}
+/* Avvisi «da fare» su una riga accanto alle schede */
+.cr-todos{display:flex;flex-wrap:wrap;gap:8px}
+.cr-todos:empty{display:none}
+.cr-notice.cr-todo{display:flex;align-items:center;gap:10px;margin:0;padding:8px 13px;font-size:.84rem;line-height:1.4}
+.cr-todo b{margin:0}
+.cr-todo .cr-todo__text{display:none}
+.cr-todo span.cr-go{margin:0 0 0 auto;white-space:nowrap}
+/* Filtri bassi */
+.cr-theme .ef-filters{gap:8px 12px;padding:10px 14px 12px;margin-bottom:12px}
+.cr-theme .ef-filters .ef-field label{margin-bottom:2px;font-size:.75rem;color:var(--muted)}
+.cr-theme .ef-filters .ef-input,.cr-theme .ef-filter .ef-input{height:40px;min-height:0;padding:6px 12px;font-size:.9rem}
+.ef-filters__go{padding:0;min-height:40px}
+.cr-theme .ef-area .ef-filter.ef-card{padding:10px 14px 12px}
+.ef-listsearch{margin:0 0 12px}
+.cr-theme .ef-filter .ef-btn--small,.cr-theme .ef-filters .ef-btn--small{min-height:40px;margin:0}
+.cr-theme .ef-filter .ef-actions{min-height:40px;align-items:center}
+.cr-more__check,.cr-more__btn{display:none}
+.cr-fold{margin-top:12px}
+.cr-fold p{margin:0}
+.cr-fold summary{font-size:.86rem}
+.cr-invites{margin:12px 0 0;font-size:.88rem}
+.ef-cols4+.ef-quickfilter{margin-top:12px}
+.ef-mat-filter.ef-filter--bare{flex:1 1 320px;max-width:560px;margin:0 0 0 auto}
+/* Benvenuto, catalogo ordini, analisi */
+.cr-welcome{align-items:center;padding:14px 20px;margin-bottom:12px}
+.cr-theme .ef-area .cr-welcome h1{margin:2px 0;font-size:1.45rem}
+.cr-welcome__actions .ef-btn{padding:9px 18px}
+.ef-shop__head{margin-bottom:0}
+.cr-theme .ef-area .ef-shop__dealer{padding:8px 14px;margin-bottom:8px}
+.ef-shop__dealer .ef-label{margin:0}
+.ef-shop__dealer .ef-input{height:40px;min-height:0;padding:6px 12px}
+.ef-shop__dealer .ef-muted{flex:0 1 auto}
+.ef-shop__cats{padding:4px 0 8px;margin:0}
+.ef-shop__sec{margin-top:8px}
+.ef-co-steps{margin:4px 0 12px}
+@media (min-width:861px){.cr-theme .ef-hero-kpi{padding:16px 22px}}
+@media (max-width:1100px){.cr-top.ef-header{min-height:54px;padding:6px 16px}}
+@media (max-width:760px){
+  .cr-theme .ef-area{padding-top:14px}
+  .cr-theme .ef-area h1{font-size:1.4rem}
+  .cr-theme .ef-area .cr-head .ef-tabs,.cr-theme .ef-area .cr-netbar .ef-tabs{width:100%}
+  .cr-theme .ef-area .ef-tabs{margin:10px 0}
+  /* Su telefono i pulsanti della testata stanno affiancati, non uno sotto l'altro */
+  .ef-dash__head>.ef-actions,.ef-dash__head>form{width:100%;margin:0}
+  .cr-head__actions{flex:1 1 auto;margin:0}
+  /* La spiegazione diventa un «?» accanto al titolo */
+  .cr-theme .ef-area .cr-head h1{max-width:calc(100% - 48px)}
+  .cr-head{gap:8px}
+  .cr-help{gap:0;min-height:36px;padding:0 6px;border-color:transparent;font-size:0}
+  .cr-help::before{width:26px;height:26px;font-size:.9rem}
+  .cr-head__actions,.ef-dash__head>.ef-actions{flex-direction:row;flex-wrap:wrap;gap:8px}
+  .cr-theme .ef-area .cr-head__actions .ef-btn,.cr-theme .ef-area .ef-dash__head>.ef-actions .ef-btn{flex:1 1 auto;width:auto;margin:0;padding:9px 10px}
+  .cr-welcome{align-items:stretch;gap:10px;padding:13px 15px}
+  .cr-theme .ef-area .cr-welcome h1{font-size:1.25rem}
+  .cr-welcome__actions .ef-btn{width:auto;padding:9px 10px;font-size:.86rem}
+  .cr-todos{width:100%}
+  .cr-notice.cr-todo{flex:1 1 100%}
+  .cr-theme .ef-filters .ef-input,.cr-theme .ef-filter .ef-input{height:44px;padding:6px 10px;font-size:16px}
+  .cr-theme .ef-area input[type=month].ef-input{font-size:15px}
+  /* Ricerca e pulsante sulla stessa riga */
+  .ef-listsearch,.cr-netbar .ef-listsearch{flex-basis:100%;gap:8px}
+  .ef-listsearch .ef-listsearch__q,.ef-mat-filter .ef-mat-filter__q{flex:1 1 160px;width:auto}
+  .ef-listsearch .ef-actions,.ef-mat-filter .ef-actions{flex-direction:row;width:auto}
+  .cr-theme .ef-filter .ef-actions .ef-btn{flex:0 0 auto;width:auto;min-height:44px}
+  .ef-mat-filter.ef-filter--bare{flex-basis:100%;max-width:none;gap:8px}
+  .ef-filters--pairs .ef-field{flex:1 1 calc(50% - 6px);min-width:0}
+}
+@media (max-width:640px){
+  .cr-more .ef-field{flex:1 1 calc(50% - 6px);min-width:0}
+  .cr-more .ef-field:first-of-type{flex:1 1 110px}
+  .cr-more__check{display:block;position:absolute;opacity:0;pointer-events:none}
+  .cr-more__btn{display:inline-flex;align-items:center;align-self:flex-end;cursor:pointer}
+  .cr-theme .cr-more .cr-more__btn{min-height:44px}
+  .cr-more__check:focus-visible+.cr-more__btn{outline:2px solid var(--cr-accent);outline-offset:3px}
+  .cr-more__check:not(:checked)~.ef-field{display:none}
+  .cr-theme .cr-more .ef-btn{min-height:44px}
+  .cr-more .ef-filters__go{align-self:flex-end}
+}

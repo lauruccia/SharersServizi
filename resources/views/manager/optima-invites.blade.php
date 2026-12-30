@@ -4,8 +4,10 @@
 
 @php($eur = fn (int $c) => \App\Services\ProductionReport::eur($c))
 @section('content')
-<h1>Inviti Optima ai dealer</h1>
-<p class="ef-muted">Carica gli inviti a fatturare che Optima manda ai dealer: il PDF di Optima (uno o più insieme), oppure un Excel o CSV con le colonne Dealer, Id Ctr, Data Stipula, Id Cliente, Ragione Sociale, Bus-Con, Tipo Contratto, TotaleACtr, Note. Il portale li confronta con i compensi che calcola dal ReportDealer e dal piano compensi. Ricaricare l'invito dello stesso dealer e mese lo sostituisce.</p>
+<div class="cr-head">
+    <h1>Inviti Optima ai dealer</h1>
+    <x-page-help>Carica gli inviti a fatturare che Optima manda ai dealer: il PDF di Optima (uno o più insieme), oppure un Excel o CSV con le colonne Dealer, Id Ctr, Data Stipula, Id Cliente, Ragione Sociale, Bus-Con, Tipo Contratto, TotaleACtr, Note. Il portale li confronta con i compensi che calcola dal ReportDealer e dal piano compensi. Ricaricare l'invito dello stesso dealer e mese lo sostituisce.</x-page-help>
+</div>
 
 <form class="ef-card ef-block" method="post" action="{{ route('manager.optima-invites.store') }}" enctype="multipart/form-data">@csrf
     <div class="ef-cols3">

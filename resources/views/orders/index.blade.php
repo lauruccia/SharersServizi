@@ -7,12 +7,13 @@
 
 @section('content')
 <div class="ef-shop">
-    <div class="ef-co-sumhead">
+    <div class="cr-head">
         <h1>Ordini</h1>
-        @if ($canOrder)<a class="ef-btn" href="{{ route('orders.shop') }}">Nuovo ordine</a>@endif
+        @if ($canOrder)<div class="ef-actions cr-head__actions"><a class="ef-btn ef-btn--small" href="{{ route('orders.shop') }}">Nuovo ordine</a></div>@endif
     </div>
     <p class="ef-muted">{{ ['agent' => 'Gli ordini dei dealer del tuo portafoglio.', 'capoarea' => 'Gli ordini dei dealer dei tuoi agenti.'][auth()->user()->role] ?? 'Gli ordini del tuo negozio.' }}</p>
 
+    <div class="cr-netbar">
     <nav class="ef-tabs" aria-label="Filtra gli ordini">
         <a class="ef-tab" href="{{ route('orders.index', array_filter(['q' => $q])) }}" @if (! $filter) aria-current="page" @endif>Tutti</a>
         <a class="ef-tab" href="{{ route('orders.index', array_filter(['vista' => 'da-pagare', 'q' => $q])) }}" @if ($filter === 'da-pagare') aria-current="page" @endif>Da pagare</a>
@@ -23,6 +24,7 @@
         @include('partials.list-search', ['action' => route('orders.index'), 'q' => $q, 'keep' => ['vista' => $filter],
             'placeholder' => auth()->user()->role === 'dealer' ? 'Numero d\'ordine' : 'Numero d\'ordine o negozio', 'total' => $pages->total()])
     @endif
+    </div>
     @if ($groups->isEmpty())
         <div class="ef-empty">{{ $filter || $q !== '' ? 'Nessun ordine con questi filtri.' : 'Ancora nessun ordine.' }}@if ($canOrder && ! $filter) <a class="ef-link" href="{{ route('orders.shop') }}">Fai il primo ordine →</a>@endif</div>
     @else

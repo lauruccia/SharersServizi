@@ -11,8 +11,10 @@
 @include('manager.partials.plans-tabs')
 <div class="ef-dash__head">
     <div>
-        <h1>Target di {{ $month->translatedFormat('F Y') }}</h1>
-        <p class="ef-muted">Il target totale del Master serve per "fatturato perso" e per l'avanzamento in Panoramica. Il target di ogni agente e di ogni capoarea decide la fascia delle sue provvigioni, il bonus del mese e il premio trimestrale. Lascia vuoto ciò che non è assegnato.</p>
+        <div class="cr-head">
+            <h1>Target di {{ $month->translatedFormat('F Y') }}</h1>
+            <x-page-help>Il target totale del Master serve per "fatturato perso" e per l'avanzamento in Panoramica. Il target di ogni agente e di ogni capoarea decide la fascia delle sue provvigioni, il bonus del mese e il premio trimestrale. Lascia vuoto ciò che non è assegnato.</x-page-help>
+        </div>
     </div>
     <div class="ef-actions">
         <a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('manager.targets', ['mese' => $prev]) }}">← Mese prima</a>

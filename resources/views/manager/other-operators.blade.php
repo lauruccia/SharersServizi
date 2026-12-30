@@ -9,8 +9,10 @@
 @include('manager.partials.plans-tabs')
 <div class="ef-dash__head">
     <div>
-        <h1>Listino SIM altri operatori</h1>
-        <p class="ef-muted">Aggiungi tutti gli operatori che vuoi, ognuno con i suoi pacchetti e i suoi scaglioni. Lo scaglione si sceglie sui pezzi di quell'operatore nell'ordine e il suo prezzo vale per tutte le SIM del pacchetto. Costo Effepi e margine agente li vede solo il back office; il margine entra nei compensi dell'agente del dealer. Le modifiche valgono per gli ordini nuovi: quelli già fatti restano con i valori del momento.</p>
+        <div class="cr-head">
+            <h1>Listino SIM altri operatori</h1>
+            <x-page-help>Aggiungi tutti gli operatori che vuoi, ognuno con i suoi pacchetti e i suoi scaglioni. Lo scaglione si sceglie sui pezzi di quell'operatore nell'ordine e il suo prezzo vale per tutte le SIM del pacchetto. Costo Effepi e margine agente li vede solo il back office; il margine entra nei compensi dell'agente del dealer. Le modifiche valgono per gli ordini nuovi: quelli già fatti restano con i valori del momento.</x-page-help>
+        </div>
     </div>
     <div class="ef-actions"><a class="ef-btn" href="{{ route('manager.other-operators', ['modifica' => 'nuovo']) }}">Nuovo operatore</a></div>
 </div>

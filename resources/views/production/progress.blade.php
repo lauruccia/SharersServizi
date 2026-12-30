@@ -13,8 +13,10 @@
 @section('content')
 <div class="ef-dash__head">
     <div>
-        <h1>Avanzamento scaglioni · {{ $month->translatedFormat('F Y') }}</h1>
-        <p class="ef-muted">A che scaglione sei, quanto manca al successivo e quanto rende in più raggiungerlo. @if ($role !== 'dealer') Vedi te stesso e chi sta sotto di te. @endif</p>
+        <div class="cr-head">
+            <h1>Avanzamento scaglioni · {{ $month->translatedFormat('F Y') }}</h1>
+            <x-page-help>A che scaglione sei, quanto manca al successivo e quanto rende in più raggiungerlo. @if ($role !== 'dealer') Vedi te stesso e chi sta sotto di te. @endif</x-page-help>
+        </div>
     </div>
     <div class="ef-actions">
         <a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('progress.index', ['mese' => $prev, 'vicini' => $onlyClose ?: null]) }}">← Mese prima</a>

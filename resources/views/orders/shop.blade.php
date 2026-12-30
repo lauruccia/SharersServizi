@@ -17,8 +17,10 @@
 @section('content')
 <div class="ef-shop">
     <header class="ef-shop__head">
-        <h1>Cosa vuoi ordinare?</h1>
-        <p class="ef-muted">Scegli i prodotti: il totale si aggiorna mentre scegli. Puoi mettere insieme Optima, altri operatori e promo: arriva tutto in un ordine solo.</p>
+        <div class="cr-head">
+            <h1>Cosa vuoi ordinare?</h1>
+            <x-page-help>Scegli i prodotti: il totale si aggiorna mentre scegli. Puoi mettere insieme Optima, altri operatori e promo: arriva tutto in un ordine solo.</x-page-help>
+        </div>
     </header>
 
     @if ($isAgent)

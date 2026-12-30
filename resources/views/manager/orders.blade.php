@@ -3,33 +3,39 @@
 @section('nav')@include('partials.manager-nav')@endsection
 
 @section('content')
-<div class="ef-co-sumhead">
+<div class="cr-head">
     <h1>Ordini</h1>
-    <span>
-        <a class="ef-btn" href="{{ route('orders.shop') }}">Nuovo ordine per un dealer</a>
-        <a class="ef-btn ef-btn--ghost" href="{{ route('manager.orders.export') }}">Esporta per la fatturazione</a>
-    </span>
+    <x-page-help>Tutti gli ordini inviati da dealer, agenti e back office. Un carrello con più tipi di prodotto arriva in più parti con lo stesso riferimento: "Segna pagato" vale per tutte.</x-page-help>
+    <div class="ef-actions cr-head__actions">
+        <a class="ef-btn ef-btn--small ef-btn--ghost" href="{{ route('manager.orders.export') }}">Esporta per la fatturazione</a>
+        <a class="ef-btn ef-btn--small" href="{{ route('orders.shop') }}">Nuovo ordine per un dealer</a>
+    </div>
 </div>
-<p>Tutti gli ordini inviati da dealer, agenti e back office. Un carrello con più tipi di prodotto arriva in più parti con lo stesso riferimento: "Segna pagato" vale per tutte.</p>
-@if ($toShip)
-    <a class="cr-notice cr-notice--ok" href="{{ route('manager.orders', ['pagamento' => 'pagato', 'stato' => 'ricevuto']) }}"><b>Da preparare e spedire: {{ $toShip }}</b>{{ $toShip === 1 ? 'Un ordine pagato aspetta' : $toShip.' ordini pagati aspettano' }} la spedizione.<span class="cr-go" style="float:right;margin:0">Vedi →</span></a>
-@endif
-@if ($toCollect)
-    <a class="cr-notice cr-notice--warn" href="{{ route('manager.orders', ['pagamento' => 'in_attesa']) }}"><b>Da incassare: {{ $toCollect }}</b>{{ $toCollect === 1 ? 'Un ordine aspetta' : $toCollect.' ordini aspettano' }} il pagamento.<span class="cr-go" style="float:right;margin:0">Vedi →</span></a>
-@endif
-@if ($proofsToCheck)
-    <a class="cr-notice cr-notice--warn" href="{{ route('manager.orders', ['pagamento' => 'contabile']) }}"><b>Bonifici da controllare: {{ $proofsToCheck }}</b>{{ $proofsToCheck === 1 ? 'Per un ordine da incassare è stata caricata' : 'Per '.$proofsToCheck.' ordini da incassare è stata caricata' }} la contabile.<span class="cr-go" style="float:right;margin:0">Vedi →</span></a>
-@endif
+<div class="cr-netbar">
 <nav class="ef-tabs" aria-label="Tipo di ordine">
     <a class="ef-tab" href="{{ route('manager.orders', array_filter($filters)) }}" @if (! $type) aria-current="page" @endif>Tutti</a>
     @foreach (['optima' => 'Optima', 'altri_operatori' => 'SIM altri operatori', 'promo' => 'Promo Dedicate', 'generico' => 'Generici'] as $key => $label)
         <a class="ef-tab" href="{{ route('manager.orders', array_filter($filters + ['tipo' => $key])) }}" @if ($type === $key) aria-current="page" @endif>{{ $label }}</a>
     @endforeach
 </nav>
+<div class="cr-todos">
+@if ($toShip)
+    <a class="cr-notice cr-todo cr-notice--ok" href="{{ route('manager.orders', ['pagamento' => 'pagato', 'stato' => 'ricevuto']) }}"><b>Da preparare e spedire: {{ $toShip }}</b><span class="cr-todo__text">{{ $toShip === 1 ? 'Un ordine pagato aspetta' : $toShip.' ordini pagati aspettano' }} la spedizione.</span><span class="cr-go">Vedi →</span></a>
+@endif
+@if ($toCollect)
+    <a class="cr-notice cr-todo cr-notice--warn" href="{{ route('manager.orders', ['pagamento' => 'in_attesa']) }}"><b>Da incassare: {{ $toCollect }}</b><span class="cr-todo__text">{{ $toCollect === 1 ? 'Un ordine aspetta' : $toCollect.' ordini aspettano' }} il pagamento.</span><span class="cr-go">Vedi →</span></a>
+@endif
+@if ($proofsToCheck)
+    <a class="cr-notice cr-todo cr-notice--warn" href="{{ route('manager.orders', ['pagamento' => 'contabile']) }}"><b>Bonifici da controllare: {{ $proofsToCheck }}</b><span class="cr-todo__text">{{ $proofsToCheck === 1 ? 'Per un ordine da incassare è stata caricata' : 'Per '.$proofsToCheck.' ordini da incassare è stata caricata' }} la contabile.</span><span class="cr-go">Vedi →</span></a>
+@endif
+</div>
+</div>
 
-<form class="ef-card ef-filters" method="get" action="{{ route('manager.orders') }}">
+<form class="ef-card ef-filters cr-more" method="get" action="{{ route('manager.orders') }}">
     @if ($type)<input type="hidden" name="tipo" value="{{ $type }}">@endif
     <div class="ef-field"><label for="f-q">Cerca</label><input class="ef-input" id="f-q" type="search" name="q" value="{{ $filters['q'] }}" placeholder="Numero o dealer"></div>
+    <input class="cr-more__check" type="checkbox" id="f-more" @checked(array_filter(\Illuminate\Support\Arr::except($filters, 'q')))>
+    <label class="ef-btn ef-btn--small ef-btn--ghost cr-more__btn" for="f-more">Altri filtri</label>
     <div class="ef-field"><label for="f-p">Pagamento</label>
         <select class="ef-input" id="f-p" name="pagamento"><option value="">Tutti</option>
             <option value="in_attesa" @selected($filters['pagamento'] === 'in_attesa')>Da incassare</option>

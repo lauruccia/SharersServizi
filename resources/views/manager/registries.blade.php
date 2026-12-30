@@ -3,8 +3,10 @@
 @section('nav')@include('partials.manager-nav')@endsection
 
 @section('content')
-<h1>Anagrafiche dealer</h1>
-<p>Le anagrafiche inviate dagli agenti. Verifica dati e documenti, poi attiva il dealer: da quel momento può ordinare.</p>
+<div class="cr-head">
+    <h1>Anagrafiche dealer</h1>
+    <x-page-help>Le anagrafiche inviate dagli agenti. Verifica dati e documenti, poi attiva il dealer: da quel momento può ordinare.</x-page-help>
+</div>
 
 @include('manager.partials.dealer-export')
 

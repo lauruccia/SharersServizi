@@ -8,8 +8,10 @@
     $year = now()->year;
 @endphp
 @section('content')
-<h1>Fatture Optima (fatturato del Master)</h1>
-<p>Carica l'invito a fatturare che Optima manda a Effepi ogni mese (lo stesso formato di "Effepi Telefonia.xlsx": DEALER, IdCtr, TipoCtr, # SIM, Totale a Ctr, Note). Ogni riga finisce da sola nel mese della sua DataStipula, anche se l'invito contiene contratti di mesi diversi; le righe già caricate con un invito precedente vengono saltate, quindi puoi ricaricare un file senza raddoppiare gli importi. La somma dal 1° gennaio è il fatturato del Master che vedi in Panoramica. Gli storni (righe negative) restano in negativo, nel mese di stipula del contratto stornato. Nei compensi della rete, invece, uno storno si toglie nel mese dell'invito: lo vedi in <a class="ef-link" href="{{ route('manager.reversals') }}">Storni</a>.</p>
+<div class="cr-head">
+    <h1>Fatture Optima (fatturato del Master)</h1>
+    <x-page-help>Carica l'invito a fatturare che Optima manda a Effepi ogni mese (lo stesso formato di "Effepi Telefonia.xlsx": DEALER, IdCtr, TipoCtr, # SIM, Totale a Ctr, Note). Ogni riga finisce da sola nel mese della sua DataStipula, anche se l'invito contiene contratti di mesi diversi; le righe già caricate con un invito precedente vengono saltate, quindi puoi ricaricare un file senza raddoppiare gli importi. La somma dal 1° gennaio è il fatturato del Master che vedi in Panoramica. Gli storni (righe negative) restano in negativo, nel mese di stipula del contratto stornato. Nei compensi della rete, invece, uno storno si toglie nel mese dell'invito: lo vedi in <a class="ef-link" href="{{ route('manager.reversals') }}">Storni</a>.</x-page-help>
+</div>
 
 <div class="ef-cols3 ef-block">
     <div class="ef-card">

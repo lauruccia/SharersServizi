@@ -3,8 +3,10 @@
 @section('nav')@include('partials.manager-nav')@endsection
 
 @section('content')
-<h1>Import produzione (ReportDealer)</h1>
-<p>Carica il file ReportDealer di Optima (.xls, .xlsx o .csv). Ogni riga è un contratto: ricaricare lo stesso file, o uno più recente, aggiorna le righe già presenti (chiave "Id Contratto") senza duplicarle e conserva i flag "forza conteggio".</p>
+<div class="cr-head">
+    <h1>Import produzione (ReportDealer)</h1>
+    <x-page-help>Carica il file ReportDealer di Optima (.xls, .xlsx o .csv). Ogni riga è un contratto: ricaricare lo stesso file, o uno più recente, aggiorna le righe già presenti (chiave "Id Contratto") senza duplicarle e conserva i flag "forza conteggio".</x-page-help>
+</div>
 
 <form class="ef-card" method="post" action="{{ route('manager.production.import.store') }}" enctype="multipart/form-data">@csrf
     <div class="ef-field">

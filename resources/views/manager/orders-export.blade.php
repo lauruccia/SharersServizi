@@ -14,8 +14,10 @@
 @endphp
 @section('content')
 <p><a class="ef-link" href="{{ route('manager.orders') }}">← Ordini</a></p>
-<h1>Ordini da fatturare</h1>
-<p class="ef-muted">Scegli il periodo, controlla l'elenco e scarica il file per il programma di fatturazione. L'Excel ha due fogli: <strong>Ordini</strong> (una riga per ordine, per caricarli a mano) e <strong>Righe</strong> (una riga per articolo con i dati del cliente, per l'import). Il CSV contiene le righe per articolo. Gli ordini scaricati risultano <strong>esportati</strong> e la volta dopo non ricompaiono, così nessuno viene fatturato due volte.</p>
+<div class="cr-head">
+    <h1>Ordini da fatturare</h1>
+    <x-page-help>Scegli il periodo, controlla l'elenco e scarica il file per il programma di fatturazione. L'Excel ha due fogli: <strong>Ordini</strong> (una riga per ordine, per caricarli a mano) e <strong>Righe</strong> (una riga per articolo con i dati del cliente, per l'import). Il CSV contiene le righe per articolo. Gli ordini scaricati risultano <strong>esportati</strong> e la volta dopo non ricompaiono, così nessuno viene fatturato due volte.</x-page-help>
+</div>
 
 <form class="ef-card ef-block" method="get" action="{{ route('manager.orders.export') }}">
     <div class="ef-cols4">
