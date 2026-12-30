@@ -6,7 +6,7 @@ Tutte e quattro devono funzionare al lancio. Chiavi e credenziali solo nel file 
 
 **Stato (21/12/2026): scritto e coperto da test, spento finché nel `.env` manca `STRIPE_SECRET`.** Senza libreria (API REST
 con `Http`, `App\Services\StripeCheckout`). Per accenderlo: `STRIPE_SECRET=sk_live_...` e `STRIPE_WEBHOOK_SECRET=whsec_...`
-nel `.env`; su Stripe un webhook verso `https://effepimaster.it/stripe/webhook` con gli eventi `checkout.session.completed` e
+nel `.env`; su Stripe un webhook in formato Snapshot (non Thin) verso `https://fpmaster.it/stripe/webhook` con gli eventi `checkout.session.completed` e
 `checkout.session.async_payment_succeeded`. L'ordine risulta pagato solo dopo una verifica lato server (rilettura della sessione
 al ritorno o webhook firmato) e se l'importo torna. La carta non si offre per i carrelli con trasporto "da quantificare" (promo).
 
